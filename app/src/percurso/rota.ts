@@ -3,15 +3,16 @@
 //   #/capitulo/:n              abertura do capítulo
 //   #/capitulo/:n/:tela        pergunta (id da tela do Essencial, perguntas.ts)
 //   #/capitulo/:n/sintese      síntese do capítulo
-//   #/plano[/custa|fazer|exigir|apendice|faltam]   páginas do plano
+//   #/plano[/custa|fazer|exigir|apendice|faltam|detalhe]   páginas do plano (v022.1: #/plano = Summary, detalhe = o resto)
 //   #/refinar[/premissas|ferramentas|cenarios]   calculadora do modo Refinar
 //   #/galeria                  galeria de componentes do Prumo
 import { useEffect, useState } from 'react';
 import type { Capitulo } from '../store';
 import { TODAS_TELAS, TELAS_FORA_DO_FLUXO, telaDoCampo, capituloDoCampo } from '../store';
 
-export type PaginaPlano = 'resumo' | 'custa' | 'fazer' | 'exigir' | 'apendice' | 'faltam';
-const PAGINAS: PaginaPlano[] = ['resumo', 'custa', 'fazer', 'exigir', 'apendice', 'faltam'];
+// v022.1: 'detalhe' = o conteúdo do plano que ficou fora do Summary ("Detalhamento completo")
+export type PaginaPlano = 'resumo' | 'custa' | 'fazer' | 'exigir' | 'apendice' | 'faltam' | 'detalhe';
+const PAGINAS: PaginaPlano[] = ['resumo', 'custa', 'fazer', 'exigir', 'apendice', 'faltam', 'detalhe'];
 
 export type AbaRefinar = 'premissas' | 'ferramentas' | 'cenarios';
 const ABAS: AbaRefinar[] = ['premissas', 'ferramentas', 'cenarios'];

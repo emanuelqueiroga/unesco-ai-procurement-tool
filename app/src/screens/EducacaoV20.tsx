@@ -19,6 +19,7 @@ import {
 } from '../percurso/educacaoV20';
 import { AcoesPercurso } from './AcoesPercurso';
 import { Shell } from './Shell';
+import { SummaryPlano, DetalheTopo } from './Summary';
 import { semEnergiaPais, semInternetPais, razaoPais, deficienciaPais, precoPais, paramPais, origemTexto } from '../percurso/educacaoPais';
 import { EquivalenteUSD } from './EquivalenteUSD';
 import { AdicionaisPaginaV18 } from './OrcamentoV17';
@@ -438,7 +439,8 @@ export function EducacaoV20({ rota }: { rota: Rota }) {
   useEffect(() => { if (remap) window.location.replace(remap); }, [remap]);
   useEffect(() => setTentou(false), [rota.tipo === 'pergunta' ? rota.tela : '']);
   if (remap) return null;
-  if (rota.tipo === 'plano') return <Shell plano={false}><PlanoEducacao s={s} /></Shell>;
+  // v022.1: #/plano = Summary do Figma; #/plano/detalhe = o plano de antes
+  if (rota.tipo === 'plano') return <Shell plano={false}>{rota.pagina === 'detalhe' ? <DetalheTopo><PlanoEducacao s={s} /></DetalheTopo> : <SummaryPlano />}</Shell>;
   if (!ativa) return null;
   const id = ativa.id, dest = vizinhos(s, id), falta = !telaRespondida(s, ativa), pt = partesTelaEd(id), d = pt?.d;
   const avancar = () => { if (!falta) { ir(dest.proxima); return; } setTentou(true); };

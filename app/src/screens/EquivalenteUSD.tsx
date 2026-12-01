@@ -15,5 +15,5 @@ export function EquivalenteUSD({ total, moeda, rotulo }: { total: number; moeda:
   const usd = new Intl.NumberFormat(String(LOC()), { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(total / taxa);
   const tx = taxa.toLocaleString(String(LOC()), { maximumFractionDigits: 4 });
   return <p className="pc-nota pc-equivalente-usd">{(rotulo ? rotulo + ': ' : '') + t('equivale a {usd}, à taxa de 1 US$ = {taxa} {moeda}', { usd, taxa: tx, moeda })}
-    {' '}({informada ? t('taxa informada no plano') : t('cotação de {data}, {fonte}', { data: dataTaxa(), fonte: getTabelaMoedas().fonte })}).</p>;
+    {' '}({informada ? t('taxa informada no plano') : t('cotação de {data}, {fonte}', { data: dataTaxa(), fonte: t(getTabelaMoedas().fonte) })}).</p>;
 }
