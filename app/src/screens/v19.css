@@ -198,13 +198,14 @@ body { font-family: var(--font-sans); }
 
 /* v022.1: página inicial "Landing page v3" do Figma (nó 395:967): linha dos logos, faixa azul com o nome e a
    navegação, banner com o fio azul à esquerda e o rodapé com o fio azul. Medidas do quadro de 1440 px. */
-.pc-app--inicio { --v3-azul: #0069b4; --v3-titulo: #11243b; --v3-texto: #44566d; --v3-nota: #596d86; --v3-fundo: #fdfdfd; --v3-borda: #488dcd;
-  --v3-serif: "Source Serif 4", "Source Serif Pro", var(--font-serif); background: var(--v3-fundo); }
-[data-theme="dark"] .pc-app--inicio { --v3-titulo: #eef2f8; --v3-texto: #c4cfdc; --v3-nota: #a7b4c4; --v3-fundo: var(--surface-1); --v3-borda: #8cc6f0; }
-:is(:lang(ar), :lang(zh)) .pc-app--inicio { --v3-serif: var(--font-serif); }
+.pc-app { --v3-azul: #0069b4; --v3-titulo: #11243b; --v3-texto: #44566d; --v3-nota: #596d86; --v3-fundo: #fdfdfd; --v3-borda: #488dcd;
+  --v3-serif: "Source Serif 4", "Source Serif Pro", var(--font-serif); }
+.pc-app--inicio { background: var(--v3-fundo); }
+[data-theme="dark"] .pc-app { --v3-titulo: #eef2f8; --v3-texto: #c4cfdc; --v3-nota: #a7b4c4; --v3-fundo: var(--surface-1); --v3-borda: #8cc6f0; }
+:is(:lang(ar), :lang(zh)) .pc-app { --v3-serif: var(--font-serif); }
 .v3-linha { box-sizing: border-box; inline-size: 100%; max-inline-size: none; padding-inline: clamp(16px, 4.8vw, 69px); }
 .pc-app--inicio .v19-cab--inicio { background: var(--v3-fundo); border-bottom: 0; }
-.pc-app--inicio .v19-cab-l1 { min-block-size: 65px; padding-block: 0; }
+.v19-cab .v19-cab-l1 { min-block-size: 65px; padding-block: 0; }
 .v3-logos { gap: 16px; }
 .v3-logos img { display: block; inline-size: auto; }
 .v3-logos img:first-child { block-size: 27px; }

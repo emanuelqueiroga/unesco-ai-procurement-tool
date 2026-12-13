@@ -61,23 +61,44 @@ function PilulaFrente({ s }: { s: CasoStore }) {
   return <span className="pc-frente-pilula pc-frente-pilula--fixa"><i className="pc-frente-ponto" aria-hidden="true" /><span className="pc-frente-rotulo">{t('Frente:')}</span> <strong>{t(atual.titulo)}</strong></span>;
 }
 
+/** v022.1: faixa azul da "Landing page v3" do Figma (nome da ferramenta, versão e navegação), em todas as telas
+ *  no computador; separa o cabeçalho do corpo. */
+function FaixaV3({ onSalvos, linha }: { onSalvos: () => void; linha: string }) {
+  const rota = lerRota(typeof window === 'undefined' ? '' : window.location.hash);
+  const atual = rota.tipo === 'inicio' ? 'inicio' : rota.tipo === 'metodologia' ? 'metodologia' : '';
+  return (
+    <div className="v3-faixa">
+      <div className={'v3-faixa-linha ' + linha}>
+        <p className="v3-faixa-nome" dir="ltr">AI in Education Procurement Tool{TESTE ? <span className="v3-faixa-versao">{TESTE} · teste</span> : null}</p>
+        <nav className="v3-nav" aria-label={t('Menu')}>
+          <a href={href.inicio()} aria-current={atual === 'inicio' ? 'page' : undefined}>{t('Visão geral')}</a>
+          <button type="button" onClick={onSalvos} aria-haspopup="dialog">{t('Planos salvos')}</button>
+          <a href={href.metodologia()} aria-current={atual === 'metodologia' ? 'page' : undefined}>{t('Como os custos são calculados')}</a>
+          <button type="button" onClick={() => { const r = document.getElementById('sobre'); r?.scrollIntoView({ behavior: 'smooth', block: 'start' }); r?.focus({ preventScroll: true }); }}>{t('Sobre nós')}</button>
+        </nav>
+      </div>
+    </div>
+  );
+}
+
 /** v019: cabeçalho do design (Figma): marcas, idioma e tema; a trilha (Início › etapas) com os atalhos à direita; e as
  *  etapas como barras finas, com o nome e a posição de cada uma para leitores de tela. */
 /** v022.1: a segunda linha do cabeçalho (trilha, Matriz, Cálculo, Ver o plano, Caso e barras de etapas) saiu de toda a
  *  ferramenta, a pedido; o cabeçalho fica com a marca (que leva ao início) e o idioma. */
 const SEM_LINHA2 = true;
-function CabecalhoV19({ passos, tela, acoes, direita }: { passos: Step[]; tela?: string; acoes: ReactNode[]; direita: ReactNode }) {
+function CabecalhoV19({ passos, tela, acoes, direita, onSalvos }: { passos: Step[]; tela?: string; acoes: ReactNode[]; direita: ReactNode; onSalvos: () => void }) {
   const i = passos.findIndex((p) => p.state === 'current');
   const c = tela ? categoriaGov(tela) : undefined, dEd = tela ? desafioDaTelaEd(tela) : null, cEd = tela ? CATEGORIAS_ED.find(x => x.id === categoriaDaTelaEd(tela)) : undefined;
   const cat = c ? { n: c.n, nome: t(c.nome) } : dEd ? { n: '', nome: nomeDesafio(dEd) + (cEd ? ' · ' + cEd.n + ' ' + t(cEd.nome) : '') } : undefined;
   return (
     <header className="pc-cab v19-cab">
       <div className="v19-cab-l1 pc-container">
-        <a className="v19-cab-marca" href={href.inicio()} aria-label={'AI in Education Procurement Tool · ' + t('Início')}>
-          {LOGOS.map((l) => <img key={l.src} className="v19-cab-logo" src={l.src} alt={String(tr(l.alt))} />)}
+        <a className="v19-cab-marca v3-logos" href={href.inicio()} aria-label={'AI in Education Procurement Tool · ' + t('Início')}>
+          {LOGOS_INICIO.map((l) => <img key={l.src} src={l.src} alt={l.alt} width={l.largura} height={l.altura} />)}
         </a>
         <div className="v19-cab-dir">{direita}</div>
       </div>
+      <FaixaV3 onSalvos={onSalvos} linha="pc-container" />
       {SEM_LINHA2 ? null : <div className="v19-cab-l2 pc-container">
         <nav className="v19-trilha" aria-label={t('Seu caminho')}>
           <ol>
@@ -201,18 +222,7 @@ export function Shell({ children, pos = {}, nav = true, plano = true, contexto }
               <div className="v19-cab-dir"><SeletorIdioma compacto={estreito} />{botaoTema}</div>
             </div>
           </header>
-          {/* v022.1: "Landing page v3" do Figma: faixa azul com o nome da ferramenta e a navegação da página inicial */}
-          <div className="v3-faixa">
-            <div className="v3-faixa-linha v3-linha">
-              <p className="v3-faixa-nome" dir="ltr">AI in Education Procurement Tool{TESTE ? <span className="v3-faixa-versao">{TESTE} · teste</span> : null}</p>
-              <nav className="v3-nav" aria-label={t('Menu')}>
-                <a href={href.inicio()} aria-current="page">{t('Visão geral')}</a>
-                <button type="button" onClick={() => setCaso(true)} aria-haspopup="dialog">{t('Planos salvos')}</button>
-                <a href={href.metodologia()}>{t('Como os custos são calculados')}</a>
-                <button type="button" onClick={() => { const r = document.getElementById('sobre'); r?.scrollIntoView({ behavior: 'smooth', block: 'start' }); r?.focus({ preventScroll: true }); }}>{t('Sobre nós')}</button>
-              </nav>
-            </div>
-          </div>
+          <FaixaV3 onSalvos={() => setCaso(true)} linha="v3-linha" />
           {faixas}
           <div className="pc-corpo"><main id="conteudo" className="pc-main" tabIndex={-1}>{children}</main></div>
           <div className="v3-rodape"><div className="pc-container"><RodapeCompleto /></div></div>
@@ -240,8 +250,8 @@ export function Shell({ children, pos = {}, nav = true, plano = true, contexto }
     <DentroDaMoldura.Provider value>
       <div data-barra-acoes={barraAcoes || undefined} data-coluna={plano || undefined} className={'pc-app pc-app--novo' + (gov ? ' pc-app--orientado' : '')}>
         <a className="pc-pular" href="#conteudo" onClick={(e) => { e.preventDefault(); document.getElementById('conteudo')?.focus(); }}>{t('Pular para o conteúdo')}</a>
-        {gov && !celular ? <CabecalhoV19 passos={passos} tela={pos.tela} acoes={[botaoMatriz, botaoCalculo, verPlano, botaoCaso]} direita={<><SeletorIdioma />{botaoTema}</>} /> : null}
-        {gov && !celular ? null : <header className={'pc-cab' + (celular ? ' pc-cab--celular' : '')}>
+        {!celular ? <CabecalhoV19 passos={passos} tela={pos.tela} acoes={[botaoMatriz, botaoCalculo, verPlano, botaoCaso]} direita={<><SeletorIdioma />{botaoTema}</>} onSalvos={() => setCaso(true)} /> : null}
+        {!celular ? null : <header className={'pc-cab' + (celular ? ' pc-cab--celular' : '')}>
           <div className="pc-cab-linha pc-container">
             <div className="pc-cab-esq">
               {marca}
