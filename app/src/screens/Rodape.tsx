@@ -19,7 +19,7 @@ export function RodapeCompleto() {
   const lang = useCaso((s) => s.lang);
   const aviso: any = avisoTraducao(lang);
   return (
-    <footer className="pc-rodape" data-testid="rodape">
+    <footer id="sobre" tabIndex={-1} className="pc-rodape" data-testid="rodape">
       <div className="pc-rodape-logos pr-header-plate">
         {LOGOS.map((l) => <img key={l.src} className="pc-rodape-logo" src={l.src} alt={String(tr(l.alt))} height={32} />)}
       </div>

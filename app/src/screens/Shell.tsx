@@ -22,7 +22,7 @@ import { CasoDialog } from './CasoDialog';
 import { SeletorIdioma, AvisoTraducao } from './Idioma';
 import { MatrizHost, abrirMatriz } from './Matriz';
 import { RodapeCompleto, DentroDaMoldura } from './Rodape';
-import { LOGOS } from './logos';
+import { LOGOS, LOGOS_INICIO } from './logos';
 import { useSalvamento } from './salvamento';
 import { exportarCaso, comecarEmBranco } from './acoes';
 import { TESTE } from '../percurso/canal';
@@ -194,17 +194,28 @@ export function Shell({ children, pos = {}, nav = true, plano = true, contexto }
           <a className="pc-pular" href="#conteudo" onClick={(e) => { e.preventDefault(); document.getElementById('conteudo')?.focus(); }}>{t('Pular para o conteúdo')}</a>
           {/* v019: cabeçalho da página inicial do design: marcas e, à direita, idioma e tema; o nome da ferramenta centrado */}
           <header className="pc-cab v19-cab v19-cab--inicio">
-            <div className="v19-cab-l1 pc-container">
-              <a className="v19-cab-marca" href={href.inicio()} aria-label={'AI in Education Procurement Tool · ' + t('Início')}>
-                {LOGOS.map((l) => <img key={l.src} className="v19-cab-logo" src={l.src} alt={String(tr(l.alt))} />)}
+            <div className="v19-cab-l1 v3-linha">
+              <a className="v19-cab-marca v3-logos" href={href.inicio()} aria-label={'AI in Education Procurement Tool · ' + t('Início')}>
+                {LOGOS_INICIO.map((l) => <img key={l.src} src={l.src} alt={l.alt} width={l.largura} height={l.altura} />)}
               </a>
               <div className="v19-cab-dir"><SeletorIdioma compacto={estreito} />{botaoTema}</div>
             </div>
-            <div className="v19-cab-nome pc-container"><p>AI in Education Procurement Tool</p>{TESTE ? <span dir="ltr">{TESTE} · teste</span> : null}</div>
           </header>
+          {/* v022.1: "Landing page v3" do Figma: faixa azul com o nome da ferramenta e a navegação da página inicial */}
+          <div className="v3-faixa">
+            <div className="v3-faixa-linha v3-linha">
+              <p className="v3-faixa-nome" dir="ltr">AI in Education Procurement Tool{TESTE ? <span className="v3-faixa-versao">{TESTE} · teste</span> : null}</p>
+              <nav className="v3-nav" aria-label={t('Menu')}>
+                <a href={href.inicio()} aria-current="page">{t('Visão geral')}</a>
+                <button type="button" onClick={() => setCaso(true)} aria-haspopup="dialog">{t('Planos salvos')}</button>
+                <a href={href.metodologia()}>{t('Como os custos são calculados')}</a>
+                <button type="button" onClick={() => { const r = document.getElementById('sobre'); r?.scrollIntoView({ behavior: 'smooth', block: 'start' }); r?.focus({ preventScroll: true }); }}>{t('Sobre nós')}</button>
+              </nav>
+            </div>
+          </div>
           {faixas}
           <div className="pc-corpo"><main id="conteudo" className="pc-main" tabIndex={-1}>{children}</main></div>
-          <RodapeCompleto />
+          <div className="v3-rodape"><div className="pc-container"><RodapeCompleto /></div></div>
           <CasoDialog open={caso} onClose={() => setCaso(false)} />
           <MatrizHost />
         </div>

@@ -195,3 +195,70 @@ body { font-family: var(--font-sans); }
 .pc-app.pc-app--inicio { --pc-largura: 1240px; --pc-margem: 32px; }
 @media (max-width: 640px) { .pc-app.pc-app--inicio { --pc-margem: 16px; } }
 [data-tela="problemas"] .pc-grupo-titulo { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* v022.1: página inicial "Landing page v3" do Figma (nó 395:967): linha dos logos, faixa azul com o nome e a
+   navegação, banner com o fio azul à esquerda e o rodapé com o fio azul. Medidas do quadro de 1440 px. */
+.pc-app--inicio { --v3-azul: #0069b4; --v3-titulo: #11243b; --v3-texto: #44566d; --v3-nota: #596d86; --v3-fundo: #fdfdfd; --v3-borda: #488dcd;
+  --v3-serif: "Source Serif 4", "Source Serif Pro", var(--font-serif); background: var(--v3-fundo); }
+[data-theme="dark"] .pc-app--inicio { --v3-titulo: #eef2f8; --v3-texto: #c4cfdc; --v3-nota: #a7b4c4; --v3-fundo: var(--surface-1); --v3-borda: #8cc6f0; }
+:is(:lang(ar), :lang(zh)) .pc-app--inicio { --v3-serif: var(--font-serif); }
+.v3-linha { box-sizing: border-box; inline-size: 100%; max-inline-size: none; padding-inline: clamp(16px, 4.8vw, 69px); }
+.pc-app--inicio .v19-cab--inicio { background: var(--v3-fundo); border-bottom: 0; }
+.pc-app--inicio .v19-cab-l1 { min-block-size: 65px; padding-block: 0; }
+.v3-logos { gap: 16px; }
+.v3-logos img { display: block; inline-size: auto; }
+.v3-logos img:first-child { block-size: 27px; }
+.v3-logos img:last-child { block-size: 36px; }
+.v3-faixa { background: var(--v3-azul); color: #fff; }
+.v3-faixa-linha { display: flex; align-items: center; justify-content: space-between; gap: 4px 24px; flex-wrap: wrap; min-block-size: 49px; }
+.v3-faixa-nome { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 13px; margin: 0; font-family: var(--v3-serif); font-size: 16px; line-height: 22px; font-weight: 600; color: #fff; }
+.v3-faixa-versao { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; line-height: 1; font-weight: 500; color: #d5e8f6; }
+.v3-nav { display: flex; align-items: stretch; flex-wrap: wrap; gap: 0 24px; }
+.v3-nav a, .v3-nav button { position: relative; display: inline-flex; align-items: center; min-block-size: 48px; padding: 0; border: 0; background: none;
+  color: #fff; font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; }
+.v3-nav a::after, .v3-nav button::after { content: ""; position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 4px; background: transparent; }
+.v3-nav a:hover::after, .v3-nav button:hover::after { background: rgba(255,255,255,.45); }
+.v3-nav [aria-current="page"] { font-weight: 600; }
+.v3-nav [aria-current="page"]::after { background: #fff; }
+.v3-nav a:focus-visible, .v3-nav button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.v3-banner { background: var(--v3-fundo); }
+.v3-banner-conteudo { box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; min-block-size: 559px;
+  padding: 40px clamp(16px, 4.8vw, 69px) 51px clamp(16px, 7.15vw, 103px); }
+.v3-fio { display: flex; flex-direction: column; align-items: flex-start; gap: 34px; border-inline-start: 4px solid var(--v3-azul); padding-block: 10px; padding-inline-start: 38px; }
+[data-theme="dark"] .v3-fio { border-inline-start-color: #8cc6f0; }
+.v3-textos { display: flex; flex-direction: column; gap: 27px; }
+.v3-banner h1 { font-family: var(--v3-serif); font-weight: 400; font-size: clamp(38px, 4.45vw, 64px); line-height: 1.094; letter-spacing: -2px; color: var(--v3-titulo); max-inline-size: 900px; margin: 0; }
+:is(:lang(ar), :lang(zh)) .v3-banner h1 { letter-spacing: 0; line-height: 1.3; }
+.v3-destaque { color: var(--v3-azul); }
+[data-theme="dark"] .v3-destaque { color: #8cc6f0; }
+.v3-lead { font-size: 17px; line-height: 26px; color: var(--v3-texto); max-inline-size: 459px; margin: 0; }
+.v3-banner .pr-alert { max-inline-size: 582px; margin: 0; }
+.v3-botoes { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.v3-acoes { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.v3-banner .v3-botao { block-size: 46px; min-block-size: 46px; border-radius: 2px; padding: 10px 14px; font-size: 15px; line-height: 20px; font-weight: 700; background: var(--v3-azul); border: 1px solid var(--v3-azul); color: #fff; }
+.v3-banner .v3-botao:hover { background: #00578f; border-color: #00578f; }
+.v3-banner .v3-botao--contorno { gap: 8px; background: var(--v3-fundo); color: var(--v3-azul); border-color: var(--v3-borda); font-weight: 500; }
+.v3-banner .v3-botao--contorno:hover { background: #eef5fb; border-color: var(--v3-azul); }
+[data-theme="dark"] .v3-banner .v3-botao--contorno { color: #8cc6f0; }
+.v3-banner .v3-botao--contorno img { inline-size: 20px; block-size: 20px; }
+.v3-banner .v3-novo { color: var(--v3-azul); }
+.v3-nota { font-size: 13px; line-height: 20px; color: var(--v3-nota); margin: 0; }
+.pc-app--inicio .pc-corpo, .pc-app--inicio .pc-main { background: var(--v3-fundo); }
+.v3-rodape { flex: none; background: var(--v3-fundo); border-block-start: 3px solid var(--v3-azul); }
+.pc-app--inicio .v3-rodape .pc-rodape { margin: 0; padding: 20px 0 24px; border: 0; background: none; max-width: none; display: flex; align-items: flex-start; gap: 20px; font-size: 13px; line-height: 18px; color: var(--muted); }
+.pc-app--inicio .v3-rodape .pc-rodape-logos { flex: none; }
+.pc-app--inicio .v3-rodape .pc-rodape-texto { max-width: 72ch; gap: 6px; }
+.pc-app--inicio .v3-rodape .pc-rodape-vinculo { font-weight: 600; color: var(--ink-2); }
+.pc-app--inicio .v3-rodape .pc-rodape-aviso { color: var(--ink-2); }
+.pc-app--inicio .v3-rodape .pc-rodape-logo { block-size: 32px; inline-size: auto; }
+@media (max-width: 640px) { .pc-app--inicio .v3-rodape .pc-rodape { flex-direction: column; gap: 12px; } }
+@media (max-width: 900px) {
+  .v3-faixa-linha { padding-block-start: 8px; }
+  .v3-banner-conteudo { min-block-size: 0; padding-block: 56px 64px; }
+}
+@media (max-width: 560px) {
+  .v3-fio { padding-inline-start: 20px; }
+  .v3-acoes, .v3-acoes .v3-botao { inline-size: 100%; }
+  .v3-acoes .v3-botao { justify-content: center; }
+  .v3-nav { gap: 0 16px; }
+}
