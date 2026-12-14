@@ -7,7 +7,7 @@ import { t } from '../percurso/textos';
 import { href } from '../percurso/rota';
 import { decisaoDe, efeitoDaAcao, frentesDecisao, noMeio, type Decisao } from '../percurso/decisao';
 import { moedaCurta } from './CartaoCusto';
-import { Topo, Faltam, leadDe } from './Summary';
+import { SummaryPlano, Voltar } from './Summary';
 import './decisao.css';
 
 const pct = (x: number) => Math.round(x * 100) + '%';
@@ -135,17 +135,20 @@ function Acoes({ d, f }: { d: Decisao; f: (v: number) => string }) {
 export function ResumoDecisao({ s }: { s: CasoStore }) {
   const fs = frentesDecisao(s.ctx), d = decisaoDe(s as any, fs);
   const f = (v: number) => moedaCurta(v, d.moeda);
-  const titulo = fs.length > 1 ? t('Plano do programa: {p}', { p: [t('Governança'), t('Educando sobre a IA')].join(' · ') })
-    : fs[0] === 'letramento' ? t('Plano de Educando sobre a IA') : t('Plano de governança da IA na educação');
-  return <article className="dc">
-    <Topo titulo={titulo} lead={leadDe(s)} s={s} pdf={fs.includes('governanca')} />
-    <Faltam s={s} />
-    <Decidir d={d} f={f} />
-    <Onde d={d} f={f} />
-    <Variar d={d} f={f} />
-    <Condicoes d={d} f={f} />
-    <Acoes d={d} f={f} />
-  </article>;
+  // v022.1 (pedido do Emanuel): a página do plano abre com o Summary (CapEx, OpEx, custo de utilidades, total e categorias);
+  // o resumo para quem decide vem logo abaixo, na mesma página
+  return <div className="pl-junto">
+    <SummaryPlano />
+    <article className="dc dc--abaixo" aria-labelledby="dc-parte">
+      <h2 id="dc-parte" className="dc-parte">{t('Resumo para quem decide')}</h2>
+      <Decidir d={d} f={f} />
+      <Onde d={d} f={f} />
+      <Variar d={d} f={f} />
+      <Condicoes d={d} f={f} />
+      <Acoes d={d} f={f} />
+      <Voltar />
+    </article>
+  </div>;
 }
 
 /** A página do plano no percurso da governança, de Educando sobre a IA e das duas juntas. */

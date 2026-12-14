@@ -179,7 +179,7 @@ export function Faltam({ s }: { s: CasoStore }) {
   const n = telasAtivas(s).filter(q => !telaRespondida(s, q)).length;
   return n ? <p className="sm-aviso" role="note">{n === 1 ? t('1 resposta ainda falta no caso.') : t('{n} respostas ainda faltam no caso.', { n })} <a href={href.plano('detalhe')}>{t('Ver quais')}</a></p> : null;
 }
-const Voltar = () => <p className="sm-voltar"><a href="#sm-topo" onClick={subir}><span aria-hidden="true">↑</span> {t('Voltar ao topo')}</a></p>;
+export const Voltar = () => <p className="sm-voltar"><a href="#sm-topo" onClick={subir}><span aria-hidden="true">↑</span> {t('Voltar ao topo')}</a></p>;
 
 const notaCompleta = (faltam: number) => faltam ? (faltam === 1 ? t('Sem 1 item que ainda não tem valor') : t('Sem {n} itens que ainda não têm valor', { n: faltam })) : t('Completo: todas as opções escolhidas têm valor');
 // a instituição (campo do lugar) e o país; o texto automático de "olhando" não é nome de instituição

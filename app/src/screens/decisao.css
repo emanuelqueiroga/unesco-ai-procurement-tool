@@ -92,3 +92,14 @@
   .dc-tabela tbody th, .dc-tabela td { display: block; border: 0; padding: 2px 0; }
 }
 @media print { .dc { max-inline-size: none; padding: 0; } .dc .sm-topo-acoes { display: none; } .dc-secao { break-inside: avoid; } }
+
+/* v022.1: o resumo para quem decide vem abaixo do Summary, na mesma página */
+.pl-junto .sm { padding-block-end: 0; }
+.pl-junto .sm > .sm-voltar { display: none; }
+/* mesma margem do Summary acima (1200 px centrados, recuo de 4vw); o texto continua numa coluna de leitura de 880 px */
+.dc.dc--abaixo { max-inline-size: 1200px; margin-inline: auto; padding: 0 max(4vw, 16px) 64px; }
+.dc--abaixo > * { max-inline-size: 880px; }
+.dc--abaixo > .sm-voltar { max-inline-size: none; }
+.dc--abaixo .dc-parte { border-block-start: 1px solid var(--dc-linha); margin-block-start: 48px; padding-block-start: 32px; }
+.dc .dc-parte { font-family: var(--dc-serif); font-weight: 600; font-size: 28px; line-height: 1.2; color: var(--dc-ink); margin: 0 0 8px; }
+.dc--abaixo > .dc-parte { max-inline-size: none; }
