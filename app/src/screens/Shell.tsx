@@ -124,7 +124,7 @@ export function Shell({ children, pos = {}, nav = true, plano = true, contexto }
   // como na v017: o cartão de custo aparece depois que a prioridade é escolhida
   plano = plano && (s.ctx.prioridades || []).length > 0;
   // v019: como no Figma, o cartão de custo aparece a partir das categorias (não nas telas do Contexto)
-  if ((percursoGovernanca(s.ctx) || percursoLetramentoV23(s.ctx) || percursoEducacaoV20(s.ctx) || percursoCombinado(s.ctx)) && pos.tela && (['local', 'prioridades', 'problemas', 'ed-desafios', 'ed-publico'].includes(pos.tela) || pos.tela.startsWith('ed-publico-'))) plano = false;
+  if ((percursoGovernanca(s.ctx) || percursoLetramentoV23(s.ctx) || percursoEducacaoV20(s.ctx) || percursoCombinado(s.ctx)) && pos.tela && (['local', 'prioridades', 'problemas', 'lit-desafios', 'ed-desafios', 'ed-publico'].includes(pos.tela) || pos.tela.startsWith('ed-publico-'))) plano = false;
   const estreito = useMediaQuery(BREAKPOINTS.cards);
   const celular = useMediaQuery(BREAKPOINTS.bar);           // cabeçalho compacto com menu
   const semColuna = useMediaQuery('(max-width: 1023px)');

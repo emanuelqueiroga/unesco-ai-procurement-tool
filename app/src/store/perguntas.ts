@@ -175,6 +175,9 @@ type CategoriaLit = { id: string; n: string; nome: string; desafio: string };
 const CATEGORIAS_LIT = (CATEGORIAS as unknown as { letramento: CategoriaLit[] }).letramento;
 export const DESAFIOS_LIT_IDS: string[] = [...new Set(CATEGORIAS_LIT.map(c => c.desafio))];
 export const PREFIXO_CATEGORIAS_LIT = 'lit-categorias-', PREFIXO_OPCOES_LIT = 'lit-opcoes-', TELA_FASES_LIT = 'lit-fases', TELA_ADICIONAIS_LIT = 'lit-adicionais';
+/** v022.1 (14/12): no percurso com governança e letramento, os desafios do letramento têm tela própria, depois de todo o
+ *  fluxo da governança (uma prioridade de cada vez, como os desafios dentro de cada prioridade). */
+export const TELA_DESAFIOS_LIT = 'lit-desafios';
 export const telaCategoriasLit = (d: string) => PREFIXO_CATEGORIAS_LIT + d;
 export const telaOpcoesLit = (c: string) => PREFIXO_OPCOES_LIT + c;
 export const desafioDaTelaCategoriasLit = (id: string) => id.startsWith(PREFIXO_CATEGORIAS_LIT) ? id.slice(PREFIXO_CATEGORIAS_LIT.length) : null;
@@ -204,6 +207,7 @@ function letramentoDoCaso(ctx?: Record<string, any>): TelaEssencial[] {
   return [...ESSENCIAL.filter(t => ['local', 'prioridades', 'problemas'].includes(t.id)), ...letramentoDoDesafio(ctx), { id: TELA_ADICIONAIS_LIT, capitulo: 3, n: [], campos: ['letramento'] }];
 }
 export const TODAS_TELAS = [...ESSENCIAL, ...GOVERNANCA.filter(t => !ESSENCIAL.some(e => e.id === t.id)), ...EDUCACAO_V20.filter(t => t.id.startsWith('ed-')),
+  { id: TELA_DESAFIOS_LIT, capitulo: 2 as Capitulo, n: [], campos: ['problemas'] },
   { id: TELA_FASES_LIT, capitulo: 2 as Capitulo, n: [], campos: ['letramento'] },
   ...DESAFIOS_LIT_IDS.flatMap(d => [{ id: telaCategoriasLit(d), capitulo: 2 as Capitulo, n: [], campos: ['letramento'] },
     ...CATEGORIAS_LIT.filter(c => c.desafio === d).map(c => ({ id: telaOpcoesLit(c.id), capitulo: 2 as Capitulo, n: [], campos: ['letramento'] }))]),
@@ -218,7 +222,8 @@ function combinadoDoCaso(ctx?: Record<string, any>): TelaEssencial[] {
   const pr = prioridadesNoCombinado(ctx), gov = pr.includes('governar'), lit = pr.includes('sobre'), ed = pr.includes('com');
   const contexto = ESSENCIAL.filter(t => ['local', 'prioridades', ...(gov || lit ? ['problemas'] : [])].includes(t.id));
   const telasGov = gov ? governancaDoCaso(ctx).filter(t => t.capitulo !== 1 && t.id !== TELA_ADICIONAIS_GOV).map(t => ({ ...t, capitulo: 2 as Capitulo })) : [];
-  const telasLit = lit ? letramentoDoDesafio(ctx) : [];
+  // v022.1 (14/12): com a governança, os desafios do letramento vêm depois de todo o fluxo dela
+  const telasLit = lit ? [...(gov ? [{ id: TELA_DESAFIOS_LIT, capitulo: 2 as Capitulo, n: [], campos: ['problemas'] }] : []), ...letramentoDoDesafio(ctx)] : [];
   const telasEd = ed ? educacaoDoCaso(ctx).filter(t => !['local', 'prioridades'].includes(t.id)).map(t => ({ ...t, capitulo: (t.id === 'ed-adicionais' ? 4 : 3) as Capitulo })) : [];
   return [...contexto, ...telasGov, ...telasLit, ...telasEd, ...(ed ? [] : [{ id: TELA_ADICIONAIS_LIT, capitulo: 3 as Capitulo, n: [], campos: ['letramento'] }])];
 }

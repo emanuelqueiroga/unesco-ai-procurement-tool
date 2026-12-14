@@ -688,13 +688,14 @@ function OutroProblema({ e }: { e: Estado14 }) {
 }
 
 /** v018: os desafios do fluxo da governança, como na v017 (G21–G23, sem limite; escolhas antigas recolhidas). */
-function ProblemasGov({ e }: { e: Estado14 }) {
+export function ProblemasGov({ e, so }: { e: Estado14; so?: 'governar' | 'sobre' }) {
   const responder = useCaso((s) => s.responder);
   const refinando = useRefinando();
   const pr: string[] = prioridadesDoPercurso(e.ctx);
   const atual: string[] = e.ctx.problemas || [];
-  // v022.1: só as prioridades com desafios nesta tela (os da educação com e sem IA têm tela própria)
-  const P = (PRIORIDADES as any[]).filter((p) => pr.includes(p.id) && p.problemas.some((q: any) => q.v016 || atual.includes(q.id)));
+  // v022.1: só as prioridades com desafios nesta tela (os da educação com e sem IA têm tela própria); com governança e
+  // letramento juntos (14/12), uma prioridade por tela: a governança aqui e o letramento depois de todo o fluxo dela
+  const P = (PRIORIDADES as any[]).filter((p) => pr.includes(p.id) && (!so || p.id === so) && p.problemas.some((q: any) => q.v016 || atual.includes(q.id)));
   if (!P.length) return <p className="pc-aviso">{t('Escolha uma prioridade para ver os desafios.')}</p>;
   const grava = (lista: string[]) => responder('problemas', lista);
   return (
@@ -743,7 +744,10 @@ function ProblemasGov({ e }: { e: Estado14 }) {
 function Problemas({ e }: { e: Estado14 }) {
   const responder = useCaso((s) => s.responder);
   const refinando = useRefinando();
-  if (somenteGovernanca(e.ctx) || somenteLetramento(e.ctx) || percursoCombinado(e.ctx)) return <ProblemasGov e={e} />;
+  if (somenteGovernanca(e.ctx) || somenteLetramento(e.ctx) || percursoCombinado(e.ctx)) {
+    const pr: string[] = prioridadesDoPercurso(e.ctx);
+    return <ProblemasGov e={e} so={percursoCombinado(e.ctx) && pr.includes('governar') && pr.includes('sobre') ? 'governar' : undefined} />;
+  }
   const pr: string[] = e.ctx.prioridades || [];
   const atual: string[] = e.ctx.problemas || [];
   const P = (PRIORIDADES as any[]).filter((p) => pr.includes(p.id));

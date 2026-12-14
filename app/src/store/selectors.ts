@@ -1,7 +1,8 @@
 // Seletores: derivações puras do estado v14 para a interface (plano, KPIs, recomendações, progresso).
 // Recebem o Estado14 (ou o store) e nunca o mutam: cfgAtual guarda a cfg em estado.custo, por isso recebe uma cópia.
 import { clone, cfgAtual, numerosCusto, casoAtual, perfil, recomendacoesCaso, premissasUnitarias, faltasEstimativa, modoTeste, QUESTOES_G, CAMPO_POR_ID,
-  etapasAtivas, alunosEtapa, problemasMarcados, temLacuna, prioridadesDoPercurso } from '../domain';
+  etapasAtivas, alunosEtapa, problemasMarcados, temLacuna, prioridadesDoPercurso, prioridadesNoCombinado, percursoCombinado } from '../domain';
+import { DESAFIOS_GOV_V016 } from '../domain/catalogo_v016.js';
 import type { Estado14, Origem, Capitulo } from './tipos';
 import { ESSENCIAL, telasAtivas, telasDoCapitulo, categoriasEdDoCaso, type TelaEssencial } from './perguntas';
 import { governancaRespondida, letramentoRespondida } from '../percurso/governanca';
@@ -76,7 +77,12 @@ export function telaRespondida(s: Estado14, t: TelaEssencial): boolean {
   if (t.id.startsWith('lit-')) return letramentoRespondida(s, t.id);
   if (t.id === 'governanca') return t.campos.every(g => !!s.resp[g]);
   if (t.id === 'etapas') return (respondido(s, 'etapas') || respondido(s, 'grade')) && etapasCompletas(s);
-  if (t.id === 'problemas') return String(s.ctx.problemaOutro || '').trim() !== '' || (respondido(s, 'problemas') && respostaReal(s, 'problemas'));
+  if (t.id === 'problemas') {
+    // v022.1 (14/12): com governança e letramento, esta tela é só a dos desafios da governança
+    const pr: string[] = prioridadesNoCombinado(s.ctx), m: unknown[] = Array.isArray(s.ctx.problemas) ? s.ctx.problemas : [];
+    if (percursoCombinado(s.ctx) && pr.includes('governar') && pr.includes('sobre')) return (DESAFIOS_GOV_V016 as any[]).some(d => m.includes(d.id));
+    return String(s.ctx.problemaOutro || '').trim() !== '' || (respondido(s, 'problemas') && respostaReal(s, 'problemas'));
+  }
   if (t.id === 'internet' || t.id === 'piloto') return camposAtivos(s, t).every(c => respondido(s, c) && respostaReal(s, c));
   return respondido(s, t.campos[0]) && respostaReal(s, t.campos[0]);
 }

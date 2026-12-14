@@ -13,13 +13,13 @@ import { presetGovernanca, selecoesGov, detalheGov, textoSelecaoGov } from '../p
 import { entradaEtapa, vizinhos, focarPendencia } from '../percurso/navegacaoOrientada';
 import { useEffect, useState, useContext } from 'react';
 import { DESAFIOS_GOV_V016, DESAFIOS_LIT_V023 } from '../domain/catalogo_v016.js';
-import { useCaso, telasDoCapitulo, telasAtivas, faltamDe, telaRespondida, TELAS_FORA_DO_FLUXO, entradaOpcoesGov, entradaCategoriasGov, desafioDaTelaCategorias, categoriaDaTelaGov, categoriaGov, TELA_ADICIONAIS_GOV, TELA_FASES_LIT, TELA_ADICIONAIS_LIT, desafioDaTelaCategoriasLit, categoriaDaTelaLit, categoriaLit, type CasoStore, type Capitulo } from '../store';
-import { temEducacao, percursoPedagogico, temGovernanca, temLetramento, percursoLetramento, percursoGovernanca, projetoUsoDefinido, tamanhoRedeValido, LOC, somenteLetramento, percursoCombinado } from '../domain';
+import { useCaso, telasDoCapitulo, telasAtivas, faltamDe, telaRespondida, TELAS_FORA_DO_FLUXO, entradaOpcoesGov, entradaCategoriasGov, desafioDaTelaCategorias, categoriaDaTelaGov, categoriaGov, TELA_ADICIONAIS_GOV, TELA_FASES_LIT, TELA_ADICIONAIS_LIT, TELA_DESAFIOS_LIT, desafioDaTelaCategoriasLit, categoriaDaTelaLit, categoriaLit, type CasoStore, type Capitulo } from '../store';
+import { temEducacao, percursoPedagogico, temGovernanca, temLetramento, percursoLetramento, percursoGovernanca, projetoUsoDefinido, tamanhoRedeValido, LOC, somenteLetramento, percursoCombinado, prioridadesNoCombinado } from '../domain';
 import { Button, TextField, OptionCard, OptionCardGroup, QuestionFrame, ChapterOpening, PlanPanel, PlanDrawer, useMediaQuery, BREAKPOINTS, Alert, Chip, ChipGroup } from '../ui';
 import { Shell } from './Shell';
 import { DetalheTopo } from './Summary';
 import { PaginaDecisao } from './Decisao';
-import { ControlesTela } from '../percurso/Controles';
+import { ControlesTela, ProblemasGov } from '../percurso/Controles';
 import { CampoNumero } from '../percurso/CampoNumero';
 import { CURTO, TITULO_TELA, infoCapitulo, t } from '../percurso/textos';
 import { href, ir, type Rota } from '../percurso/rota';
@@ -153,6 +153,7 @@ function ControlesGov({ s, id, tentou = false }: { s: CasoStore; id: string; ten
   const tela = telasAtivas(s).find(x => x.id === id)!;
   if (['local', 'prioridades', 'problemas'].includes(id)) return <ControlesTela e={s} tela={tela} />;
   switch (id) {
+    case TELA_DESAFIOS_LIT: return <ProblemasGov e={s} so="sobre" />;
     case 'gov-projeto': return <Projeto s={s} />;
     case 'gov-diagnostico': return <Grupo s={s} base="govDiagnostico" campos={[
       ['atual', 'Situação institucional atual'], ['resultado', 'Resultado esperado'], ['linhaBase', 'Linha de base institucional'], ['fonte', 'Fonte da informação'],
@@ -227,13 +228,16 @@ export function PlanoLit({ s, embutido }: { s: CasoStore; embutido?: boolean }) 
   </div>;
 }
 /** v019: sobretítulo com o desafio da página (categorias de um desafio e opções de uma categoria). */
-function sobretituloGov(id: string): string | undefined {
+function sobretituloGov(id: string, ctx?: Record<string, any>): string | undefined {
+  // v022.1 (14/12): com governança e letramento, cada tela de desafios diz de qual prioridade é
+  if (id === TELA_DESAFIOS_LIT) return t('Educando sobre a IA');
+  if (id === 'problemas' && ctx && percursoCombinado(ctx) && prioridadesNoCombinado(ctx).includes('sobre') && prioridadesNoCombinado(ctx).includes('governar')) return t('Governando a IA na educação');
   const d = desafioDaTelaCategorias(id) || categoriaGov(id)?.desafio || desafioDaTelaCategoriasLit(id) || categoriaLit(id)?.desafio;
   const x = d ? [...DESAFIOS_GOV_V016, ...DESAFIOS_LIT_V023].find((y: any) => y.id === d) : undefined;
   return x ? t(x.t) : undefined;
 }
 /** v018: títulos das telas compartilhadas como no fluxo da governança da v017. */
-const TITULOS_V017: Record<string, string> = { problemas: 'Quais desafios você quer enfrentar?', [TELA_FASES_LIT]: 'Fases do ciclo', [TELA_ADICIONAIS_LIT]: 'Custos adicionais' };
+const TITULOS_V017: Record<string, string> = { problemas: 'Quais desafios você quer enfrentar?', [TELA_DESAFIOS_LIT]: 'Quais desafios você quer enfrentar?', [TELA_FASES_LIT]: 'Fases do ciclo', [TELA_ADICIONAIS_LIT]: 'Custos adicionais' };
 /** Título de uma tela da governança; a página de uma categoria leva o número e o nome da categoria. */
 function tituloTelaGov(id: string): string {
   // v019: página das categorias de um desafio (o nome do desafio vai no sobretítulo)
@@ -260,8 +264,8 @@ export function Governanca({ rota }: { rota: Rota }) {
  const id=ativa.id,info=infoCapitulo(n,s),dest=vizinhos(s,id),falta=!TELAS_OPCIONAIS.includes(id)&&!telaRespondida(s,ativa),pendencias=pendenciasGov(s,id);
  const focar=(p:string)=>focarPendencia('gov-'+p.replace(/[^a-zA-Z0-9_-]/g,'-'));
  const avancar=()=>{if(!falta){ir(dest.proxima);return;}setTentou(true);requestAnimationFrame(()=>pendencias.length?focar(pendencias[0].caminho):focarPendencia('gov-validacao'));};
- return <Shell pos={{capitulo:n,tela:id}} contexto={t(info.titulo)}><div className="pc-pergunta" data-tela={id}><QuestionFrame title={tituloTelaGov(id)} kicker={sobretituloGov(id)} 
+ return <Shell pos={{capitulo:n,tela:id}} contexto={t(info.titulo)}><div className="pc-pergunta" data-tela={id}><QuestionFrame title={tituloTelaGov(id)} kicker={sobretituloGov(id,s.ctx)} 
  actions={<AcoesPercurso anterior={dest.anterior} avancar={avancar}/>}>
- {tentou&&falta?<div id="gov-validacao" className="pc-lit-validacao" role="alert" tabIndex={-1}><b>{t('Complete as respostas indicadas ou marque as informações a levantar.')}</b><ul>{pendencias.slice(0,3).map(p=><li key={p.caminho}><a href="#gov-validacao" onClick={e=>{e.preventDefault();focar(p.caminho);}}>{t(p.label)}</a></li>)}{!pendencias.length?<li>{t(id==='problemas'?'Selecione os desafios do plano e informe os totais da rede.':id==='local'?'Escolha o país para avançar.':'Selecione ao menos uma prioridade.')}</li>:null}</ul>{pendencias.length>3?<details><summary>{t('Ver outras {n} pendências',{n:pendencias.length-3})}</summary><ul>{pendencias.slice(3).map(p=><li key={p.caminho}><a href="#gov-validacao" onClick={e=>{e.preventDefault();focar(p.caminho);}}>{t(p.label)}</a></li>)}</ul></details>:null}</div>:null}
+ {tentou&&falta?<div id="gov-validacao" className="pc-lit-validacao" role="alert" tabIndex={-1}><b>{t('Complete as respostas indicadas ou marque as informações a levantar.')}</b><ul>{pendencias.slice(0,3).map(p=><li key={p.caminho}><a href="#gov-validacao" onClick={e=>{e.preventDefault();focar(p.caminho);}}>{t(p.label)}</a></li>)}{!pendencias.length?<li>{t(id==='problemas'||id===TELA_DESAFIOS_LIT?'Selecione os desafios do plano e informe os totais da rede.':id==='local'?'Escolha o país para avançar.':'Selecione ao menos uma prioridade.')}</li>:null}</ul>{pendencias.length>3?<details><summary>{t('Ver outras {n} pendências',{n:pendencias.length-3})}</summary><ul>{pendencias.slice(3).map(p=><li key={p.caminho}><a href="#gov-validacao" onClick={e=>{e.preventDefault();focar(p.caminho);}}>{t(p.label)}</a></li>)}</ul></details>:null}</div>:null}
  <div className="pc-lit-campos"><ValidacaoCampos.Provider value={tentou}><ControlesGov s={s} id={id} tentou={tentou}/></ValidacaoCampos.Provider></div></QuestionFrame></div></Shell>;
 }

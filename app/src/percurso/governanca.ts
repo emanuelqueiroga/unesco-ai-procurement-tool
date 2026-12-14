@@ -106,6 +106,8 @@ export function governancaRespondida(s: Estado14, id: string): boolean {
 export function letramentoRespondida(s: Estado14, id: string): boolean {
   if (id === 'lit-fases') return fasesSalvas(s, 'letramento');
   if (id === 'lit-adicionais') return true;
+  // v022.1 (14/12): tela dos desafios do letramento no percurso com a governança
+  if (id === 'lit-desafios') { const m: unknown[] = Array.isArray(s.ctx.problemas) ? s.ctx.problemas : []; return DESAFIOS_LIT_IDS.some(d => m.includes(d)); }
   const o = orcamentoV16(s, 'letramento'), d = desafioDaTelaCategoriasLit(id);
   if (d) {
     if (o.itens.length > 0) return true;

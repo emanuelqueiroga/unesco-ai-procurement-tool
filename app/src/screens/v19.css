@@ -194,7 +194,7 @@ body { font-family: var(--font-sans); }
 .pc-app--orientado .pc-lit-opcoes .pr-optioncard-sub, .pc-app--orientado .pc-lit-opcoes .pr-optioncard-desc { grid-column: 2; margin: 0; text-align: start; }
 .pc-app.pc-app--inicio { --pc-largura: 1240px; --pc-margem: 32px; }
 @media (max-width: 640px) { .pc-app.pc-app--inicio { --pc-margem: 16px; } }
-[data-tela="problemas"] .pc-grupo-titulo { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+[data-tela="problemas"] .pc-grupo-titulo, [data-tela="lit-desafios"] .pc-grupo-titulo { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* v022.1: página inicial "Landing page v3" do Figma (nó 395:967): linha dos logos, faixa azul com o nome e a
    navegação, banner com o fio azul à esquerda e o rodapé com o fio azul. Medidas do quadro de 1440 px. */
