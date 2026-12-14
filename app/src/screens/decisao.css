@@ -2,7 +2,13 @@
    azul só no destaque de cada parte, âmbar só no que falta decidir. */
 .dc { --dc-ink: #172230; --dc-txt: #34404e; --dc-cinza: #5f6f80; --dc-linha: #dfe3e8; --dc-barra: #b8c2cc; --dc-azul: var(--v3-azul, #0069b4); --dc-ambar: #b45309;
   --dc-serif: var(--v3-serif, var(--font-serif));
-  max-inline-size: 880px; margin-inline: auto; padding: 36px max(4vw, 16px) 72px; color: var(--dc-txt); }
+  /* v022.1: alinhado à mesma grade do cabeçalho (logos e nome da ferramenta), à esquerda; a coluna de leitura tem 880 px */
+  max-inline-size: 880px; margin-inline: 0; padding: 8px 0 72px; color: var(--dc-txt); }
+/* topo: título numa linha, ações discretas embaixo, para não competir com a frase da decisão */
+.dc .sm-topo { grid-template-columns: minmax(0, 1fr); gap: 14px; margin-block-end: 32px; }
+.dc .sm-topo-acoes { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.dc .sm-botao { background: transparent; color: var(--dc-azul); border: 1px solid currentColor; padding: 8px 14px; min-block-size: 40px; font-size: 14px; }
+.dc .sm-botao:hover { background: var(--primary-tint, #eef5fb); }
 [data-theme="dark"] .dc { --dc-ink: #eef2f8; --dc-txt: #c4cfdc; --dc-cinza: #a7b4c4; --dc-linha: #2b3548; --dc-barra: #4a5a70; --dc-azul: #8cc6f0; --dc-ambar: #f5b26b; }
 .dc h1 { font-family: var(--dc-serif); font-weight: 400; font-size: clamp(28px, 3vw, 36px); line-height: 1.2; margin: 0; color: var(--dc-ink); text-wrap: balance; }
 .dc a { color: var(--dc-azul); }
@@ -85,4 +91,4 @@
   .dc-tabela tr { display: block; border-block-end: 1px solid var(--dc-linha); padding-block: 8px; }
   .dc-tabela tbody th, .dc-tabela td { display: block; border: 0; padding: 2px 0; }
 }
-@media print { .dc { max-inline-size: none; padding: 0; } .dc-secao { break-inside: avoid; } }
+@media print { .dc { max-inline-size: none; padding: 0; } .dc .sm-topo-acoes { display: none; } .dc-secao { break-inside: avoid; } }
