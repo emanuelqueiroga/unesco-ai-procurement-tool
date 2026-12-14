@@ -188,6 +188,8 @@ export const leadDe = (s: CasoStore) => [String(s.ctx.local || '').trim(), s.cas
 /** Resumo de um plano só (governança, letramento ou educação). */
 function SummaryUm({ s, sum }: { s: CasoStore; sum: Summary }) {
   const proximo = sum.educacao ? '' : proximoV16(orcamentoV16(s as any, sum.frente));
+  // v022.1 (pedido do Emanuel): governança e letramento seguem o Summary v1 do Figma (nó 186:369), sem os acréscimos do teste com leigos
+  const v1 = !sum.educacao;
   return <article className={'sm' + (sum.educacao ? ' sm--edu' : '')}>
     <Topo titulo={sum.titulo} lead={leadDe(s)} s={s} pdf={sum.pdf} />
     <Faltam s={s} />
@@ -195,15 +197,15 @@ function SummaryUm({ s, sum }: { s: CasoStore; sum: Summary }) {
       <Conhecido a={sum.com} moeda={sum.moeda} rotulo={t('Com IA')} selo={t('Ao longo de {n} meses', { n: sum.meses })} />
       <Conhecido a={sum.sem} moeda={sum.moeda} rotulo={t('Sem IA')} />
     </div> : <Conhecido a={sum.com} moeda={sum.moeda} rotulo={t('Custo conhecido até agora')} selo={t('Ao longo de {n} meses', { n: sum.meses })} />}
-    <LegendaEstimado a={sum.com} />
+    {v1 ? null : <LegendaEstimado a={sum.com} />}
     {sum.educacao && sum.sem ? <p className="sm-dif">{sum.com.total >= sum.sem.total ? t('A alternativa com IA custa {v} a mais em {m} meses.', { v: formatarMoedaEst(sum.com.total - sum.sem.total, sum.moeda), m: sum.meses }) : t('A alternativa com IA custa {v} a menos em {m} meses.', { v: formatarMoedaEst(sum.sem.total - sum.com.total, sum.moeda), m: sum.meses })}</p> : null}
-    {proximo ? <p className="sm-proximo">{proximo}</p> : null}
-    <EquivalenteUSD total={sum.com.total} moeda={sum.moeda} rotulo={sum.educacao ? t('Com IA') : t('Total')} />
+    {proximo && !v1 ? <p className="sm-proximo">{proximo}</p> : null}
+    {v1 ? null : <EquivalenteUSD total={sum.com.total} moeda={sum.moeda} rotulo={sum.educacao ? t('Com IA') : t('Total')} />}
     <p className="sm-frase">{t('O custo se divide em três tipos, que pedem decisões de orçamento diferentes:')}</p>
     <Cartoes com={sum.com.tipos} sem={sum.sem?.tipos} moeda={sum.moeda} meses={sum.meses} />
-    <Recorrente v={sum.com.tipos} />
+    {v1 ? null : <Recorrente v={sum.com.tipos} />}
     {sum.educacao ? <Destaques titulo={t('O que explica a diferença entre com IA e sem IA')} itens={sum.diferencas || []} moeda={sum.moeda} rotuloPct={t('da diferença')} />
-      : <Destaques titulo={t('Onde está a maior parte do custo')} itens={sum.maiores} moeda={sum.moeda} rotuloPct={t('do total')} />}
+      : v1 ? null : <Destaques titulo={t('Onde está a maior parte do custo')} itens={sum.maiores} moeda={sum.moeda} rotuloPct={t('do total')} />}
     <PorDesafio sum={sum} />
     <p className="sm-kicker">{t('Custo e entrega por categoria')}</p>
     <Detalhes sum={sum} />
@@ -240,19 +242,19 @@ function SummaryPrograma({ s }: { s: CasoStore }) {
       <Conhecido a={com} moeda={moeda} rotulo={t('Programa com IA na educação')} selo={t('Até {n} meses', { n: meses })} />
       <Conhecido a={sem} moeda={moeda} rotulo={t('Programa sem IA na educação')} />
     </div> : <Conhecido a={com} moeda={moeda} rotulo={t('Custo conhecido do programa')} selo={t('Até {n} meses', { n: meses })} />}
-    <EquivalenteUSD total={com.total} moeda={moeda} rotulo={t('Total')} />
+    {temEd ? <EquivalenteUSD total={com.total} moeda={moeda} rotulo={t('Total')} /> : null}
     <p className="sm-frase">{t('O custo se divide em três tipos, que pedem decisões de orçamento diferentes:')}</p>
-    <LegendaEstimado a={com} />
+    {temEd ? <LegendaEstimado a={com} /> : null}
     <Cartoes com={com.tipos} sem={sem?.tipos} moeda={moeda} meses={meses} />
-    <Recorrente v={com.tipos} />
-    <Destaques titulo={t('Onde está a maior parte do custo')} itens={maioresDe(partes.flatMap(p => p.sum.blocos.map(b => ({ ...b, titulo: [p.nome, b.titulo].filter(Boolean).join(' · ') }))), com.total)} moeda={moeda} rotuloPct={t('do total')} />
-    <section className="sm-bloco" aria-labelledby="sm-prio"><h2 className="sm-cat-titulo" id="sm-prio">{t('Custo por prioridade')}</h2>
+    {temEd ? <><Recorrente v={com.tipos} />
+    <Destaques titulo={t('Onde está a maior parte do custo')} itens={maioresDe(partes.flatMap(p => p.sum.blocos.map(b => ({ ...b, titulo: [p.nome, b.titulo].filter(Boolean).join(' · ') }))), com.total)} moeda={moeda} rotuloPct={t('do total')} /></> : null}
+    {temEd ? <section className="sm-bloco" aria-labelledby="sm-prio"><h2 className="sm-cat-titulo" id="sm-prio">{t('Custo por prioridade')}</h2>
       <div className="sm-tabela-caixa"><table className="sm-tabela sm-tabela--prio"><thead><tr><th scope="col">{t('Prioridade')}</th><th scope="col" className="sm-num">{t('Meses')}</th>
         <th scope="col" className="sm-num"><Cab a="CapEx" b={t('investimento')} /></th><th scope="col" className="sm-num"><Cab a="OpEx" b={t('operação')} /></th><th scope="col" className="sm-num"><Cab a={t('Utilidades')} b={t('consumo medido')} /></th><th scope="col" className="sm-num"><Cab a={t('Total')} /></th></tr></thead>
         <tbody>{partes.flatMap(p => (p.sum.educacao && p.sum.sem ? [[p.nome + ' · ' + t('com IA'), p.sum.com], [p.nome + ' · ' + t('sem IA'), p.sum.sem]] as [string, AltSum][] : [[p.nome, p.sum.com]] as [string, AltSum][]).map(([n, a]) =>
           <tr key={n}><th scope="row"><a href={'#sm-p-' + p.id}>{n}</a></th><td className="sm-num" data-l={t('Meses')}>{p.sum.meses}</td>{(['k', 'x', 'u', 'total'] as const).map((k, i) => <td key={k} className="sm-num" data-l={[t('CapEx'), t('OpEx'), t('Utilidades'), t('Total')][i]}>{formatarMoedaEst(a.tipos[k], moeda)}</td>)}</tr>))}</tbody></table></div>
       {temEd ? <p className="sm-nota">{t('A governança e o letramento entram iguais nas duas alternativas; a diferença entre elas é a da educação com IA e sem IA.')}</p> : null}
-    </section>
+    </section> : null}
     {partes.map(p => <section key={p.id} className="sm-parte" id={'sm-p-' + p.id} aria-labelledby={'sm-pt-' + p.id}>
       <h2 className="sm-parte-titulo" id={'sm-pt-' + p.id}>{p.nome}</h2>
       <p className="sm-bloco-sub">{p.sum.educacao && p.sum.sem ? t('Com IA {a} · sem IA {b}', { a: formatarMoedaEst(p.sum.com.total, moeda), b: formatarMoedaEst(p.sum.sem.total, moeda) }) + ' · ' + t('{n} meses', { n: p.sum.meses }) : formatarMoedaEst(p.sum.com.total, moeda) + ' · ' + t('{n} meses', { n: p.sum.meses })}</p>
