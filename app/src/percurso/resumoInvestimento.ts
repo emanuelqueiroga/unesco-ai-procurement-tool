@@ -8,7 +8,7 @@ import { orcamentoV16, matrizFases, totalConhecido } from './orcamentoV016';
 import { orcamentoEducacao, CATEGORIAS_ED } from './educacaoV20';
 
 export interface LinhaInvestimento { rotulo: string; k: number; x: number; u: number; total: number; semValor?: boolean }
-export interface PrioridadeInvestimento extends LinhaInvestimento { id: 'governanca' | 'letramento' | 'educacao'; descricao: string; meses: number; categorias: LinhaInvestimento[]; /** educação: total da alternativa sem IA */ semIA?: number }
+export interface PrioridadeInvestimento extends LinhaInvestimento { id: 'governanca' | 'letramento' | 'educacao'; descricao: string; meses: number; categorias: LinhaInvestimento[]; /** educação: total da alternativa sem IA */ semIA?: number; /** custo de servidores que já existem (fica fora do desembolso novo) */ existentes: number }
 export interface ResumoInvestimento { moeda: string; meses: number; mesesIguais: boolean; prioridades: PrioridadeInvestimento[]; total: LinhaInvestimento; pctOperacaoUso: number | null }
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -25,7 +25,7 @@ function governanca(s: Pick<Estado14, 'ctx' | 'moeda'>, f: 'governanca' | 'letra
   const nome = f === 'governanca' ? { rotulo: t('Governança'), descricao: t('Salvaguardas, soberania e capacidade do setor público') }
     : { rotulo: t('Educando sobre a IA'), descricao: t('Letramento em IA de professores e estudantes e currículo de IA.') };
   return { id: f, ...nome, meses: o.fases.reduce((n, x) => n + x.meses, 0),
-    k, u, x: r2(total - k - u), total, categorias };
+    k, u, x: r2(total - k - u), total, categorias, existentes: Number(o.existentes) || 0 };
 }
 
 function educacao(s: Pick<Estado14, 'ctx' | 'moeda'>): PrioridadeInvestimento {
@@ -35,7 +35,7 @@ function educacao(s: Pick<Estado14, 'ctx' | 'moeda'>): PrioridadeInvestimento {
   const adic = r2(c.V + c.O + c.T);
   if (adic > 0) categorias.push({ rotulo: t('Viagens, overhead e taxa administrativa'), k: 0, x: adic, u: 0, total: adic });
   return { id: 'educacao', rotulo: t('Educação com e sem IA'), descricao: t('Ensino, aprendizagem e inclusão; alternativa com IA'), meses: r.meses,
-    k: c.k, x: c.x, u: c.u, total: c.total, categorias, semIA: r.sem.total };
+    k: c.k, x: c.x, u: c.u, total: c.total, categorias, semIA: r.sem.total, existentes: r2(Math.max(0, c.total - (c.desembolso ?? c.total))) };
 }
 
 /** O resumo do investimento do caso (null quando o caso não está num dos percursos novos). */

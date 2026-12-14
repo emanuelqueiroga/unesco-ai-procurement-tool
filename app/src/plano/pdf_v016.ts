@@ -196,13 +196,16 @@ const planoDe = (s: Estado14, f: FrenteEstimativa) => f === 'governanca' ? plano
 export async function gerarPDFFrenteV16(s: Estado14, opts: { frente: FrenteEstimativa; tipo: 'brief' | 'anexo'; data?: Date; fontes?: any; lang?: string }) {
   return comDoc(opts.lang || s.lang, opts.fontes, doc => {
     const v = estadoDaFrente(s, opts.frente as FrenteId), p: any = planoDe(v, opts.frente), o: Orc = p.orcamento;
-    const rotulo = t(opts.tipo === 'brief' ? 'Resumo para decisão' : 'Anexo técnico'), w = escritor(doc, p.titulo);
-    const inst = instituicaoV16(v), pais = nomePais(paisDoCaso(v.caso));
-    w.cab(); w.texto(rotulo, 10, true, PDF_COR.muted); w.avancar(14); w.texto(p.titulo, 20, true); w.texto([inst, pais].filter(Boolean).join(' · ') || t('País a definir'), 12); w.avancar(6);
     const gov = opts.frente === 'governanca';
     // v022.1 (governança): o sumário executivo começa com a tabela geral (uma linha por prioridade), depois o texto que
     // explica os tipos de custo e, por fim, as tabelas com os custos específicos de cada prioridade
     const ri = gov ? resumoInvestimento(s as any) : null;
+    // v022.1: com mais de uma prioridade, o PDF é do programa: título do programa e desembolso novo de todas as prioridades
+    const programa = !!ri && ri.prioridades.length > 1;
+    const tituloPdf = programa ? t('Plano do programa: {p}', { p: ri!.prioridades.map(x => x.rotulo).join(' · ') }) : p.titulo;
+    const rotulo = t(opts.tipo === 'brief' ? 'Resumo para decisão' : 'Anexo técnico'), w = escritor(doc, tituloPdf);
+    const inst = instituicaoV16(v), pais = nomePais(paisDoCaso(v.caso));
+    w.cab(); w.texto(rotulo, 10, true, PDF_COR.muted); w.avancar(14); w.texto(tituloPdf, 20, true); w.texto([inst, pais].filter(Boolean).join(' · ') || t('País a definir'), 12); w.avancar(6);
     if (ri && ri.prioridades.length) {
       const cf = (v: number) => curta(v, ri.moeda), fm = (v: number) => formatarMoedaEst(v, ri.moeda);
       const cab = (p: string, m: number) => [p, 'CapEx', 'OpEx', t('Custo de utilidades'), t('Total') + ' (' + t('{n} meses', { n: m }) + ')'];
@@ -223,7 +226,8 @@ export async function gerarPDFFrenteV16(s: Estado14, opts: { frente: FrenteEstim
         w.texto(t('Operação e uso somam {p} do total: são despesas que se repetem a cada ano e precisam estar no orçamento recorrente, não só no investimento inicial.', { p: pc(ri.total.x + ri.total.u) }), 10);
       }
       if (o.faltam) w.texto(t('Os valores ainda não incluem os itens sem valor listados abaixo.'), 10);
-      if (o.existentes > 0) w.texto(t('Desembolso novo: {v}. O custo conhecido inclui {e} de servidores que já existem, marcados em "Ajustar a equipe".', { v: formatarMoedaEst(totalConhecido(o) - o.existentes, o.moeda), e: formatarMoedaEst(o.existentes, o.moeda) }), 10);
+      const exist = programa ? ri.prioridades.reduce((n, x) => n + x.existentes, 0) : o.existentes, totalNovo = programa ? ri.total.total : totalConhecido(o);
+      if (exist > 0) w.texto(t('Desembolso novo: {v}. O custo conhecido inclui {e} de servidores que já existem, marcados em "Ajustar a equipe".', { v: formatarMoedaEst(totalNovo - exist, o.moeda), e: formatarMoedaEst(exist, o.moeda) }), 10);
       // custos específicos: a governança com categorias e opções; a educação (percurso combinado) com as categorias
       w.titulo(t('Custo por categoria e opção: investimento, operação e uso')); w.tabela(o);
       for (const p of ri.prioridades.filter(x => x.id !== 'governanca')) {
