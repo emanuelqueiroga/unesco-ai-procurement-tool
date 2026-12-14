@@ -3,7 +3,7 @@
 // fica em "Detalhamento completo" (#/plano/detalhe). Quatro percursos: governança e Educando sobre a IA (mesmo motor),
 // Educando com e sem IA (as duas alternativas lado a lado) e o plano combinado (total do programa e uma seção por
 // prioridade). Os números vêm de percurso/summary.ts, que só reorganiza o que os motores calculam.
-import { useState, type ReactNode } from 'react';
+import { useState, createContext, useContext, type ReactNode } from 'react';
 import { useCaso, telasAtivas, telaRespondida, type CasoStore } from '../store';
 import { t } from '../percurso/textos';
 import { href } from '../percurso/rota';
@@ -19,7 +19,10 @@ const pctDe = (v: number, total: number) => total > 0 ? Math.round(v / total * 1
 const subir = (e: React.MouseEvent) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
 /** Título, sobretítulo, link para o detalhamento e o PDF do resumo (só onde ele existe). */
-function Topo({ titulo, lead, s, pdf }: { titulo: string; lead: string; s: CasoStore; pdf: boolean }) {
+/** v022.1: dentro do detalhamento, o resumo técnico aparece sem o topo (título, PDF e link para o próprio detalhamento). */
+const EmDetalhe = createContext(false);
+export function Topo({ titulo, lead, s, pdf }: { titulo: string; lead: string; s: CasoStore; pdf: boolean }) {
+  const emDetalhe = useContext(EmDetalhe);
   const [ocupado, setOcupado] = useState(false), [erro, setErro] = useState('');
   const baixar = async () => {
     setOcupado(true); setErro('');
@@ -27,6 +30,7 @@ function Topo({ titulo, lead, s, pdf }: { titulo: string; lead: string; s: CasoS
     catch (e) { console.error(e); setErro(t('Não foi possível gerar o PDF.')); }
     finally { setOcupado(false); }
   };
+  if (emDetalhe) return null;
   return <header className="sm-topo">
     <div className="sm-topo-titulo">
       <h1 id="sm-topo">{titulo}</h1>
@@ -171,7 +175,7 @@ function Fontes({ sums }: { sums: Summary[] }) {
       {outra ? <li><a href={href.metodologia()}>{t('Como o custo é calculado')}</a></li> : null}
       {edu ? <li><a href={href.metodologiaEd()}>{t('Metodologia da educação')}</a></li> : null}</ul></details>;
 }
-function Faltam({ s }: { s: CasoStore }) {
+export function Faltam({ s }: { s: CasoStore }) {
   const n = telasAtivas(s).filter(q => !telaRespondida(s, q)).length;
   return n ? <p className="sm-aviso" role="note">{n === 1 ? t('1 resposta ainda falta no caso.') : t('{n} respostas ainda faltam no caso.', { n })} <a href={href.plano('detalhe')}>{t('Ver quais')}</a></p> : null;
 }
@@ -179,7 +183,7 @@ const Voltar = () => <p className="sm-voltar"><a href="#sm-topo" onClick={subir}
 
 const notaCompleta = (faltam: number) => faltam ? (faltam === 1 ? t('Sem 1 item que ainda não tem valor') : t('Sem {n} itens que ainda não têm valor', { n: faltam })) : t('Completo: todas as opções escolhidas têm valor');
 // a instituição (campo do lugar) e o país; o texto automático de "olhando" não é nome de instituição
-const leadDe = (s: CasoStore) => [String(s.ctx.local || '').trim(), s.caso?.pais ? nomePais(paisDoCaso(s.caso)) : ''].filter(Boolean).join(' · ');
+export const leadDe = (s: CasoStore) => [String(s.ctx.local || '').trim(), s.caso?.pais ? nomePais(paisDoCaso(s.caso)) : ''].filter(Boolean).join(' · ');
 
 /** Resumo de um plano só (governança, letramento ou educação). */
 function SummaryUm({ s, sum }: { s: CasoStore; sum: Summary }) {
@@ -274,10 +278,12 @@ export function SummaryPlano() {
 }
 
 /** Cabeçalho da página "Detalhamento completo", com o caminho de volta ao resumo. */
-export function DetalheTopo({ children }: { children: ReactNode }) {
+export function DetalheTopo({ children, tecnico }: { children: ReactNode; tecnico?: boolean }) {
   return <div className="sm-detalhe">
     <p className="sm-detalhe-volta"><a href={href.plano()}><span aria-hidden="true">←</span> {t('Voltar ao resumo executivo')}</a></p>
     <p className="sm-sobre">{t('Detalhamento completo')}</p>
+    {/* v022.1: o resumo técnico (tabelas por categoria) vem antes do detalhamento de antes */}
+    {tecnico ? <EmDetalhe.Provider value><section className="sm-tecnico" aria-labelledby="sm-tecnico"><h2 id="sm-tecnico" className="sm-parte-titulo">{t('Resumo técnico')}</h2><SummaryPlano /></section></EmDetalhe.Provider> : null}
     {children}
   </div>;
 }

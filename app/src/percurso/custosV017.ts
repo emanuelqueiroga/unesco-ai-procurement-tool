@@ -3,6 +3,7 @@
 // ou valor por fase). Cada opção tem um "tipo de custo" padrão, que a equipe pode trocar; só há valor unitário sugerido
 // onde a base de referências tem um (formação, equipe, licença, conexão, dispositivo). Sem botões de situação: uma opção
 // sem valor é uma pendência que diz o que falta.
+import { AJUSTES } from './ajustes';
 import { ALUNOS_POR_PROF, totaisCtx, LOC } from '../domain';
 import type { Estado14 } from '../store/tipos';
 import { t } from './textos';
@@ -119,7 +120,7 @@ export function salarioDoPais(iso: string | undefined, perfil: Grupo, moeda: str
   if (base === null) return null;
   // v018: atualizado do ano do dado até o ano de referência pela inflação do FMI (do país, em moeda local; dos EUA, em US$)
   const inflacao = metodo === 'd' ? fatorInflacao(viaLCU ? iso : 'USA', ano) : null;
-  const mensal = base * (inflacao ? inflacao.fator : 1);
+  const mensal = base * (inflacao ? inflacao.fator : 1) * AJUSTES.salario;
   const grupo = metodo === 'r' ? t(REGIOES_WB[e.r!]) + ', ' + t(RENDA_WB[e.g!]) : t(RENDA_WB[e.g!] || '');
   return { mensal, base, inflacao, viaLCU, lcu: lcuAj, usd, ano, metodo, n: n || 0, perfil, pais: nomeDoPaisIso(iso!), fonte: e.f === null ? null : FONTES_ILO[e.f], grupo };
 }
@@ -523,7 +524,7 @@ export function custoMensalPerfil(s: Pick<Estado14, 'ctx'>, perfil: Grupo, espec
     return { valor: centavos(sal.mensal * fator * fP), texto: txt, fontes };
   }
   if (taxa === null) return null;
-  return { valor: centavos(MEDIANA_MUNDIAL[perfil] * taxa * fP), texto: t(NOME_PERFIL[perfil]) + ' · ' + t('mediana mundial do ILOSTAT') + (especialista ? ' · ' + t('com prêmio de especialista') : ''), fontes };
+  return { valor: centavos(MEDIANA_MUNDIAL[perfil] * AJUSTES.salario * taxa * fP), texto: t(NOME_PERFIL[perfil]) + ' · ' + t('mediana mundial do ILOSTAT') + (especialista ? ' · ' + t('com prêmio de especialista') : ''), fontes };
 }
 
 /** v018: as fontes públicas usadas nas contas de um orçamento, sem repetição (resumo e PDF). */

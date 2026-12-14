@@ -275,6 +275,12 @@ export const MET = {
   equipes: 'As 31 equipes têm de 2 a 8 pessoas; as opções pontuais duram de 2 a 12 meses e as contínuas, todo o plano; alguns papéis têm prazo próprio (a coordenação das normas, 12 meses; funções permanentes, todo o plano). Cada papel aparece com o grupo ocupacional (G1 a G4) e com pessoas × dedicação; o asterisco indica prêmio de especialista. A unidade de supervisão fica na parte baixa da faixa estimada pela Comissão Europeia para o AI Act (de 1 a 25 servidores em tempo integral por país), e o sandbox segue o ritmo do sandbox norueguês (quatro projetos por ano, de três a seis meses cada).',
   cabEquipes: ['Opção', 'Meses', 'Pessoas', 'Tempo integral equivalente', 'Papéis'],
   continua: 'contínua',
+  hDecisao: 'Resumo para quem decide: quanto o total pode variar',
+  decisao: [
+    'A página do plano começa por um resumo para quem decide. Ele não muda nenhum custo: reorganiza o total do plano em partes (a opção mais cara, cada desafio sem ela, a taxa administrativa e viagens com overhead) e mostra quanto se repete por mês (operação e custo de utilidades ÷ meses do plano).',
+    'A variação do total é uma análise de sensibilidade de uma premissa por vez: a ferramenta recalcula o plano inteiro com o preço da opção mais cara 20% menor e 20% maior, com os salários de todos os perfis 10% menores e 10% maiores, e sem taxa administrativa (como se o próprio órgão executasse o recurso). As demais premissas ficam fixas; viagens, overhead e taxa acompanham a base sobre a qual incidem, e o serviço de nuvem soberana acompanha os salários da equipe que o opera.',
+    'As condições e as ações vêm de regras fixas sobre o plano: pedir cotação quando a opção mais cara usa preço de referência, decidir a rota de contratação quando há taxa e a pergunta não foi respondida, confirmar as equipes de referência (grau C), as condições de risco de cada prioridade e uma revisão dos custos reais a cada 6 meses.',
+  ],
   hIncertezas: 'Como o modelo trata as principais incertezas',
   incertezas: [
     'A diferença entre o salário médio do grupo ocupacional e o de especialistas é tratada pelo prêmio de especialista. No caso de teste da nota técnica (Brasil, 12 meses), o custo varia −11,4% sem prêmio e +11,4% com o prêmio de 56% da PwC.',

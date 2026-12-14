@@ -15,6 +15,7 @@ import { partesTelaEd } from '../store';
 import { nomePais, paisDoCaso, prioridadesNoCombinado } from '../domain';
 import { Shell } from './Shell';
 import { DetalheTopo } from './Summary';
+import { temDecisao } from '../percurso/decisao';
 import { PlanoGov, PlanoLit } from './Governanca';
 import { PlanoEducacao } from './EducacaoV20';
 import { EquivalenteUSD } from './EquivalenteUSD';
@@ -43,7 +44,7 @@ export function PlanoCombinado() {
   const titulo = temGov && temEd && !temLit ? t('Plano do programa: governança e educação com e sem IA') : t('Plano do programa: {p}', { p: nomes.join(' · ') });
   const secoes: [string, string][] = [...(temGov ? [['plano-governanca', t('Governança')] as [string, string]] : []), ...(temLit ? [['plano-letramento', t('Educando sobre a IA')] as [string, string]] : []), ...(temEd ? [['plano-educacao', t('Educação com e sem IA')] as [string, string]] : [])];
   return <Shell plano={false}>
-    <DetalheTopo><div className="ed-plano">
+    <DetalheTopo tecnico={temDecisao(s.ctx)}><div className="ed-plano">
       <h1>{titulo}</h1>
       <p className="pc-lead">{[lugar, pais].filter(Boolean).join(' · ')}</p>
       {faltam.length ? <Alert kind="atencao" title={t('Respostas que faltam')}><ul>{faltam.map(q => <li key={q.id}><a href={href.pergunta(q.capitulo, q.id)}>{nomeTela(q.id)}</a></li>)}</ul></Alert> : null}

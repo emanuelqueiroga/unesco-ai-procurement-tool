@@ -1,6 +1,7 @@
 // Versão de teste v016: orçamento por categoria de custo, com cost options marcáveis e custo por fase
 // (Piloto, Implantação, Expansão). Mesma forma de retorno dos orçamentos da v015 (itens, informado, estimado, faltam,
 // total…), para que o cartão de custo, o resumo, o panorama e os PDFs continuem lendo o mesmo modelo.
+import { AJUSTES } from './ajustes';
 import { CATEGORIAS, DIMENSOES_EDU, FASES_V016 } from '../domain/catalogo_v016.js';
 import { LOC } from '../domain';
 import type { Estado14 } from '../store/tipos';
@@ -288,6 +289,15 @@ function pessoasDoPlano(s: Estado, sel: { c: CategoriaV16; marcadas: string[]; c
 }
 
 /** Orçamento da frente (v017): soma das opções escolhidas, por fase. */
+/** v022.1 (sensibilidade): multiplica o custo de uma opção quando `comAjustes` pede (CapEx, OpEx, uso, fases e pessoas). */
+function ajustarLinha(f: FrenteEstimativa, l: LinhaOpcao): LinhaOpcao {
+  const a = AJUSTES.linha;
+  if (!a || a.frente !== f || a.rotulo !== l.rotulo || l.total === null) return l;
+  const k = a.fator, m = (v: number | null | undefined) => typeof v === 'number' ? centavos(v * k) : v;
+  const porFase: Record<string, number> = {}; for (const [id, v] of Object.entries(l.porFase || {})) porFase[id] = centavos((v as number) * k);
+  return { ...l, total: m(l.total) as number, capex: m(l.capex) as any, opex: m(l.opex) as any, uso: m(l.uso) as any, pessoas: m(l.pessoas) as any, pessoasCapex: m(l.pessoasCapex) as any, porFase };
+}
+
 export function orcamentoV16(s: Estado, f: FrenteEstimativa) {
   // v022.1 (governança): sempre a moeda escolhida pela pessoa no plano (a gravada no orçamento ficava velha ao trocar)
   const o = raizOrcamento(s, f), moeda = String((f !== 'educacao' ? s.moeda?.cod || o.moeda : o.moeda || s.moeda?.cod) || 'USD'), fases = fasesAtivas(s, f), taxa = taxaV16(moeda, s);
@@ -309,7 +319,7 @@ export function orcamentoV16(s: Estado, f: FrenteEstimativa) {
       const l = calcularOpcao(sx, f, c.id, r, custos[chaveOpcao(r)] || {}, fases, taxa, fmt, num, moeda);
       if (f === 'governanca') { const cl = classeDaOpcao(r); l.capex = l.total === null ? null : cl === 'capex' ? l.total : 0; l.opex = l.total === null ? null : cl === 'opex' ? l.total : 0; l.uso = l.total === null ? null : 0; }
       return l;
-    });
+    }).map(l => ajustarLinha(f, l));
     const inf = linhas.filter(l => l.status === 'informado'), est = linhas.filter(l => l.status === 'referencia');
     const informadoCat = centavos(inf.reduce((n, l) => n + (l.total as number), 0)), estimadoCat = centavos(est.reduce((n, l) => n + (l.total as number), 0));
     const pendentes = linhas.filter(l => l.status === 'falta').length + (marcadas.length ? 0 : 1)
@@ -329,7 +339,9 @@ export function orcamentoV16(s: Estado, f: FrenteEstimativa) {
     const pessoasDe = (l: LinhaOpcao) => l.pessoas ?? (l.total as number);
     const pessoas: Record<string, number> = {};
     for (const x of fases) pessoas[x.id] = centavos(conhecidas.reduce((n, l) => n + (l.total ? (l.porFase[x.id] || 0) * pessoasDe(l) / (l.total as number) : 0), 0));
-    const salvoAd = o.adicionais && typeof o.adicionais === 'object' ? o.adicionais : {};
+    const salvoAd0 = o.adicionais && typeof o.adicionais === 'object' ? o.adicionais : {};
+    // v022.1: na análise de sensibilidade, "sem taxa" = o próprio órgão executa o recurso
+    const salvoAd = AJUSTES.semTaxa ? { ...salvoAd0, executor: 'proprio' } : salvoAd0;
     const linhas = linhasAdicionais(direto, salvoAd, fases, fmt, num, pessoas);
     // cada custo adicional se divide entre CapEx, OpEx e uso na proporção da sua base (o trabalho de pessoas não tem uso)
     const somaD = conhecidas.reduce((n, l) => n + (l.total as number), 0), somaK = conhecidas.reduce((n, l) => n + (l.capex || 0), 0), somaU = conhecidas.reduce((n, l) => n + (l.uso || 0), 0);

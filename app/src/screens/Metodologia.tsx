@@ -174,6 +174,9 @@ export function Metodologia() {
               <td><a href={c.fonte.url} target="_blank" rel="noopener noreferrer">{t(c.nota)}</a></td></tr>; })}</tbody></table>
       </div>
 
+      <h3 id="met-decisao">{t(MET.hDecisao)}</h3>
+      {MET.decisao.map(x => <p key={x}>{t(x)}</p>)}
+
       <h3 id="met-incertezas">{t(MET.hIncertezas)}</h3>
       {MET.incertezas.map(x => <p key={x}>{t(x)}</p>)}
 

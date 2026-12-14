@@ -18,6 +18,8 @@ import { useRota } from './percurso/rota';
 import { useCaso } from './store';
 import { FaixaRevisao } from './screens/FaixaRevisao';
 import { SummaryPlano } from './screens/Summary';
+import { PaginaDecisao } from './screens/Decisao';
+import { temDecisao } from './percurso/decisao';
 import { Shell } from './screens/Shell';
 import { ConfirmacaoHost, AvisosHost } from './screens/Confirmar';
 import { Refinar } from './screens/Refinar';
@@ -52,7 +54,7 @@ export function App() {
     // v022.1: governança e educação juntas: primeiro as telas da governança, depois as da educação, e um plano só
     if (percursoCombinado(ctx) && !telaPrioridades && !['inicio', 'galeria'].includes(rota.tipo)) {
       // v022.1: #/plano = Summary do Figma; #/plano/detalhe = o plano combinado de antes
-      if (rota.tipo === 'plano') return rota.pagina === 'detalhe' ? <PlanoCombinado /> : <Shell plano={false}><SummaryPlano /></Shell>;
+      if (rota.tipo === 'plano') return rota.pagina === 'detalhe' ? <PlanoCombinado /> : <Shell plano={false}>{temDecisao(ctx) ? <PaginaDecisao /> : <SummaryPlano />}</Shell>;
       const daEd = rota.tipo === 'pergunta' ? telaDaEducacao(rota.tela) : (rota.tipo === 'abertura' || rota.tipo === 'sintese') ? rota.n >= 3 && temEducacao(ctx) : false;
       return daEd ? <EducacaoV20 key={rota.tipo === 'pergunta' ? rota.tela : rota.tipo + (rota.tipo === 'abertura' || rota.tipo === 'sintese' ? rota.n : '')} rota={rota} />
         : <Governanca key={rota.tipo === 'pergunta' ? rota.tela : rota.tipo === 'abertura' || rota.tipo === 'sintese' ? `${rota.tipo}${rota.n}` : rota.tipo} rota={rota} />;
