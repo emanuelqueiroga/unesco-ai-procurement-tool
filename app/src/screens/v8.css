@@ -17,6 +17,7 @@
   --v8-linha: #dfe5eb; --v8-linha-ctl: #dce4ed; --v8-fundo: #f0f5f9; --v8-topo: #fdfdfd; --v8-borda-ctl: #b9c7d7;
   --v8-sombra: 0 2px 2px rgba(31, 46, 61, .11), 0 8px 12px rgba(31, 46, 61, .08);
   --v8-sombra-leve: 0 1px 2px rgba(31, 46, 61, .08);
+  --v8-raio: 6px;
   --v8-serif: "Source Serif 4", "Source Serif Pro", Georgia, serif;
   --surface-0: var(--v8-fundo); --surface-plan: var(--v8-fundo); --line: var(--v8-linha);
   --ink: var(--v8-titulo); --ink-2: #2c3e54; --muted: var(--v8-texto);
@@ -62,7 +63,9 @@ html .pc-app .pc-cab--celular { background: var(--v8-topo); border-block-start: 
 
 /* ---------- área de trabalho: tudo sobre o cinza-azulado, sem blocos brancos soltos ---------- */
 html .pc-app .pc-corpo, html .pc-app .pc-main { background: transparent; }
-html .pc-app .v19-caminho { background: transparent; }
+/* Seu caminho: um bloco branco próprio, como a pergunta e o custo */
+html .pc-app .v19-caminho { align-self: start; box-sizing: border-box; margin-block: 32px 48px; padding: 24px 20px 24px; background: #fff;
+  border-radius: var(--v8-raio); box-shadow: inset 0 4px 0 var(--v8-azul), var(--v8-sombra); }
 html .pc-app .v19-caminho::before { display: none; }
 
 /* a folha: pergunta, plano e metodologia */
@@ -70,7 +73,7 @@ html .pc-app .pr-questionframe,
 html .pc-app.pc-app--orientado .pr-questionframe,
 html .pc-app.pc-app--novo .pc-pergunta > .pr-questionframe,
 html .pc-app .pl-junto, html .pc-app .pc-main > .sm, html .pc-app .pc-main > .pc-sal, html .pc-app .ed-plano {
-  background: #fff; border: 0; border-radius: 0; box-shadow: var(--v8-sombra); border-block-start: 4px solid var(--v8-azul);
+  background: #fff; border: 0; border-radius: var(--v8-raio); box-shadow: inset 0 4px 0 var(--v8-azul), var(--v8-sombra); overflow: hidden;
 }
 html .pc-app.pc-app--orientado .pr-questionframe { padding: 36px 40px 40px; }
 html .pc-app .pl-junto, html .pc-app .pc-main > .sm, html .pc-app .pc-main > .pc-sal { box-sizing: border-box; max-inline-size: 1200px; margin: 28px auto 48px; }
@@ -86,7 +89,7 @@ html .pc-app .pv-prio-icone { border-radius: 8px; }
 /* cartão de custo: folha branca com o número em destaque, no lugar do bloco azul */
 html .pc-app .pc-custo, html .pc-app .pv-consolidado {
   --on-night: var(--v8-titulo); --on-night-2: var(--v8-texto); --on-night-3: var(--v8-nota); --on-night-est: var(--v8-titulo);
-  background: #fff; color: var(--v8-titulo); border-radius: 0; border-block-start: 4px solid var(--v8-azul); box-shadow: var(--v8-sombra);
+  background: #fff; color: var(--v8-titulo); border-radius: var(--v8-raio); border: 0; box-shadow: inset 0 4px 0 var(--v8-azul), var(--v8-sombra);
 }
 html .pc-app .pc-custo-rotulo { color: var(--v8-nota); }
 html .pc-app .pc-custo-total { color: var(--v8-titulo); }
