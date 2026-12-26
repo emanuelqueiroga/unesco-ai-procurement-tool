@@ -620,5 +620,6 @@
  "{n} opções com valor": "chaguo {n} zenye kiasi",
  "{p}: {n} desafios, {v} no total.": "{p}: changamoto {n}, jumla {v}.",
  "{x} custa {v}, {p} do plano.": "{x} inagharimu {v}, {p} ya mpango.",
- "Áreas com custo": "Maeneo yenye gharama"
+ "Áreas com custo": "Maeneo yenye gharama",
+ "Gerando o PDF… {n} de {t}": "Inatengeneza PDF… {n} kati ya {t}"
 }

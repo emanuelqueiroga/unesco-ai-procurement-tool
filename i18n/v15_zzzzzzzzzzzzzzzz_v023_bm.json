@@ -621,5 +621,6 @@
  "{n} opções com valor": "{n} options with an amount",
  "{p}: {n} desafios, {v} no total.": "{p}: {n} challenges, {v} in total.",
  "{x} custa {v}, {p} do plano.": "{x} costs {v}, {p} of the plan.",
- "Áreas com custo": "Areas costed"
+ "Áreas com custo": "Areas costed",
+ "Gerando o PDF… {n} de {t}": "Generating the PDF… {n} of {t}"
 }

@@ -346,3 +346,8 @@
   .rp-v4 { padding: 0 !important; }
   .rp-pagina { break-inside: avoid; }
 }
+
+/* geração do PDF no navegador: tamanho real das folhas, sem sombra e sem a redução da tela estreita */
+.rp-gerando .rp-doc { zoom: 1 !important; }
+.rp-gerando .rp-pagina { box-shadow: none !important; }
+.rp-gerando .rp4-impressao { display: block !important; position: absolute; inset-inline-start: -10000px; inset-block-start: 0; }

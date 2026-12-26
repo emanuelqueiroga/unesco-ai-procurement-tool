@@ -620,5 +620,6 @@
  "{n} opções com valor": "{n} خيارات لها مبلغ",
  "{p}: {n} desafios, {v} no total.": "{p}: {n} تحديات، {v} إجمالًا.",
  "{x} custa {v}, {p} do plano.": "يكلّف {x} مبلغ {v}، أي {p} من الخطة.",
- "Áreas com custo": "المجالات المحسوبة"
+ "Áreas com custo": "المجالات المحسوبة",
+ "Gerando o PDF… {n} de {t}": "جارٍ إنشاء ملف PDF… {n} من {t}"
 }

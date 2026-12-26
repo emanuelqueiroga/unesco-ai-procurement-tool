@@ -622,5 +622,6 @@
  "{n} opções com valor": "{n} options avec montant",
  "{p}: {n} desafios, {v} no total.": "{p} : {n} défis, {v} au total.",
  "{x} custa {v}, {p} do plano.": "{x} coûte {v}, soit {p} du plan.",
- "Áreas com custo": "Domaines chiffrés"
+ "Áreas com custo": "Domaines chiffrés",
+ "Gerando o PDF… {n} de {t}": "Génération du PDF… {n} sur {t}"
 }

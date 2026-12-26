@@ -620,5 +620,6 @@
  "{n} opções com valor": "{n} 个有金额的选项",
  "{p}: {n} desafios, {v} no total.": "{p}：{n} 个挑战，共 {v}。",
  "{x} custa {v}, {p} do plano.": "{x} 花费 {v}，占计划的 {p}。",
- "Áreas com custo": "已核算的领域"
+ "Áreas com custo": "已核算的领域",
+ "Gerando o PDF… {n} de {t}": "正在生成 PDF… 第 {n} 页，共 {t} 页"
 }
