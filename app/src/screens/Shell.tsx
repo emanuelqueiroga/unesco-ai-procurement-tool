@@ -31,6 +31,7 @@ import './shell.css';
 import './transversal.css';
 import './ux.css';
 import './moldura.css';
+import './v8.css';
 
 export { LOGOS };
 // O rodapé institucional é da moldura; quem ainda chama <Rodape/> (Inicio, Plano) não o duplica.
@@ -67,9 +68,8 @@ function FaixaV3({ onSalvos, linha }: { onSalvos: () => void; linha: string }) {
   const rota = lerRota(typeof window === 'undefined' ? '' : window.location.hash);
   const atual = rota.tipo === 'inicio' ? 'inicio' : rota.tipo === 'metodologia' ? 'metodologia' : '';
   return (
-    <div className="v3-faixa">
+    <div className="v3-faixa v8-faixa">
       <div className={'v3-faixa-linha ' + linha}>
-        <p className="v3-faixa-nome" dir="ltr">AI in Education Procurement Tool{TESTE ? <span className="v3-faixa-versao">{TESTE} · teste</span> : null}</p>
         <nav className="v3-nav" aria-label={t('Menu')}>
           <a href={href.inicio()} aria-current={atual === 'inicio' ? 'page' : undefined}>{t('Visão geral')}</a>
           <button type="button" onClick={onSalvos} aria-haspopup="dialog">{t('Planos salvos')}</button>
@@ -79,6 +79,11 @@ function FaixaV3({ onSalvos, linha }: { onSalvos: () => void; linha: string }) {
       </div>
     </div>
   );
+}
+
+/** v022.2: o nome da ferramenta e a versão centrados na primeira linha do cabeçalho (Summary v8 do Figma). */
+function NomeV8() {
+  return <p className="v8-nome" dir="ltr"><span className="v8-nome-titulo">AI in Education Procurement Tool</span>{TESTE ? <span className="v8-nome-versao">{TESTE} · teste</span> : null}</p>;
 }
 
 /** v019: cabeçalho do design (Figma): marcas, idioma e tema; a trilha (Início › etapas) com os atalhos à direita; e as
@@ -96,6 +101,7 @@ function CabecalhoV19({ passos, tela, acoes, direita, onSalvos }: { passos: Step
         <a className="v19-cab-marca v3-logos" href={href.inicio()} aria-label={'AI in Education Procurement Tool · ' + t('Início')}>
           {LOGOS_INICIO.map((l) => <img key={l.src} src={l.src} alt={l.alt} width={l.largura} height={l.altura} />)}
         </a>
+        <NomeV8 />
         <div className="v19-cab-dir">{direita}</div>
       </div>
       <FaixaV3 onSalvos={onSalvos} linha="pc-container" />
@@ -219,10 +225,11 @@ export function Shell({ children, pos = {}, nav = true, plano = true, contexto }
               <a className="v19-cab-marca v3-logos" href={href.inicio()} aria-label={'AI in Education Procurement Tool · ' + t('Início')}>
                 {LOGOS_INICIO.map((l) => <img key={l.src} src={l.src} alt={l.alt} width={l.largura} height={l.altura} />)}
               </a>
+              <NomeV8 />
               <div className="v19-cab-dir"><SeletorIdioma compacto={estreito} />{botaoTema}</div>
             </div>
+            <FaixaV3 onSalvos={() => setCaso(true)} linha="v3-linha" />
           </header>
-          <FaixaV3 onSalvos={() => setCaso(true)} linha="v3-linha" />
           {faixas}
           <div className="pc-corpo"><main id="conteudo" className="pc-main" tabIndex={-1}>{children}</main></div>
           <div className="v3-rodape"><div className="pc-container"><RodapeCompleto /></div></div>
