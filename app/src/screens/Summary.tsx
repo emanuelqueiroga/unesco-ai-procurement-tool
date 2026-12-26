@@ -7,6 +7,7 @@ import { useState, createContext, useContext, type ReactNode } from 'react';
 import { useCaso, telasAtivas, telaRespondida, type CasoStore } from '../store';
 import { t } from '../percurso/textos';
 import { href } from '../percurso/rota';
+import { temDecisao } from '../percurso/decisao';
 import { formatarMoedaEst } from '../percurso/estimativasOrcamento';
 import { summaryFrente, summaryEducacao, somaValores, maioresDe, type Destaque, type Summary, type TabelaSum, type BlocoSum, type LinhaSum, type Valores, type AltSum } from '../percurso/summary';
 import { proximoV16, orcamentoV16 } from '../percurso/orcamentoV016';
@@ -39,6 +40,7 @@ export function Topo({ titulo, lead, s, pdf }: { titulo: string; lead: string; s
     <div className="sm-topo-acoes">
       {pdf ? <button type="button" className="sm-botao" disabled={ocupado} onClick={() => void baixar()}>{ocupado ? t('Gerando o PDF…') : t('Baixar o resumo (PDF)')}</button> : null}
       <a className="sm-link" href={href.plano('detalhe')}>{t('Detalhamento completo')} <span aria-hidden="true">→</span></a>
+      {temDecisao(s.ctx) ? <p className="sm-relatorios">{t('Relatório em páginas')}: {(['v1', 'v2', 'v3'] as const).map((v, i) => <span key={v}>{i ? ' · ' : ''}<a href={href.plano(('relatorio-' + v) as any)}>{t('Modelo {n}', { n: v.slice(1) })}</a></span>)}</p> : null}
       {erro ? <p role="alert" className="sm-erro">{erro}</p> : null}
     </div>
   </header>;

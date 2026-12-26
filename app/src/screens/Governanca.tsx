@@ -19,6 +19,7 @@ import { Button, TextField, OptionCard, OptionCardGroup, QuestionFrame, ChapterO
 import { Shell } from './Shell';
 import { DetalheTopo } from './Summary';
 import { PaginaDecisao } from './Decisao';
+import { PaginaRelatorio, type VersaoRelatorio } from './Relatorio';
 import { ControlesTela, ProblemasGov } from '../percurso/Controles';
 import { CampoNumero } from '../percurso/CampoNumero';
 import { CURTO, TITULO_TELA, infoCapitulo, t } from '../percurso/textos';
@@ -259,6 +260,7 @@ export function Governanca({ rota }: { rota: Rota }) {
  usePadroes('letramento',rota.tipo==='pergunta'&&rota.tela.startsWith('lit-'));
  useEffect(()=>{if(remap)window.location.replace(remap);},[remap]);if(remap)return null;
  // v022.1: #/plano = Summary do Figma; #/plano/detalhe = o plano de antes
+ if(rota.tipo==='plano'&&rota.pagina.startsWith('relatorio-'))return <PaginaRelatorio versao={rota.pagina.slice(10) as VersaoRelatorio}/>;
  if(rota.tipo==='plano')return <Shell plano={false}>{rota.pagina==='detalhe'?<DetalheTopo>{somenteLetramento(s.ctx)?<PlanoLit s={s}/>:<PlanoGov s={s}/>}</DetalheTopo>:<PaginaDecisao/>}</Shell>;
  if(!ativa)return null;
  const id=ativa.id,info=infoCapitulo(n,s),dest=vizinhos(s,id),falta=!TELAS_OPCIONAIS.includes(id)&&!telaRespondida(s,ativa),pendencias=pendenciasGov(s,id);
