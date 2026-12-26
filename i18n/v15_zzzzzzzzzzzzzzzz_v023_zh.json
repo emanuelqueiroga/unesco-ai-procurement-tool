@@ -568,5 +568,6 @@
  "{x} é {p} do custo.": "{x} 占成本的 {p}。",
  "É operação e custo de utilidades, que se repetem": "为每月重复发生的运营和使用量成本",
  "Demais {n} categorias": "其他 {n} 个类别",
- "As categorias de cada desafio estão no caso financeiro (4.2) e no anexo A.": "各挑战的类别见财务论证（4.2）和附件 A。"
+ "As categorias de cada desafio estão no caso financeiro (4.2) e no anexo A.": "各挑战的类别见财务论证（4.2）和附件 A。",
+ "Gerando o PDF… {n} de {t}": "正在生成 PDF… 第 {n} 页，共 {t} 页"
 }

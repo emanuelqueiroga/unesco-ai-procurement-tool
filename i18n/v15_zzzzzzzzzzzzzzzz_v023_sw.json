@@ -568,5 +568,6 @@
  "{x} é {p} do custo.": "{x} ni {p} ya gharama.",
  "É operação e custo de utilidades, que se repetem": "Ni uendeshaji na gharama za matumizi, zinazojirudia",
  "Demais {n} categorias": "Makundi mengine {n}",
- "As categorias de cada desafio estão no caso financeiro (4.2) e no anexo A.": "Makundi ya kila changamoto yako katika hoja ya kifedha (4.2) na katika Kiambatisho A."
+ "As categorias de cada desafio estão no caso financeiro (4.2) e no anexo A.": "Makundi ya kila changamoto yako katika hoja ya kifedha (4.2) na katika Kiambatisho A.",
+ "Gerando o PDF… {n} de {t}": "Inatengeneza PDF… {n} kati ya {t}"
 }

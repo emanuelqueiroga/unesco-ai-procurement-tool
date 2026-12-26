@@ -1,8 +1,9 @@
 // v022.1: relatório do plano em páginas A4, nos três modelos da página "Summary - PDF" do Figma, para o Emanuel
 // escolher um: v1 (caso de negócio, capa azul e faixas), v2 (resumo para decisão, com índice lateral) e v3 (caso de
-// negócio no formato do Tesouro, parágrafos numerados). "Baixar PDF" usa a impressão do navegador (Salvar como PDF).
+// negócio no formato do Tesouro, parágrafos numerados). "Baixar PDF" grava o arquivo PDF direto (relatorioPdf.ts).
 // Os dados vêm de percurso/relatorio.ts.
-import { useMemo } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { baixarRelatorioPdf } from './relatorioPdf';
 import { useCaso } from '../store';
 import { t } from '../percurso/textos';
 import { href } from '../percurso/rota';
@@ -516,13 +517,22 @@ export function PaginaRelatorio({ versao }: { versao: VersaoRelatorio }) {
   const s = useCaso();
   const r = useMemo(() => relatorioDe(s as any, leadDe(s), m => (v: number) => moedaCurta(v, m)), [s]);
   const fz = (v: number) => moedaCurta(v, r.moeda), Fz = (v: number) => formatarMoedaEst(v, r.moeda);
-  return <div className="rp-tela">
+  const tela = useRef<HTMLDivElement>(null);
+  const [gerando, setGerando] = useState<[number, number] | null>(null);
+  // v022.1: "Baixar PDF" grava o arquivo direto, sem a janela de impressão (que não funcionava para todos)
+  const baixar = async () => {
+    if (!tela.current || gerando) return;
+    setGerando([0, tela.current.querySelectorAll('.rp-pagina').length]);
+    try { await baixarRelatorioPdf(tela.current, 'AI-in-Education-procurement-plan-model-' + versao.slice(1) + '.pdf', (n, total) => setGerando([n, total])); }
+    catch { window.print(); }
+    finally { setGerando(null); }
+  };
+  return <div className="rp-tela" ref={tela}>
     <div className="rp-barra-acoes" role="toolbar" aria-label={t('Relatório')}>
       <a href={href.plano()}><span aria-hidden="true">←</span> {t('Voltar ao plano')}</a>
       <span className="rp-versoes">{(['v1', 'v2', 'v3'] as VersaoRelatorio[]).map(v => <a key={v} href={href.plano(('relatorio-' + v) as any)} aria-current={v === versao ? 'page' : undefined}>{t('Modelo {n}', { n: v.slice(1) })}</a>)}</span>
-      <button type="button" onClick={() => window.print()}>{t('Baixar PDF')}</button>
+      <button type="button" onClick={baixar} disabled={!!gerando} aria-live="polite">{gerando ? t('Gerando o PDF… {n} de {t}', { n: gerando[0], t: gerando[1] }) : t('Baixar PDF')}</button>
     </div>
-    <p className="rp-dica">{t('Para salvar em PDF, escolha "Salvar como PDF" na janela de impressão.')}</p>
     {versao === 'v1' ? <V1 r={r} f={fz} F={Fz} /> : versao === 'v2' ? <V2 r={r} f={fz} F={Fz} /> : <V3 r={r} f={fz} F={Fz} />}
   </div>;
 }

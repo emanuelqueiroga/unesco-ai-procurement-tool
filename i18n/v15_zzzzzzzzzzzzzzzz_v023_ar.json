@@ -568,5 +568,6 @@
  "{x} é {p} do custo.": "يمثّل {x} نسبة {p} من التكلفة.",
  "É operação e custo de utilidades, que se repetem": "تشغيل وتكلفة استهلاك تتكرر",
  "Demais {n} categorias": "الفئات الأخرى ({n})",
- "As categorias de cada desafio estão no caso financeiro (4.2) e no anexo A.": "فئات كل تحدٍّ موجودة في الحالة المالية (4.2) وفي الملحق أ."
+ "As categorias de cada desafio estão no caso financeiro (4.2) e no anexo A.": "فئات كل تحدٍّ موجودة في الحالة المالية (4.2) وفي الملحق أ.",
+ "Gerando o PDF… {n} de {t}": "جارٍ إنشاء ملف PDF… {n} من {t}"
 }

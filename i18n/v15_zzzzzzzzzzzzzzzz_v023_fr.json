@@ -570,5 +570,6 @@
  "{x} é {p} do custo.": "{x} représente {p} du coût.",
  "É operação e custo de utilidades, que se repetem": "Correspond au fonctionnement et au coût de consommation, qui se répètent",
  "Demais {n} categorias": "{n} autres catégories",
- "As categorias de cada desafio estão no caso financeiro (4.2) e no anexo A.": "Les catégories de chaque défi figurent dans le dossier financier (4.2) et à l’annexe A."
+ "As categorias de cada desafio estão no caso financeiro (4.2) e no anexo A.": "Les catégories de chaque défi figurent dans le dossier financier (4.2) et à l’annexe A.",
+ "Gerando o PDF… {n} de {t}": "Génération du PDF… {n} sur {t}"
 }

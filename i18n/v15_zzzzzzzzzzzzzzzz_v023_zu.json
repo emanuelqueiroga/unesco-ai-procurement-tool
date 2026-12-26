@@ -569,5 +569,6 @@
  "{x} é {p} do custo.": "{x} is {p} of the cost.",
  "É operação e custo de utilidades, que se repetem": "Is operations and utility cost, which recur",
  "Demais {n} categorias": "Other {n} categories",
- "As categorias de cada desafio estão no caso financeiro (4.2) e no anexo A.": "The categories of each challenge are in the financial case (4.2) and in Annex A."
+ "As categorias de cada desafio estão no caso financeiro (4.2) e no anexo A.": "The categories of each challenge are in the financial case (4.2) and in Annex A.",
+ "Gerando o PDF… {n} de {t}": "Generating the PDF… {n} of {t}"
 }

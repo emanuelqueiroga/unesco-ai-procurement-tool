@@ -262,3 +262,8 @@
 }
 /* árabe: sem espaçamento entre letras (quebra as ligaduras) */
 [dir="rtl"] .rp-mono, [dir="rtl"] .rp-kicker, [dir="rtl"] .rp-rotulo, [dir="rtl"] .rp2-kicker .rp-mono { letter-spacing: 0; }
+
+/* geração do PDF no navegador: tamanho real das folhas, sem sombra e sem a redução da tela estreita */
+.rp-gerando .rp-doc { zoom: 1 !important; }
+.rp-gerando .rp-pagina { box-shadow: none !important; }
+.rp-gerando .rp4-impressao { display: block !important; position: absolute; inset-inline-start: -10000px; inset-block-start: 0; }
