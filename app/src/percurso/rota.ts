@@ -11,9 +11,9 @@ import type { Capitulo } from '../store';
 import { TODAS_TELAS, TELAS_FORA_DO_FLUXO, telaDoCampo, capituloDoCampo } from '../store';
 
 // v022.1: 'detalhe' = o conteúdo do plano que ficou fora do Summary ("Detalhamento completo")
-export type PaginaPlano = 'resumo' | 'custa' | 'fazer' | 'exigir' | 'apendice' | 'faltam' | 'detalhe' | 'relatorio-v1' | 'relatorio-v2' | 'relatorio-v3';
-// v022.1: relatorio-v1/v2/v3 = o relatório em páginas A4, nos três modelos do Figma
-const PAGINAS: PaginaPlano[] = ['resumo', 'custa', 'fazer', 'exigir', 'apendice', 'faltam', 'detalhe', 'relatorio-v1', 'relatorio-v2', 'relatorio-v3'];
+export type PaginaPlano = 'resumo' | 'custa' | 'fazer' | 'exigir' | 'apendice' | 'faltam' | 'detalhe' | 'relatorio-v1' | 'relatorio-v2' | 'relatorio-v3' | 'relatorio-v4';
+// v022.1: relatorio-v1/v2/v3 = o relatório em páginas A4, nos três modelos do Figma; v4 = leitor em pares (Summary v8)
+const PAGINAS: PaginaPlano[] = ['resumo', 'custa', 'fazer', 'exigir', 'apendice', 'faltam', 'detalhe', 'relatorio-v1', 'relatorio-v2', 'relatorio-v3', 'relatorio-v4'];
 
 export type AbaRefinar = 'premissas' | 'ferramentas' | 'cenarios';
 const ABAS: AbaRefinar[] = ['premissas', 'ferramentas', 'cenarios'];
