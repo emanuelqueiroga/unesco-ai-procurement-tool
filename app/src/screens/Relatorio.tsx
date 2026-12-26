@@ -2,7 +2,7 @@
 // escolher um: v1 (caso de negócio, capa azul e faixas), v2 (resumo para decisão, com índice lateral) e v3 (caso de
 // negócio no formato do Tesouro, parágrafos numerados). "Baixar PDF" usa a impressão do navegador (Salvar como PDF).
 // Os dados vêm de percurso/relatorio.ts.
-import { useMemo, useState, useEffect, type ReactNode } from 'react';
+import { useMemo } from 'react';
 import { useCaso } from '../store';
 import { t } from '../percurso/textos';
 import { href } from '../percurso/rota';
@@ -15,7 +15,7 @@ import { leadDe } from './Summary';
 import { LOGOS_INICIO } from './logos';
 import './relatorio.css';
 
-export type VersaoRelatorio = 'v1' | 'v2' | 'v3' | 'v4';
+export type VersaoRelatorio = 'v1' | 'v2' | 'v3';
 type F = (v: number) => string;
 const pct = (x: number) => Math.round(x * 100) + '%';
 const nAcoes = (n: number, k: number) => (n === 1 ? t('1 ação') : t('{n} ações', { n })) + ' · ' + (k === 1 ? t('1 de alta prioridade') : t('{k} de alta prioridade', { k }));
@@ -511,174 +511,6 @@ function V3({ r, f, F }: { r: Relatorio; f: F; F: F }) {
   </div>;
 }
 
-
-/* =============================== v4 · leitor de páginas em pares (Summary v8 do Figma) =============================== */
-interface Spread4 { titulo: string; paginas: ReactNode[] | null; capa?: boolean }
-const nomeFr = (r: Relatorio, x: 'governanca' | 'letramento') => x === 'governanca' ? t('Governança da IA na educação') : t('Educando sobre a IA');
-
-function Pagina4({ r, sec, kicker, titulo, n, N, children }: { r: Relatorio; sec: string; kicker: string; titulo: string; n: number; N: number; children: ReactNode }) {
-  return <section className="rp-pagina rp4-pagina">
-    <header className="rp4-cab"><span>{t('Plano de compra')} · {r.titulo}</span><span>{[r.local, hoje()].filter(Boolean).join(' · ')}</span></header>
-    <p className="rp4-kicker rp-mono">{sec} · {kicker}</p>
-    <h2 className="rp4-tit">{titulo}</h2>
-    {children}
-    <footer className="rp4-rodape"><span>AI in Education Procurement Tool · {t('versão')} {VERSAO} · {t('Valores ilustrativos em {m}', { m: r.moeda })}</span><span>{t('Página {n} de {t}', { n, t: N })}</span></footer>
-  </section>;
-}
-
-function CapaV4({ r, f, guia, retrato }: { r: Relatorio; f: F; guia: { p: string; s: string; d: string }[]; retrato?: boolean }) {
-  const desafiosTotal = r.frentes.length * 3;
-  const comValor = r.categorias.reduce((n, c) => n + c.opcoes.filter(o => o.status !== 'falta').length, 0);
-  return <section className={'rp-pagina rp4-capa' + (retrato ? ' rp4-capa--retrato' : '')}>
-    <div className="rp4-capa-topo"><Logos /><span className="rp-mono">{t('Sumário executivo')} · {hoje()}</span></div>
-    <p className="rp-mono rp4-capa-kicker">{t('Resumo do plano')}</p>
-    <h1>{r.titulo}</h1>
-    <p className="rp4-capa-sub">{r.local || t('País a definir')}</p>
-    <div className="rp4-capa-pe">
-      <dl className="rp4-metricas">
-        <div><dt>{t('Custo conhecido, {n} meses', { n: r.meses })}</dt><dd className="rp4-grande">{f(r.d.total)}</dd></div>
-        <div><dt>{t('Prioridade')}</dt><dd>{r.frentes.map(x => nomeFr(r, x)).join(' · ')}</dd></div>
-        <div><dt>{t('Desafios')}</dt><dd>{t('{a} de {b}', { a: r.desafios.length, b: desafiosTotal })}</dd></div>
-        <div><dt>{t('Áreas com custo')}</dt><dd>{r.categorias.length}{r.d.faltam ? ' · ' + (r.d.faltam === 1 ? t('1 item sem valor') : t('{n} itens sem valor', { n: r.d.faltam })) : ''} <span className="rp-sub">{t('{n} opções com valor', { n: comValor })}</span></dd></div>
-      </dl>
-      <div className="rp4-guia"><p className="rp4-guia-tit">{t('Como este resumo está organizado')}</p>
-        <table><tbody>{guia.map(g => <tr key={g.s}><td className="rp-mono">{g.p}</td><td><b>{g.s}</b></td><td>{g.d}</td></tr>)}</tbody></table></div>
-    </div>
-  </section>;
-}
-
-function montarV4(r: Relatorio, f: F, F: F) {
-  // descritores das páginas (sem número), depois numerados
-  type Pg = { sec: string; kicker: string; titulo: string; corpo: ReactNode };
-  const grupos: { titulo: string; paginas: Pg[] }[] = [];
-  const exist = r.d.existentes;
-  const maxD = Math.max(...r.desafios.map(d => d.total), 1);
-  grupos.push({ titulo: t('Visão geral'), paginas: [
-    { sec: '1', kicker: t('A resposta'), titulo: r.manchete, corpo: <>
-      <div className="rp4-kpis">{kpis(r, f).map((k, i) => <div key={k.r} className={i === 1 ? 'is-forte' : undefined}><b>{k.v}</b><span>{k.r}</span></div>)}</div>
-      {r.d.maior ? <><p className="rp4-rot">{t('O que o plano paga')}</p>
-        <div className="rp4-pt"><span style={{ inlineSize: Math.max(2, r.d.maior.pct * 100) + '%' }} /><span /></div>
-        <p className="rp4-pt-leg"><b>{pct(r.d.maior.pct)} {r.d.maior.nome} · {f(r.d.maior.valor)}</b><span>{pct(1 - r.d.maior.pct)} {t('todo o resto')} · {f(r.d.total - r.d.maior.valor)}</span></p></> : null}
-      <p className="rp4-rot">{t('O que isso diz')}</p>
-      <ol className="rp-achados">{r.achados.map((a, i) => <li key={i}><span className="rp-n">{i + 1}</span><span><b>{a.forte}</b> {a.texto}</span></li>)}</ol>
-      <div className="rp4-caixa"><p className="rp4-rot">{t('Antes de começar')}</p><ol>{r.decisoes.map(x => <li key={x.texto}><b>{x.texto}.</b> {x.efeito}</li>)}</ol>
-        <p className="rp-nota">{t('Todas as {n} ações, na ordem em que são necessárias, estão nas últimas páginas.', { n: r.d.acoes.length })}</p></div>
-    </> },
-    { sec: '1', kicker: r.porTipo ? t('Custo por tipo') : t('Custo no tempo'), titulo: r.porTipo ? t('{p} do custo se repete todo mês.', { p: pct(r.d.recorrentePct) }) : t('A última fase concentra {p} do custo.', { p: pct((r.periodos[r.periodos.length - 1]?.valor || 0) / (r.d.total || 1)) }), corpo: <>
-      <p className="rp4-rot">{r.porTipo ? t('Custo por tipo, {m}', { m: r.moeda }) : t('Custo por fase, {m}', { m: r.moeda })}</p>
-      <Colunas r={r} f={f} />
-      <p className="rp4-rot">{t('Duas formas de contar o mesmo plano')}</p>
-      <table className="rp-tabela"><thead><tr><th scope="col">{t('Conta')}</th><th scope="col">{t('O que inclui')}</th><th scope="col" className="rp-num">{t('Valor')}</th></tr></thead><tbody>
-        <tr><th scope="row"><b>{t('Custo econômico')}</b></th><td>{t('Tudo o que o plano usa, inclusive o tempo de servidores que a rede já paga.')}</td><td className="rp-num"><b>{f(r.d.total)}</b></td></tr>
-        <tr><th scope="row"><b>{t('Orçamento a pedir')}</b></th><td>{t('Só o dinheiro novo a reservar.')}</td><td className="rp-num"><b>{f(r.d.total - exist)}</b></td></tr>
-        <tr><th scope="row">{t('Diferença')}</th><td>{exist > 0 ? t('Tempo de servidores já pagos: um custo real, mas não um gasto novo.') : t('Nenhuma: todo o custo é gasto novo.')}</td><td className="rp-num">{f(exist)}</td></tr>
-      </tbody></table>
-      <p className="rp4-rot">{t('Para onde vai o custo, por desafio')}</p>
-      <ul className="rp4-barras">{r.desafios.map(d => <li key={d.frente + d.nome}><span>{(r.frentes.length > 1 ? d.nomeFrente + ' · ' : '') + d.nome}</span><Barra v={d.total} max={maxD} forte={d.total === maxD} /><span>{f(d.total)} · {pct(d.pct)}</span></li>)}</ul>
-    </> },
-  ] });
-  grupos.push({ titulo: t('O que pode mudar e o que precisa estar pronto'), paginas: [
-    { sec: '2', kicker: t('O que pode mudar'), titulo: r.d.premissas.length === 1 ? t('Uma premissa precisa ser confirmada antes de aprovar.') : t('{n} premissas precisam ser confirmadas antes de aprovar.', { n: r.d.premissas.length }), corpo: <>
-      <p className="rp4-rot">{t('O que mais muda o total')}</p><p className="rp-nota">{t('Cada premissa mudada, as demais fixas')}</p><Tornado r={r} f={f} />
-      <p className="rp4-rot">{t('O que confirmar')}</p><Premissas r={r} />
-    </> },
-    { sec: '2', kicker: t('Antes do contrato'), titulo: r.d.condicoes.length === 1 ? t('Uma condição precisa estar pronta antes de qualquer contrato.') : t('{n} condições precisam estar prontas antes de qualquer contrato.', { n: r.d.condicoes.length }), corpo: <>
-      <Condicoes r={r} f={f} />
-      <dl className="rp-pares rp-pares--linha">
-        <div><dt>{t('Rota')}</dt><dd>{r.d.taxa.rota || t('A decidir')}</dd></div>
-        <div><dt>{t('Taxa administrativa')}</dt><dd>{r.d.taxa.valor > 0 ? t('{p}% · {v}', { p: r.d.taxa.pct, v: f(r.d.taxa.valor) }) : t('Não se aplica')}</dd></div>
-      </dl>
-      {r.adicionais.length ? <><p className="rp4-rot">{t('Custos adicionais')}</p><Adicionais r={r} f={f} /></> : null}
-    </> },
-  ] });
-  r.frentes.forEach((fr, i) => {
-    const ds = r.desafios.filter(d => d.frente === fr), tot = ds.reduce((n, d) => n + d.total, 0), cats = r.categorias.filter(c => c.frente === fr);
-    const maxC = Math.max(...cats.map(c => c.total), 1);
-    grupos.push({ titulo: t('Prioridade {n} · {p}', { n: i + 1, p: nomeFr(r, fr) }), paginas: [
-      { sec: String(3 + i), kicker: t('Prioridade {n}', { n: i + 1 }), titulo: t('{p}: {n} desafios, {v} no total.', { p: nomeFr(r, fr), n: ds.length, v: f(tot) }), corpo: <>
-        <p className="rp4-rot">{t('Os desafios lado a lado')}</p>
-        <div className="rp4-desafios">{ds.map(d => <div key={d.nome}><p className="rp4-des-tit">{d.nome}</p><b>{f(d.total)}</b><span>{pct(d.pct)} {t('do plano')}</span>
-          <ul>{d.categorias.map(c => <li key={c.n}>{c.n} {c.nome}<span>{f(c.total)}</span></li>)}</ul></div>)}</div>
-      </> },
-      { sec: String(3 + i), kicker: t('Prioridade {n}', { n: i + 1 }), titulo: t('Custo por área'), corpo: <>
-        <ul className="rp4-barras rp4-barras--cats">{cats.slice().sort((a, b) => b.total - a.total).map(c => <li key={c.n}><span>{c.n} {c.nome}</span><Barra v={c.total} max={maxC} forte={c.total === maxC} /><span>{f(c.total)} · {pct(c.pct)}</span></li>)}</ul>
-        <p className="rp-nota">{t('As próximas páginas mostram, área por área, o que você escolheu e o que fazer em seguida.')}</p>
-      </> },
-    ] });
-  });
-  // uma página por área (categoria), duas por par
-  const paginasArea: Pg[] = r.categorias.map(c => {
-    const ref = c.opcoes.filter(o => o.status === 'referencia').map(o => o.nome), falta = c.opcoes.filter(o => o.status === 'falta').map(o => o.nome);
-    const maxO = Math.max(...c.opcoes.map(o => o.total || 0), 1);
-    return { sec: c.n, kicker: (r.frentes.length > 1 ? nomeFr(r, c.frente) + ' · ' : '') + c.desafio, titulo: t('{x} custa {v}, {p} do plano.', { x: c.nome, v: f(c.total), p: pct(c.pct) }), corpo: <>
-      <p className="rp4-rot">{t('O que você escolheu')}</p>
-      <table className="rp-tabela rp-tabela--num"><thead><tr><th scope="col">{t('Opção')}</th><th scope="col">CapEx</th><th scope="col">OpEx</th><th scope="col">{t('Utilidades')}</th><th scope="col">{t('Total')}</th></tr></thead>
-        <tbody>{c.opcoes.map(o => <tr key={o.nome}><th scope="row">{o.nome}{o.status === 'referencia' ? <span className="rp-sub">{t('preço de referência')}</span> : o.status === 'falta' ? <span className="rp-sub">{t('falta valor')}</span> : null}</th>
-          <td>{o.total === null ? '—' : f(o.k)}</td><td>{o.total === null ? '—' : f(o.x)}</td><td>{o.total === null ? '—' : f(o.u)}</td><td><b>{o.total === null ? '—' : f(o.total)}</b></td></tr>)}
-          <tr className="rp-linha-total"><th scope="row">{t('Total da área')}</th><td>{f(c.k)}</td><td>{f(c.x)}</td><td>{f(c.u)}</td><td>{f(c.total)}</td></tr></tbody></table>
-      <ul className="rp4-barras">{c.opcoes.filter(o => o.total).sort((a, b) => (b.total || 0) - (a.total || 0)).map((o, k) => <li key={o.nome}><span>{o.nome}</span><Barra v={o.total || 0} max={maxO} forte={k === 0} /><span>{f(o.total || 0)}</span></li>)}</ul>
-      <p className="rp4-rot">{t('O que fazer em seguida')}</p>
-      <ul className="rp-lista">
-        {ref.length ? <li>{t('Peça cotações para as opções com preço de referência: {x}.', { x: ref.join('; ') })}</li> : null}
-        {falta.length ? <li>{t('Informe o valor de: {x}.', { x: falta.join('; ') })}</li> : null}
-        {!ref.length && !falta.length ? <li>{t('Os valores desta área foram informados no caso.')}</li> : null}
-      </ul>
-    </> };
-  });
-  for (let i = 0; i < paginasArea.length; i += 2) grupos.push({ titulo: paginasArea.slice(i, i + 2).map(p => p.sec + ' ' + (r.categorias.find(c => c.n === p.sec)?.nome || '')).join(' · '), paginas: paginasArea.slice(i, i + 2) });
-  grupos.push({ titulo: t('Ações e riscos'), paginas: [
-    { sec: '', kicker: t('Checklist'), titulo: t('Todas as {n} ações, na ordem em que você precisa delas.', { n: r.d.acoes.length }), corpo: <Checklist r={r} alta={t('ALTA')} /> },
-    { sec: '', kicker: t('Riscos'), titulo: t('Riscos e condições'), corpo: <Riscos r={r} /> },
-  ] });
-  return grupos;
-}
-
-function V4({ r, f, F }: { r: Relatorio; f: F; F: F }) {
-  const grupos = useMemo(() => montarV4(r, f, F), [r]);
-  const N = 2 + grupos.reduce((n, g) => n + g.paginas.length, 0);
-  let n = 2;
-  const spreads: Spread4[] = [{ titulo: t('Capa'), paginas: null, capa: true }];
-  const faixa: string[] = ['1–2'];
-  const render: ReactNode[][] = [[]];
-  for (const g of grupos) {
-    const ini = n + 1;
-    const pgs = g.paginas.map(p => { n++; return <Pagina4 key={n} r={r} sec={p.sec} kicker={p.kicker} titulo={p.titulo} n={n} N={N}>{p.corpo}</Pagina4>; });
-    spreads.push({ titulo: g.titulo, paginas: pgs }); render.push(pgs); faixa.push(pgs.length > 1 ? ini + '–' + n : String(ini));
-  }
-  const pagDe = (titulo: string) => faixa[spreads.findIndex(s => s.titulo === titulo)];
-  const guia = [
-    { p: pagDe(t('Visão geral')), s: t('Visão geral'), d: t('o total e o que o move') },
-    ...r.frentes.map((fr, i) => ({ p: pagDe(t('Prioridade {n} · {p}', { n: i + 1, p: nomeFr(r, fr) })), s: t('Prioridade {n}', { n: i + 1 }), d: t('os desafios lado a lado') })),
-    { p: (faixa[3 + r.frentes.length] || '').split('–')[0] + '–' + (N - 2), s: t('Uma página por área'), d: t('o que você escolheu e o que fazer em seguida') },
-    { p: (N - 1) + '–' + N, s: t('Ações e riscos'), d: t('tudo o que fazer, em ordem') },
-  ];
-  const [i, setI] = useState(0), [todos, setTodos] = useState(false);
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'ArrowRight') setI(x => Math.min(spreads.length - 1, x + 1)); if (e.key === 'ArrowLeft') setI(x => Math.max(0, x - 1)); };
-    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
-  }, [spreads.length]);
-  const capa = (retrato?: boolean) => <CapaV4 r={r} f={f} guia={guia} retrato={retrato} />;
-  const conteudo = (k: number) => spreads[k].capa ? capa() : <div className="rp4-par">{render[k]}</div>;
-  const mostrar = todos ? spreads.map((_, k) => k) : spreads.map((_, k) => k).slice(0, 5);
-  return <div className="rp-doc rp-v4">
-    <div className="rp4-leitor">
-      <button type="button" className="rp4-seta" onClick={() => setI(Math.max(0, i - 1))} disabled={i === 0} aria-label={t('Par anterior')}>‹</button>
-      <div className="rp4-palco" aria-live="polite"><div className="rp4-escala">{conteudo(i)}</div></div>
-      <button type="button" className="rp4-seta" onClick={() => setI(Math.min(spreads.length - 1, i + 1))} disabled={i === spreads.length - 1} aria-label={t('Próximo par')}>›</button>
-    </div>
-    <ol className="rp4-miniaturas">{mostrar.map(k => <li key={k}><button type="button" aria-current={k === i ? 'true' : undefined} onClick={() => setI(k)}>
-      <span className="rp4-mini-tit">{spreads[k].titulo}</span><span className="rp4-mini"><span className="rp4-mini-escala">{conteudo(k)}</span></span></button><span className="rp4-mini-pag">{faixa[k]}</span></li>)}
-      {!todos && spreads.length > 5 ? <li><button type="button" className="rp4-mais" onClick={() => setTodos(true)}><span><b>{t('Mostrar mais')}</b><small>{faixa[5].split('–')[0]}–{N}</small></span><span aria-hidden="true">›</span></button></li> : null}
-    </ol>
-    <div className="rp4-impressao">{capa(true)}<section className="rp-pagina rp4-pagina rp4-notas"><div>
-      <p className="rp3-notas-tit">AI in Education Procurement Tool</p>
-      <p>{t('Este resumo foi preparado a partir do plano que a ferramenta gerou em {d}{l}. O plano completo continua sendo a referência para cada resposta e cálculo.', { d: hoje(), l: r.local ? ' (' + r.local + ')' : '' })}</p>
-      <p>{t('Os valores são estimativas em {m}. Troque-os por cotações e dados locais antes da aprovação.', { m: r.moeda })}</p>
-      <p>{t('Projeto ligado à Cátedra UNESCO UNITWIN de Inteligência Artificial Desplugada na Educação e ao IA.EDU. As designações empregadas e a apresentação do material nesta ferramenta não implicam a expressão de qualquer opinião da UNESCO.')}</p>
-      <p className="rp3-versao">{t('Versão')} {VERSAO}</p></div></section>{render.flat()}</div>
-  </div>;
-}
-
 /** A página do relatório: barra de ações (voltar, versões, baixar PDF) e as páginas A4. */
 export function PaginaRelatorio({ versao }: { versao: VersaoRelatorio }) {
   const s = useCaso();
@@ -687,10 +519,10 @@ export function PaginaRelatorio({ versao }: { versao: VersaoRelatorio }) {
   return <div className="rp-tela">
     <div className="rp-barra-acoes" role="toolbar" aria-label={t('Relatório')}>
       <a href={href.plano()}><span aria-hidden="true">←</span> {t('Voltar ao plano')}</a>
-      <span className="rp-versoes">{(['v1', 'v2', 'v3', 'v4'] as VersaoRelatorio[]).map(v => <a key={v} href={href.plano(('relatorio-' + v) as any)} aria-current={v === versao ? 'page' : undefined}>{t('Modelo {n}', { n: v.slice(1) })}</a>)}</span>
+      <span className="rp-versoes">{(['v1', 'v2', 'v3'] as VersaoRelatorio[]).map(v => <a key={v} href={href.plano(('relatorio-' + v) as any)} aria-current={v === versao ? 'page' : undefined}>{t('Modelo {n}', { n: v.slice(1) })}</a>)}</span>
       <button type="button" onClick={() => window.print()}>{t('Baixar PDF')}</button>
     </div>
     <p className="rp-dica">{t('Para salvar em PDF, escolha "Salvar como PDF" na janela de impressão.')}</p>
-    {versao === 'v1' ? <V1 r={r} f={fz} F={Fz} /> : versao === 'v2' ? <V2 r={r} f={fz} F={Fz} /> : versao === 'v3' ? <V3 r={r} f={fz} F={Fz} /> : <V4 r={r} f={fz} F={Fz} />}
+    {versao === 'v1' ? <V1 r={r} f={fz} F={Fz} /> : versao === 'v2' ? <V2 r={r} f={fz} F={Fz} /> : <V3 r={r} f={fz} F={Fz} />}
   </div>;
 }

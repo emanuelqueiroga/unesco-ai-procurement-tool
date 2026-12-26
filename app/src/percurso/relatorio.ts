@@ -11,7 +11,7 @@ type Estado = Estado14 & { moeda?: { cod: string } };
 const c2 = (v: number) => Math.round(v * 100) / 100;
 const pct = (x: number) => Math.round(x * 100) + '%';
 
-export interface RelCategoria { frente: FrenteDecisao; desafio: string; n: string; nome: string; total: number; k: number; x: number; u: number; pct: number; opcoes: { nome: string; total: number | null; k: number; x: number; u: number; status: 'informado' | 'referencia' | 'falta' }[] }
+export interface RelCategoria { frente: FrenteDecisao; desafio: string; n: string; nome: string; total: number; k: number; x: number; u: number; pct: number; opcoes: { nome: string; total: number | null }[] }
 export interface RelDesafio { frente: FrenteDecisao; nomeFrente: string; nome: string; total: number; pct: number; categorias: RelCategoria[] }
 export interface RelPeriodo { rotulo: string; sub: string; valor: number; meses?: number }
 export interface RelItem { rotulo: string; onde: string; valor: number }
@@ -62,7 +62,7 @@ export function relatorioDe(s: Estado, local: string, fmt: (moeda: string) => (v
     const grupoDe = (n: string) => o.itens.find(i => i.n === n)?.grupo || '';
     for (const b of sm.blocos) {
       const cats = b.tabelas.map((tb: TabelaSum) => ({ frente: fr, desafio: grupoDe(tb.n), n: tb.n, nome: tb.nome, total: tb.tot.total, k: tb.tot.k, x: tb.tot.x, u: tb.tot.u, pct: tb.tot.total / total,
-        opcoes: tb.linhas.map(l => ({ nome: l.nome, total: l.v ? l.v.total : null, k: l.v?.k || 0, x: l.v?.x || 0, u: l.v?.u || 0, status: l.status })) }));
+        opcoes: tb.linhas.map(l => ({ nome: l.nome, total: l.v ? l.v.total : null })) }));
       if (!cats.length) continue;
       categorias.push(...cats);
       const v = c2(cats.reduce((n, c) => n + c.total, 0));
