@@ -1,0 +1,258 @@
+// v022.1 (relatório Modelo 4): o caso de negócio no padrão do guia do Tesouro britânico ("Publishing business cases",
+// anexo A): objetivos, opções comparadas, perfil de custo por ano, lotes de contratação, cronograma, registro de
+// riscos e plano de avaliação. Os números vêm dos motores (orcamentoV16, decisaoDe e comAjustes); o perfil por ano é
+// uma distribuição do mesmo total no tempo, com premissas ditas no relatório.
+import { t } from './textos';
+import { orcamentoV16, categoriasV16, totalConhecido } from './orcamentoV016';
+import { comAjustes } from './ajustes';
+import { explicacaoGov, EXPLICACOES_GOV } from './explicacoesGov';
+import { EXPLICACOES_LIT } from './explicacoesLit';
+import { ID_ADICIONAIS } from './adicionaisGov';
+import { noMeio, type FrenteDecisao } from './decisao';
+import type { Relatorio } from './relatorio';
+import type { LinhaOpcao } from './custosV017';
+import type { Estado14 } from '../store/tipos';
+
+type Estado = Estado14 & { moeda?: { cod: string } };
+const c2 = (v: number) => Math.round(v * 100) / 100;
+/** A explicação de um item pelo nome no catálogo (português) ou já traduzido. */
+function explicacao(nome: string): string | undefined {
+  const d = explicacaoGov(nome); if (d) return d;
+  const k = [...Object.keys(EXPLICACOES_GOV), ...Object.keys(EXPLICACOES_LIT)].find(x => t(x) === nome);
+  return k ? explicacaoGov(k) : undefined;
+}
+
+export interface Tipos { k: number; x: number; u: number; total: number }
+export interface CnObjetivo { n: string; nome: string; texto: string }
+export interface CnDesafio { frente: FrenteDecisao; nome: string; motivo: string; objetivos: CnObjetivo[] }
+export interface CnOpcao { id: 'nada' | 'sem' | 'pref'; nome: string; custo: number; mensal: number; cobre: string; beneficios: string; riscos: string; avaliacao: string; preferida?: boolean }
+export interface CnAno { rotulo: string; meses: string; v: Tipos }
+export interface CnLote { frente: FrenteDecisao; n: string; nome: string; valor: number; natureza: string; abordagem: string; preco: string; alerta: boolean }
+export interface CnMarco { frente: FrenteDecisao; n: string; nome: string; inicio: number; fim: number; entrega: string }
+export interface CnRisco { risco: string; exposicao: string; quando: string; mitigacao: string; dono: string }
+export interface CnIndicador { oque: string; como: string; quando: string }
+export interface CnOpcaoLinha { frente: FrenteDecisao; n: string; categoria: string; nome: string; equipe: string; v: Tipos; status: string }
+export interface CasoNegocio {
+  desafios: CnDesafio[]; nObjetivos: number;
+  opcoes: CnOpcao[]; razao: string[];
+  anos: CnAno[]; depois: Tipos; premissasPerfil: string[];
+  lotes: CnLote[]; marcos: CnMarco[]; meses: number;
+  dependencias: string[]; governanca: { papel: string; faz: string }[];
+  riscos: CnRisco[]; indicadores: CnIndicador[];
+  linhas: CnOpcaoLinha[]; referencias: number;
+}
+
+const tiposDe = (l: LinhaOpcao): Tipos => {
+  const k = l.capex || 0, u = l.uso || 0, x = l.opex ?? (l.capex == null ? l.total || 0 : 0);
+  return { k, x, u, total: (l.total as number) || 0 };
+};
+/** Duração da opção: a da equipe de referência (ou o maior prazo dos papéis); quem continua dura o plano todo. */
+function mesesDaLinha(l: LinhaOpcao, M: number): number {
+  if (l.continua) return M;
+  const papel = (l.time || []).map(p => p.meses).filter((m): m is number => typeof m === 'number' && m > 0);
+  const m = typeof l.esforco?.meses === 'number' && l.esforco.meses > 0 ? l.esforco.meses : papel.length ? Math.max(...papel) : M;
+  return Math.max(1, Math.min(M, Math.round(m)));
+}
+const equipeTexto = (l: LinhaOpcao) => {
+  const time = (l.time || []).filter(p => (p.qtd || 0) > 0);
+  if (!time.length) return '';
+  const pessoas = time.reduce((n, p) => n + (p.qtd || 0), 0), fte = c2(time.reduce((n, p) => n + (p.qtd || 0) * (p.dedicacao || 0), 0));
+  return t('{p} pessoas · {f} FTE', { p: pessoas, f: fte });
+};
+
+/** Distribui o custo de uma linha pelos meses do plano: investimento no início, operação e uso espalhados pela duração
+ *  da opção (ou pelas fases, quando o plano tem fases). Devolve três vetores mensais (k, x, u). */
+function perfilLinha(l: LinhaOpcao, fases: { id: string; meses: number }[], M: number): [number[], number[], number[]] {
+  const K = new Array(M).fill(0), X = new Array(M).fill(0), U = new Array(M).fill(0);
+  const v = tiposDe(l), tot = v.total || 1;
+  if (fases.length > 1) {
+    let ini = 0;
+    for (const f of fases) {
+      const pf = (l.porFase?.[f.id] || 0) / tot;
+      if (pf > 0 && f.meses > 0) {
+        K[Math.min(ini, M - 1)] += v.k * pf;
+        for (let m = ini; m < Math.min(M, ini + f.meses); m++) { X[m] += v.x * pf / f.meses; U[m] += v.u * pf / f.meses; }
+      }
+      ini += f.meses;
+    }
+    return [K, X, U];
+  }
+  // investimento no início; o trabalho de cada papel nos meses do papel; serviços e consumo pelo plano todo
+  K[0] += v.k;
+  const papeis = (l.time || []).filter(p => (p.qtd || 0) > 0 && (p.custo || 0) > 0);
+  const somaPapeis = papeis.reduce((n, p) => n + (p.custo || 0), 0);
+  const xPessoas = Math.min(v.x, somaPapeis);
+  for (const p of papeis) {
+    const dm = l.continua ? M : Math.max(1, Math.min(M, Math.round(p.meses || mesesDaLinha(l, M))));
+    const parte = xPessoas * (p.custo || 0) / (somaPapeis || 1);
+    for (let m = 0; m < dm; m++) X[m] += parte / dm;
+  }
+  const resto = v.x - xPessoas;
+  for (let m = 0; m < M; m++) { X[m] += resto / M; U[m] += v.u / M; }
+  return [K, X, U];
+}
+
+export function casoNegocioDe(s: Estado, r: Relatorio, f: (v: number) => string): CasoNegocio {
+  const d = r.d, M = Math.max(1, d.meses);
+  const os = r.frentes.map(fr => ({ fr, o: orcamentoV16(s, fr), cats: categoriasV16(s, fr) }));
+
+  // --- caso estratégico: motivo da mudança (explicação de cada desafio) e objetivos (explicação de cada categoria)
+  const desafios: CnDesafio[] = [];
+  for (const { fr, o, cats } of os) {
+    for (const i of o.itens.filter(x => x.n && x.linhas.length)) {
+      const cru = cats.find(c => c.id === i.id);
+      const grupoCru = cru?.grupo || cru?.desafio || '';
+      const nomeD = t(grupoCru || i.grupo);
+      let dd = desafios.find(x => x.frente === fr && x.nome === nomeD);
+      if (!dd) { const ex = explicacao(grupoCru) || explicacao(i.grupo); dd = { frente: fr, nome: nomeD, motivo: ex ? t(ex) : '', objetivos: [] }; desafios.push(dd); }
+      const exC = (cru ? explicacao(cru.nome) : undefined) || explicacao(i.nome);
+      dd.objetivos.push({ n: i.n, nome: i.nome, texto: exC ? t(exC) : '' });
+    }
+  }
+  const nObjetivos = desafios.reduce((n, x) => n + x.objetivos.length, 0);
+
+  // --- linhas de custo (opções), com o perfil no tempo
+  const linhas: CnOpcaoLinha[] = [];
+  const Kd = new Array(M).fill(0), Xd = new Array(M).fill(0), Ud = new Array(M).fill(0);
+  const marcos: CnMarco[] = [];
+  let adK = 0, adX = 0, adU = 0, referencias = 0;
+  let top: { fr: FrenteDecisao; l: LinhaOpcao; n: string; nome: string } | null = null;
+  const lotes: CnLote[] = [];
+  for (const { fr, o } of os) {
+    const fases = o.fases.filter(x => x.id !== 'total' && x.meses > 0).map(x => ({ id: x.id, meses: x.meses }));
+    for (const i of o.itens) {
+      const ls = i.linhas.filter(l => l.status !== 'falta' && l.total !== null && !l.naoAplica);
+      if (i.id === ID_ADICIONAIS) { for (const l of ls) { const v = tiposDe(l); adK += v.k; adX += v.x; adU += v.u; } continue; }
+      if (!i.n || !ls.length) continue;
+      const Kc = new Array(M).fill(0), Xc = new Array(M).fill(0), Uc = new Array(M).fill(0);
+      let tk = 0, tx = 0, tu = 0, ref = false, equipe = true;
+      for (const l of ls) {
+        const [K, X, U] = perfilLinha(l, fases, M);
+        for (let m = 0; m < M; m++) { Kc[m] += K[m]; Xc[m] += X[m]; Uc[m] += U[m]; }
+        const v = tiposDe(l); tk += v.k; tx += v.x; tu += v.u;
+        if (l.status === 'referencia') { ref = true; referencias++; }
+        if (!(l.tipo === 'time' || l.tipo === 'trabalho')) equipe = false;
+        linhas.push({ frente: fr, n: i.n, categoria: i.nome, nome: t(l.rotulo), equipe: equipeTexto(l), v: { k: c2(v.k), x: c2(v.x), u: c2(v.u), total: c2(v.total) },
+          status: l.status === 'informado' ? t('Informado') : t('Referência') });
+        if (!top || (l.total as number) > (top.l.total as number)) top = { fr, l, n: i.n, nome: i.nome };
+      }
+      for (let m = 0; m < M; m++) { Kd[m] += Kc[m]; Xd[m] += Xc[m]; Ud[m] += Uc[m]; }
+      const ativo = Kc.map((k, m) => k + Xc[m] + Uc[m] > 0.005);
+      const ini = ativo.indexOf(true), fim = ativo.lastIndexOf(true);
+      const soCompra = tx + tu < 0.005;
+      marcos.push({ frente: fr, n: i.n, nome: i.nome, inicio: ini < 0 ? 1 : ini + 1, fim: fim < 0 ? 1 : fim + 1,
+        entrega: soCompra ? t('Compra e implantação no início') : fim + 1 >= M ? t('Em operação até o mês {m}', { m: M }) : t('Entrega no mês {m}', { m: fim + 1 }) });
+      const tot = tk + tx + tu || 1;
+      const dados = fr === 'governanca' && i.n.startsWith('2');
+      const natureza = tk / tot > 0.6 ? t('Compra (investimento)') : equipe ? t('Equipe ou consultoria') : tu / tot > 0.4 ? t('Serviço medido por consumo') : t('Serviço');
+      const abordagem = tk / tot > 0.6 ? t('Compra com entrega, garantia e assistência técnica')
+        : equipe ? t('Contratação por produto entregue, com equipe e prazos definidos')
+          : dados ? t('Contrato de serviço com níveis de serviço, saída e portabilidade dos dados')
+            : t('Contrato de serviço por resultado, com metas e prazos de entrega');
+      lotes.push({ frente: fr, n: i.n, nome: i.nome, valor: c2(tot), natureza, abordagem, preco: ref ? t('Preço de referência: pedir cotação') : t('Valor informado no caso'), alerta: ref });
+    }
+  }
+  lotes.sort((a, b) => b.valor - a.valor);
+
+  // custos adicionais seguem o ritmo dos custos diretos
+  const sK = Kd.reduce((a, b) => a + b, 0), sX = Xd.reduce((a, b) => a + b, 0), sU = Ud.reduce((a, b) => a + b, 0);
+  const prop = (ad: number, v: number, soma: number, alt: number, somaAlt: number) => ad <= 0 ? 0 : soma > 0 ? ad * v / soma : somaAlt > 0 ? ad * alt / somaAlt : ad / M;
+  const totD = (m: number) => Kd[m] + Xd[m] + Ud[m], somaTot = sK + sX + sU;
+  const mes = (m: number) => ({ k: Kd[m] + prop(adK, Kd[m], sK, totD(m), somaTot), x: Xd[m] + prop(adX, Xd[m], sX, totD(m), somaTot), u: Ud[m] + prop(adU, Ud[m], sU, totD(m), somaTot) });
+  const anos: CnAno[] = [];
+  for (let a = 0; a * 12 < M; a++) {
+    const v = { k: 0, x: 0, u: 0, total: 0 };
+    for (let m = a * 12; m < Math.min(M, a * 12 + 12); m++) { const x = mes(m); v.k += x.k; v.x += x.x; v.u += x.u; }
+    v.total = v.k + v.x + v.u;
+    anos.push({ rotulo: t('Ano {n}', { n: a + 1 }), meses: t('meses {a} a {b}', { a: a * 12 + 1, b: Math.min(M, a * 12 + 12) }), v: { k: c2(v.k), x: c2(v.x), u: c2(v.u), total: c2(v.total) } });
+  }
+  // fecha os centavos no total do plano
+  const somaAnos = anos.reduce((n, a) => n + a.v.total, 0), dif = c2(d.total - somaAnos);
+  if (anos.length && Math.abs(dif) >= 0.01) { const ul = anos[anos.length - 1].v; ul.x = c2(ul.x + dif); ul.total = c2(ul.total + dif); }
+  const ult = mes(M - 1);
+  const depois = { k: 0, x: c2(ult.x * 12), u: c2(ult.u * 12), total: c2((ult.x + ult.u) * 12) };
+  const premissasPerfil = [
+    t('Investimento (CapEx) no início de cada opção ou fase.'),
+    t('Operação e custo de utilidades distribuídos pelos meses de cada opção: a duração da equipe de referência ou, para serviços, o plano todo.'),
+    t('Viagens, overhead e taxa seguem o ritmo dos custos diretos.'),
+    t('"Ano seguinte, se continuar" repete por 12 meses o custo mensal do último mês do plano.'),
+  ];
+
+  // --- caso econômico: opções comparadas
+  const coberturaTodas = t('Os {n} objetivos do plano', { n: nObjetivos });
+  const opcoes: CnOpcao[] = [{
+    id: 'nada', nome: t('Opção 0 · Não fazer agora'), custo: 0, mensal: 0, cobre: t('Nenhum objetivo'),
+    beneficios: t('Nenhum. O orçamento fica livre para outros usos.'),
+    riscos: t('{d} continuam sem resposta; a rede passa a usar IA sem as regras, a infraestrutura e as equipes que o plano prevê.', { d: desafios.map(x => x.nome).join(', ') }),
+    avaliacao: t('Não atende aos objetivos. Serve de base de comparação.'),
+  }];
+  if (top && linhas.length > 1) {
+    const tp = top;
+    const semTotal = c2(comAjustes({ linha: { frente: tp.fr, rotulo: tp.l.rotulo, fator: 0 } }, () => r.frentes.reduce((n, fr) => n + totalConhecido(orcamentoV16(s, fr)), 0)));
+    const nomeTop = t(tp.l.rotulo);
+    const resta = linhas.filter(l => l.frente === tp.fr && l.n === tp.n).length > 1;
+    opcoes.push({
+      id: 'sem', nome: t('Opção 1 · Plano sem {x}', { x: noMeio(nomeTop) }), custo: semTotal, mensal: c2(semTotal / M),
+      cobre: resta ? t('{n} objetivos, com {c} incompleto', { n: nObjetivos, c: tp.n + ' ' + tp.nome }) : t('{n} de {m} objetivos ({c} fica de fora)', { n: nObjetivos - 1, m: nObjetivos, c: tp.n + ' ' + tp.nome }),
+      beneficios: t('Os mesmos do plano, menos o que depende de {x}.', { x: noMeio(nomeTop) }),
+      riscos: t('Economiza {v} ({p}), mas {c} fica sem a sua opção principal e o objetivo pode não ser alcançado.', { v: f(c2(d.total - semTotal)), p: Math.round((d.total - semTotal) / (d.total || 1) * 100) + '%', c: tp.n + ' ' + tp.nome }),
+      avaliacao: tp.l.status === 'referencia' ? t('Alternativa a reavaliar se a cotação real de {x} vier muito acima da referência.', { x: noMeio(nomeTop) }) : t('Alternativa de menor custo, com cobertura menor.'),
+    });
+  }
+  const tor = d.tornado.find(x => x.id === 'maior');
+  opcoes.push({
+    id: 'pref', preferida: true, nome: t('Opção {n} · Plano escolhido (preferida)', { n: opcoes.length }), custo: d.total, mensal: d.mensal, cobre: coberturaTodas,
+    beneficios: t('Os resultados descritos nos objetivos do caso estratégico (1.4).'),
+    riscos: tor ? t('Faixa de {a} a {b} se o preço de {x} variar 20%.', { a: f(c2(d.total + tor.baixo)), b: f(c2(d.total + tor.alto)), x: noMeio(d.maior?.nome || '') }) : t('Premissas a confirmar no caso estratégico (1.3).'),
+    avaliacao: t('Atende a todos os objetivos. Recomendada, com as condições do caso comercial.'),
+  });
+  const razao = [
+    t('É a única opção que cobre os {n} objetivos escolhidos no caso.', { n: nObjetivos }),
+    ...(opcoes.find(o => o.id === 'sem') ? [t('A opção 1 custa {v} a menos, mas deixa um objetivo sem a sua opção principal.', { v: f(c2(d.total - opcoes.find(o => o.id === 'sem')!.custo)) })] : []),
+    ...(d.maior?.estimado ? [t('A escolha final depende da cotação real de {x}, que hoje usa preço de referência.', { x: noMeio(d.maior.nome) })] : []),
+    t('Os benefícios não recebem valor em dinheiro: as opções são comparadas pelo custo e pelos objetivos que cobrem (análise de custo-efetividade).'),
+  ];
+
+  // --- caso de gestão: governança, dependências, riscos e avaliação
+  const governanca = [
+    { papel: t('Dono do programa'), faz: t('Responde pelo plano e pelas decisões nos portões; a nomear antes da aprovação.') },
+    { papel: t('Comitê de acompanhamento'), faz: t('Compras, orçamento, jurídico, área técnica e proteção de dados; reúne-se a cada 6 meses e nos portões.') },
+    { papel: t('Encarregado de proteção de dados'), faz: t('Responde pela proteção de dados e pela supervisão antes de qualquer contratação.') },
+    { papel: t('Gestores dos contratos'), faz: t('Um por lote de contratação (caso comercial), com os níveis de serviço e as cláusulas de saída.') },
+  ];
+  const dependencias = [
+    ...(d.maior?.estimado ? [t('A aprovação depende da cotação real de {x} ({p} do custo).', { x: noMeio(d.maior.nome), p: Math.round(d.maior.pct * 100) + '%' })] : []),
+    ...(!d.taxa.decidida && d.taxa.valor > 0 ? [t('A rota de contratação precisa ser decidida: muda a taxa em até {v}.', { v: f(d.taxa.valor) })] : []),
+    ...d.condicoes.map(c => c.titulo + ': ' + c.quando.toLocaleLowerCase() + '.'),
+    t('A continuidade depois do mês {m} depende do orçamento anual seguinte ({v} por ano se tudo continuar).', { m: M, v: f(depois.total) }),
+  ];
+  const sal = d.tornado.find(x => x.id === 'salarios');
+  const riscos: CnRisco[] = [];
+  if (d.maior) riscos.push({ risco: t('O preço real de {x} vem diferente da referência', { x: noMeio(d.maior.nome) }), exposicao: tor ? '±' + f(tor.alto) : f(d.maior.valor),
+    quando: t('Antes de aprovar'), mitigacao: t('Pedir cotações a mais de um fornecedor antes da aprovação.'), dono: t('Área de compras') });
+  if (sal) riscos.push({ risco: t('As equipes ou os salários ficam maiores que o estimado'), exposicao: '±' + f(sal.alto), quando: t('Antes de contratar'),
+    mitigacao: t('Confirmar o tamanho das equipes de referência com a área técnica.'), dono: t('Dono do programa') });
+  if (d.taxa.valor > 0) riscos.push({ risco: t('A rota de contratação escolhida muda a taxa administrativa'), exposicao: t('até {v}', { v: f(d.taxa.valor) }), quando: t('Antes de aprovar'),
+    mitigacao: t('Decidir a rota de contratação e registrar o motivo.'), dono: t('Área de orçamento') });
+  if (r.frentes.includes('governanca')) {
+    riscos.push({ risco: t('Dependência de um único fornecedor'), exposicao: d.maior ? f(d.maior.valor) : '—', quando: t('No contrato'),
+      mitigacao: t('Incluir cláusulas de saída e portabilidade dos dados.'), dono: t('Gestores dos contratos') });
+    riscos.push({ risco: t('Uso de dados sem responsável definido'), exposicao: t('O plano todo'), quando: t('Antes de qualquer contratação'),
+      mitigacao: t('Nomear o encarregado de proteção de dados e de supervisão.'), dono: t('Dono do programa') });
+  }
+  riscos.push({ risco: t('O custo continua depois do plano sem orçamento previsto'), exposicao: t('{v} por ano', { v: f(depois.total) }), quando: t('No orçamento anual'),
+    mitigacao: t('Decidir no mês {m} o que continua, muda ou termina.', { m: Math.max(1, M - 6) }), dono: t('Área de orçamento') });
+  const textosCond = new Set(d.condicoes.map(c => c.texto));
+  for (const g of r.riscos) for (const x of g.itens) if (![...textosCond].some(c => x.includes(c.slice(0, 30))) && !/fornecedor|vendor|portabil|proteção de dados|data protection|referência|reference/i.test(x))
+    riscos.push({ risco: (g.titulo ? g.titulo + ': ' : '') + x, exposicao: '—', quando: t('Durante o plano'), mitigacao: t('Acompanhar nas revisões semestrais.'), dono: t('Comitê de acompanhamento') });
+
+  const indicadores: CnIndicador[] = [
+    { oque: t('Custo real × custo planejado, por categoria'), como: t('Relatório financeiro comparado com o perfil por ano (4.1)'), quando: t('A cada 6 meses') },
+    { oque: t('Entregas no prazo do cronograma'), como: t('Marcos de cada categoria (5.1)'), quando: t('A cada 6 meses') },
+    { oque: t('Preços de referência trocados por cotações'), como: t('{n} opções usam preço de referência hoje', { n: referencias }), quando: t('Antes de contratar') },
+    ...desafios.map(x => ({ oque: t('Resultado de {d}', { d: noMeio(x.nome) }), como: t('Os objetivos {n} foram alcançados?', { n: x.objetivos.map(o => o.n).join(', ') }), quando: t('No mês {m}', { m: M }) })),
+    { oque: t('Decisão de continuidade'), como: t('Continuar, mudar ou encerrar cada categoria, com base nas avaliações'), quando: t('No mês {m}', { m: M }) },
+  ];
+
+  return { desafios, nObjetivos, opcoes, razao, anos, depois, premissasPerfil, lotes, marcos, meses: M, dependencias, governanca, riscos, indicadores, linhas, referencias };
+}

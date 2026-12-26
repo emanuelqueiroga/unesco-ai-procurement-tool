@@ -267,3 +267,53 @@
 .rp-gerando .rp-doc { zoom: 1 !important; }
 .rp-gerando .rp-pagina { box-shadow: none !important; }
 .rp-gerando .rp4-impressao { display: block !important; position: absolute; inset-inline-start: -10000px; inset-block-start: 0; }
+
+/* ---------- Modelo 4: caso de negócio detalhado (Modelo 1 + guia do Tesouro britânico) ---------- */
+.rp-v4c .rp-num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rp4c-capa-ref { margin-block-start: 6mm !important; font-size: 7.5pt; opacity: .85; }
+.rp4c-motivos { list-style: none; margin: 0 0 2mm; padding: 0; display: grid; gap: 3mm; }
+.rp4c-motivos li { display: grid; gap: .8mm; padding: 2.6mm 3.4mm; border-inline-start: 1mm solid var(--rp-azul); background: #f4f7fb; font-size: 8.4pt; line-height: 1.4; }
+.rp4c-motivos b { font-size: 9.5pt; color: var(--rp-ink); }
+.rp4c-motivos small { font-size: 7.4pt; color: var(--rp-cinza); }
+.rp4c-obj td { font-size: 8pt; line-height: 1.4; }
+.rp4c-obj th { inline-size: 38%; }
+.rp4c-opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 3mm; margin-block-end: 2mm; }
+.rp4c-opcoes article { border: 1px solid var(--rp-linha); padding: 3mm; font-size: 7.6pt; line-height: 1.35; display: flex; flex-direction: column; gap: 1.5mm; }
+.rp4c-opcoes article.is-forte { border: 1.5px solid var(--rp-azul); background: #f4f8fc; }
+.rp4c-opcoes h3 { margin: 0; font-size: 8.6pt; font-weight: 600; color: var(--rp-ink); }
+.rp4c-opcao-custo { margin: 0; font-size: 12pt; font-weight: 600; color: var(--rp-azul); display: flex; flex-direction: column; }
+.rp4c-opcao-custo small { font-size: 7.2pt; font-weight: 400; color: var(--rp-cinza); }
+.rp4c-opcoes dl { margin: 0; display: grid; gap: 1.4mm; }
+.rp4c-opcoes dt { font-size: 6.8pt; text-transform: uppercase; letter-spacing: .05em; color: var(--rp-cinza); font-weight: 600; }
+.rp4c-opcoes dd { margin: 0; }
+.rp4c-lotes td, .rp4c-lotes th { font-size: 7.6pt; line-height: 1.35; }
+.rp4c-lotes th[scope="row"] { inline-size: 36%; }
+.rp4c-alerta { color: #9a4d00 !important; }
+.rp4c-anos th .rp-sub { display: block; font-size: 6.4pt; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.rp4c-anos .rp4c-depois { background: #f4f7fb; color: var(--rp-cinza); }
+.rp4c-gantt { display: grid; gap: 1.6mm; font-size: 7.4pt; margin-block-end: 2mm; }
+.rp4c-gantt-escala, .rp4c-gantt-linha { display: grid; grid-template-columns: 62mm 1fr 34mm; gap: 3mm; align-items: center; }
+.rp4c-gantt-escala { font-size: 6.6pt; color: var(--rp-cinza); }
+.rp4c-gantt-trilho { position: relative; block-size: 3.2mm; background: #eef2f6; }
+.rp4c-gantt-escala .rp4c-gantt-trilho { background: none; block-size: 3mm; }
+.rp4c-gantt-escala i { position: absolute; transform: translateX(-50%); font-style: normal; }
+.rp4c-gantt-barra { position: absolute; inset-block: 0; background: var(--rp-azul); }
+.rp4c-gantt-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--rp-ink); }
+.rp4c-gantt-entrega { color: var(--rp-cinza); font-size: 6.8pt; }
+.rp4c-gov dt { font-weight: 600; color: var(--rp-ink); font-size: 8pt; }
+.rp4c-gov dd { margin: 0 0 2mm; font-size: 7.8pt; line-height: 1.35; }
+.rp4c-riscos th, .rp4c-riscos td, .rp4c-aval th, .rp4c-aval td { font-size: 7.4pt; line-height: 1.35; }
+.rp4c-riscos th[scope="row"] { inline-size: 28%; }
+.rp4c-anexo th, .rp4c-anexo td { font-size: 7.2pt; padding-block: 1.1mm; }
+.rp4c-anexo th[scope="row"] { inline-size: 40%; }
+.rp4c-anexo .rp-sub { display: inline; margin-inline-start: 1.5mm; }
+.rp4c-eq { white-space: nowrap; color: var(--rp-cinza); }
+[dir="rtl"] .rp4c-gantt-escala i { transform: translateX(50%); }
+.rp4c-gov > div { grid-template-columns: 1fr; gap: .6mm; }
+.rp4c-gov dd { text-align: start; }
+.rp-v4c .rp-rotulo { margin: 4mm 0 1.6mm !important; }
+.rp-v4c .rp1-corpo { padding-block-start: 6mm; }
+.rp4c-motivos { gap: 2mm; }
+.rp4c-motivos li { padding: 2mm 3mm; }
+.rp-v4c .rp-adic li { padding-block: 1mm; }
+.rp-v4c .rp-adic .rp-sub { font-size: 6.8pt; }
