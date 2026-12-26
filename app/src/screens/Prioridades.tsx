@@ -10,7 +10,8 @@ import { AcoesPercurso } from './AcoesPercurso';
 import { Shell } from './Shell';
 import './prioridades.css';
 
-const OFERECIDAS = ['governar', 'sobre', 'com'];
+// v022.1 (pedido do Emanuel): ordem na tela = Educando sobre a IA, Educando com e sem IA e, por último, governança
+const OFERECIDAS = ['sobre', 'com', 'governar'];
 /** v020: governança e educação com e sem IA podem ser marcadas; v022.1: governança e Educando sobre a IA, sozinhas ou
  *  juntas (percurso combinado); Educando com e sem IA fechada por enquanto (decisão de 18/11), com o percurso guardado. */
 const DISPONIVEIS = ['governar', 'sobre'];
@@ -27,7 +28,7 @@ export function Prioridades() {
   const s = useCaso();
   // v022.1: sem prioridade salva, a governança vem marcada
   const [rascunho, setRascunho] = useState<string[]>(() => { const r = (s.ctx.prioridades || []).filter((id: string) => DISPONIVEIS.includes(id)); return r.length ? r : ['governar']; });
-  const P = (PRIORIDADES as any[]).filter(p => OFERECIDAS.includes(p.id));
+  const P = OFERECIDAS.map(id => (PRIORIDADES as any[]).find(p => p.id === id)).filter(Boolean);
   // v022.1: dá para marcar duas ou as três; clicar de novo desmarca
   const alternar = (id: string) => DISPONIVEIS.includes(id) && setRascunho(r => r.includes(id) ? r.filter(x => x !== id) : DISPONIVEIS.filter(x => x === id || r.includes(x)));
   const telas = telasDoCapitulo(1), i = telas.findIndex(x => x.id === 'prioridades');
