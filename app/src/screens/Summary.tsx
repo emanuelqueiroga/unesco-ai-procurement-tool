@@ -40,7 +40,7 @@ export function Topo({ titulo, lead, s, pdf }: { titulo: string; lead: string; s
     <div className="sm-topo-acoes">
       {pdf ? <button type="button" className="sm-botao" disabled={ocupado} onClick={() => void baixar()}>{ocupado ? t('Gerando o PDF…') : t('Baixar o resumo (PDF)')}</button> : null}
       <a className="sm-link" href={href.plano('detalhe')}>{t('Detalhamento completo')} <span aria-hidden="true">→</span></a>
-      {temDecisao(s.ctx) ? <p className="sm-relatorios">{t('Relatório em páginas')}: {(['v1', 'v2', 'v3', 'v4'] as const).map((v, i) => <span key={v}>{i ? ' · ' : ''}<a href={href.plano(('relatorio-' + v) as any)}>{t('Modelo {n}', { n: v.slice(1) })}</a></span>)}</p> : null}
+      {temDecisao(s.ctx) ? <p className="sm-relatorios">{t('Relatório em páginas')}: {(['v1', 'v2', 'v3', 'v4', 'v5', 'v6'] as const).map((v, i) => <span key={v}>{i ? ' · ' : ''}<a href={href.plano(('relatorio-' + v) as any)}>{t('Modelo {n}', { n: v.slice(1) })}</a></span>)}</p> : null}
       {erro ? <p role="alert" className="sm-erro">{erro}</p> : null}
     </div>
   </header>;

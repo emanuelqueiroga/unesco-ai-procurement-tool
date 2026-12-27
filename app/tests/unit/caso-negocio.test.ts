@@ -50,3 +50,15 @@ describe('Caso de negócio: opções e metas', () => {
     }
   });
 });
+import { camadasDe } from '../../src/percurso/relatorioCamadas';
+describe('Plano em camadas (Modelos 5 e 6)', () => {
+  it('categorias e prioridades fecham com o plano', () => {
+    for (const n of ['governanca', 'letramento']) {
+      const s = caso(n), r = relatorioDe(s, 'Brasil', () => f), c = casoNegocioDe(s, r, f), cm = camadasDe(s, r, c);
+      expect(cm.categorias.length).toBe(r.categorias.length);
+      expect(Math.abs(cm.categorias.reduce((a, x) => a + x.tot.total, 0) + c.adicionais - r.d.total)).toBeLessThan(1);
+      expect(Math.abs(cm.prioridades.reduce((a, p) => a + p.valor, 0) + c.adicionais - r.d.total)).toBeLessThan(1);
+      expect(cm.categorias.every(x => x.objetivo && x.linhas.length)).toBe(true);
+    }
+  });
+});
