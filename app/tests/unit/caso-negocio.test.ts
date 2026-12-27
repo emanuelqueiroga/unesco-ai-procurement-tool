@@ -26,7 +26,7 @@ describe('Caso de negócio (Modelo 4)', () => {
     expect(c.anos.length).toBe(Math.ceil(r.meses / 12));
     const adic = r.adicionais.reduce((a, x) => a + (x.valor || 0), 0);
     expect(Math.abs(c.linhas.reduce((a, l) => a + l.v.total, 0) + adic - r.d.total)).toBeLessThan(1);
-    const pref = c.opcoes.find(o => o.preferida)!, sem = c.opcoes.find(o => o.id === 'sem')!;
+    const pref = c.opcoes.find(o => o.preferida)!, sem = c.opcoes.find(o => o.id === 'sem' || o.id === 'fases')!;
     expect(pref.custo).toBe(r.d.total);
     expect(sem.custo).toBeLessThan(r.d.total);
     expect(c.opcoes[0].custo).toBe(0);
@@ -36,5 +36,17 @@ describe('Caso de negócio (Modelo 4)', () => {
     expect(c.lotes.length).toBe(r.categorias.length);
     expect(c.marcos.every(m => m.inicio >= 1 && m.fim <= r.meses && m.fim >= m.inicio)).toBe(true);
     expect(c.depois.k).toBe(0);
+  });
+});
+describe('Caso de negócio: opções e metas', () => {
+  it('média por mês igual para todas as opções; objetivos sem "custos típicos"; letramento com fases', () => {
+    for (const n of ['governanca', 'letramento']) {
+      const s = caso(n), r = relatorioDe(s, 'Brasil', () => f), c = casoNegocioDe(s, r, f);
+      const pref = c.opcoes.find(o => o.preferida)!;
+      expect(Math.abs(pref.mensal - r.d.total / r.meses)).toBeLessThan(0.02);
+      expect(c.desafios.flatMap(d => d.objetivos).every(o => !/custos típicos/.test(o.texto) && o.meta)).toBe(true);
+      expect(c.opcoes.map(o => o.id)).toEqual(n === 'letramento' ? ['nada', 'fases', 'pref'] : ['nada', 'sem', 'pref']);
+      expect(c.depois.total).toBeGreaterThan(0);
+    }
   });
 });

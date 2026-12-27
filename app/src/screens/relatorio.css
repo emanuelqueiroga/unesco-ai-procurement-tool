@@ -317,3 +317,14 @@
 .rp4c-motivos li { padding: 2mm 3mm; }
 .rp-v4c .rp-adic li { padding-block: 1mm; }
 .rp-v4c .rp-adic .rp-sub { font-size: 6.8pt; }
+
+.rp4c-meta { font-size: 7.6pt; color: var(--rp-azul); inline-size: 24%; }
+.rp4c-obj th { inline-size: 30%; }
+.rp4c-gantt { gap: 1.1mm; }
+.rp4c-gantt-trilho { block-size: 2.8mm; }
+.rp-v4c .rp-linha-total th[colspan] { text-align: start; }
+
+.rp4c-compacta li { font-size: 7.6pt; line-height: 1.35; margin-block-end: 1mm; }
+.rp4c-gantt { gap: .8mm; } .rp4c-gantt-linha { font-size: 7.1pt; }
+.rp4c-opcoes article { font-size: 7.2pt; padding: 2.6mm; }
+.rp-v4c .rp4c-desafios th, .rp-v4c .rp4c-desafios td { font-size: 7.4pt; padding-block: 1mm; }

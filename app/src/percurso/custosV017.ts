@@ -245,6 +245,8 @@ export interface LinhaOpcao {
   capex?: number | null; opex?: number | null;
   /** v018.1: consumo medido de nuvem (custos de uso); total = capex + opex + uso */
   uso?: number | null;
+  /** v022.1 (Educando sobre a IA): custo por mês que continua depois do plano (relatório Modelo 4) */
+  recorrenteMes?: { k: number; x: number; u: number };
   /** v018.1: horas por pessoa vindas da estimativa de referência */
   horasSugerida?: boolean;
   /** v018.1: parte do total que é trabalho de pessoas (base das viagens e do overhead) e a parte dela que é CapEx;

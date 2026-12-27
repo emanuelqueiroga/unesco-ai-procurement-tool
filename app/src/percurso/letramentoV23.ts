@@ -253,7 +253,7 @@ export function calcularLit(s: Estado, rotulo: string, salvo: CustoSalvo, fases:
     fases.forEach((x, i) => { const parte = i === fases.length - 1 ? cent(resto) : cent((r.opex as number) * Math.max(0, x.alcance - ant) / 100); resto -= parte; porFase[x.id] = parte + (i === 0 ? r.capex as number : 0); ant = Math.max(ant, x.alcance); });
     const informado = pos(q.pessoas) || pos(q.horas) || typeof q.presencial === 'number';
     // v022.1 (19/11): a formação já tem o deslocamento dos instrutores: fica fora da base das viagens e do overhead
-    return { ...base, porFase, total: r.total, status: informado ? 'informado' : 'referencia', falta: [], capex: r.capex, opex: r.opex, uso: 0, pessoas: 0, pessoasCapex: 0,
+    return { ...base, porFase, total: r.total, status: informado ? 'informado' : 'referencia', falta: [], capex: r.capex, opex: r.opex, uso: 0, pessoas: 0, pessoasCapex: 0, recorrenteMes: { k: 0, x: 0, u: 0 },
       entradas, conta: { formula: r.formula, partes: [...r.partes, { rotulo: t('Por fase'), valor: '', fontes: [], texto: t('a criação do curso entra na primeira fase; a aplicação, na proporção das pessoas novas de cada fase') }] },
       nota: r.textoTempo || undefined, memoria: r.memoria } as LinhaOpcao;
   }
@@ -261,6 +261,9 @@ export function calcularLit(s: Estado, rotulo: string, salvo: CustoSalvo, fases:
   const pl = nivelPrecos(iso), entradas: EntradaD2[] = [], vistos = new Set<string>(), partes: ParteConta[] = [], falta: string[] = [];
   const porFase: Record<string, number> = { ...zero }; let capex = 0, opex = 0, uso = 0, pessoasV = 0, informado = false;
   const fontesSal: FonteConta[] = [], parcelas: number[] = [];
+  // v022.1 (relatório Modelo 4): custo por mês que continua depois do plano, no alcance da última fase (o que é só de
+  // início ou de pessoas novas não se repete)
+  const rec = { k: 0, x: 0, u: 0 }, alcFinal = fases.length ? Math.max(...fases.map(x => x.alcance)) : 100;
   for (const p of def.parcelas || []) {
     const vals: number[] = [], textos: string[] = [];
     for (const f of p.fatores) {
@@ -312,6 +315,8 @@ export function calcularLit(s: Estado, rotulo: string, salvo: CustoSalvo, fases:
       porFase[x.id] = cent(porFase[x.id] + v); tot += v;
     }
     tot = cent(tot);
+    const mesDepois = p.dist === 'alcance' ? unit * alcFinal / 100 : p.dist === 'alcanceAno' ? unit * alcFinal / 100 / 12 : p.dist === 'ano' ? unit / 12 : p.dist === 'mes' || !p.dist ? unit : 0;
+    if (p.classe === 'capex') rec.k += mesDepois; else if (p.classe === 'uso') rec.u += mesDepois; else rec.x += mesDepois;
     if (p.classe === 'capex') capex += tot; else if (p.classe === 'uso') uso += tot; else opex += tot;
     // v022.1 (19/11): o trabalho nas escolas (coordenação, mentoria, apoio, clubes) é local: fora da base das viagens
     if (p.pessoas && !['escolas', 'escolasEnergia', 'mentores'].includes(p.escala || '')) pessoasV += tot;
@@ -327,6 +332,6 @@ export function calcularLit(s: Estado, rotulo: string, salvo: CustoSalvo, fases:
   if (partes.some(p => /× nível de preços/.test(p.texto)) || entradas.some(e => /nível de preços/.test(e.dica || ''))) partes.push({ rotulo: t('Preços de referência'), valor: '', texto: t('preços de serviços em US$ dos EUA levados ao país pelo nível de preços (grau C)'), fontes: [FONTES_FORMACAO.ppc] });
   if (falta.length) return { ...base, porFase: zero, total: null, status: 'falta', falta: [...new Set(falta)], entradas, memoria: '' } as LinhaOpcao;
   const total = cent(capex + opex + uso);
-  return { ...base, porFase, total, status: informado ? 'informado' : 'referencia', falta: [], capex: cent(capex), opex: cent(opex), uso: cent(uso), pessoas: cent(pessoasV), pessoasCapex: 0,
+  return { ...base, porFase, total, status: informado ? 'informado' : 'referencia', falta: [], capex: cent(capex), opex: cent(opex), uso: cent(uso), pessoas: cent(pessoasV), pessoasCapex: 0, recorrenteMes: { k: cent(rec.k), x: cent(rec.x), u: cent(rec.u) },
     entradas, conta: { formula: parcelas.length > 1 ? parcelas.map(i => partes[i].valor).join(' + ') + ' = ' + fmt(total) : '', partes }, memoria: parcelas.map(i => partes[i].rotulo + ' ' + partes[i].valor).join(' · ') } as LinhaOpcao;
 }
