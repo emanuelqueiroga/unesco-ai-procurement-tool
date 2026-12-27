@@ -380,6 +380,31 @@ function Gantt({ c, marcos, r }: { c: CasoNegocio; marcos: CasoNegocio['marcos']
   </div>;
 }
 
+
+/** Barras horizontais com rótulo direto: azul só no item em destaque, o resto em cinza. */
+function BarrasH({ itens, f }: { itens: { rotulo: string; sub?: string; valor: number; valorTxt?: string; nota?: string; forte?: boolean }[]; f: F }) {
+  const max = Math.max(...itens.map(i => i.valor), 1);
+  return <ul className="rp4s-barras">{itens.map((i, k) => <li key={i.rotulo + k} className={i.forte ? 'is-forte' : undefined}>
+    <span className="rp4s-rot"><b>{i.rotulo}</b>{i.sub ? <small>{i.sub}</small> : null}</span>
+    <span className="rp4s-trilho"><span style={{ inlineSize: Math.max(i.valor > 0 ? 0.8 : 0, i.valor / max * 100) + '%' }} /></span>
+    <span className="rp4s-val">{i.valorTxt ?? f(i.valor)}{i.nota ? <small>{i.nota}</small> : null}</span>
+  </li>)}</ul>;
+}
+/** Colunas empilhadas por ano (investimento, operação e utilidades), com o ano seguinte, se continuar, mais claro. */
+function ColunasAnos({ c, f }: { c: CasoNegocio; f: F }) {
+  const cols = [...c.anos.map(a => ({ rotulo: a.rotulo, sub: a.meses, v: a.v, depois: false })), { rotulo: t('Ano seguinte'), sub: t('se continuar'), v: c.depois, depois: true }];
+  const max = Math.max(...cols.map(x => x.v.total), 1), H = 46;
+  const tipos: [keyof Tipos, string][] = [['u', t('Utilidades')], ['x', 'OpEx'], ['k', 'CapEx']];
+  return <div className="rp4s-colunas">{cols.map((col, k) => <div key={col.rotulo} className={'rp4s-col' + (col.depois ? ' is-depois' : '')}>
+    <span className="rp4s-col-tot">{f(col.v.total)}</span>
+    <span className="rp4s-pilha" style={{ blockSize: Math.max(1, col.v.total / max * H) + 'mm' }}>{tipos.map(([tp, nome]) => {
+      const h = col.v[tp] / max * H; return h > 0.2 ? <span key={tp} className={'rp4s-seg rp4s-seg--' + tp} style={{ blockSize: h + 'mm' }}>{k === 0 && h > 4 ? nome : ''}</span> : null;
+    })}</span>
+    <span className="rp4s-col-rot"><b>{col.rotulo}</b><small>{col.sub}</small></span>
+  </div>)}</div>;
+}
+const noMeioT = (x: string) => /^\p{Lu}\p{Ll}/u.test(x) ? x.charAt(0).toLocaleLowerCase() + x.slice(1) : x;
+
 function V4({ r, f, F }: { r: Relatorio; f: F; F: F }) {
   const s = useCaso();
   const c = useMemo(() => casoNegocioDe(s as any, r, f), [s, r]);
@@ -396,102 +421,111 @@ function V4({ r, f, F }: { r: Relatorio; f: F; F: F }) {
     <div className="rp-decisao"><p className="rp-decisao-tit">{t('Decisão pedida')}</p><ol>{r.decisoes.map(x => <li key={x.texto}><b>{x.texto}.</b> {x.efeito}</li>)}</ol></div>
   </> });
 
-  // 1 caso estratégico (com muitos desafios, a prontidão vai para a página dos objetivos)
-  const muitos = c.desafios.length > 3;
-  const prontidao = <div><p className="rp-rotulo">1.3 {t('Prontidão: o que confirmar')}</p><Premissas r={r} /></div>;
-  pags.push({ secao: '1 ' + t('Caso estratégico'), sub: t('Por que mudar, para quem, o que confirmar e os objetivos'), kicker: '1 ' + t('Caso estratégico'), titulo: t('Por que agir agora'), corpo: <>
-    <p className="rp-rotulo">1.1 {t('O motivo da mudança')}</p>
-    <ul className="rp4c-motivos">{c.desafios.map(d => <li key={d.frente + d.nome}><b>{nf(d.frente) + d.nome}</b>{d.motivo ? <span>{d.motivo}</span> : null}
-      <small>{f(r.desafios.find(x => x.frente === d.frente && x.nome === d.nome)?.total || 0)} · {t('{n} objetivos', { n: d.objetivos.length })}</small></li>)}</ul>
-    <div className={muitos ? undefined : 'rp-duas'}><div>
-      <p className="rp-rotulo">1.2 {t('Escopo e escala')}</p>
-      <dl className="rp-pares rp-pares--linha">
-        <div><dt>{t('Responsável')}</dt><dd>{c.responsavel}</dd></div>
-        <div><dt>{t('Prioridades')}</dt><dd>{r.frentes.map(x => x === 'governanca' ? t('Governança da IA na educação') : t('Educando sobre a IA')).join(' · ')}</dd></div>
-        <div><dt>{t('Duração')}</dt><dd>{t('{n} meses', { n: r.meses })}</dd></div>
-        <div><dt>{t('Desafios e objetivos')}</dt><dd>{t('{d} desafios · {o} objetivos', { d: c.desafios.length, o: c.nObjetivos })}</dd></div>
-        {(r.escala?.itens || []).slice(0, 4).map(x => <div key={x.rotulo}><dt>{x.rotulo}</dt><dd>{x.valor}</dd></div>)}
-      </dl></div>
-      {muitos ? null : prontidao}
-    </div>
+  // ---------- Storytelling com dados: título de cada página é a conclusão; um gráfico por mensagem; azul só no que importa
+  const curto = (x: number) => f(x);
+  const pctT = (x: number) => Math.round(x * 100) + '%';
+  const topDes = r.desafios.slice().sort((a, b) => b.total - a.total)[0];
+  const nfmt = (v: number) => { try { return new Intl.NumberFormat(String(LOC()), { notation: 'compact', maximumFractionDigits: 1 }).format(v); } catch { return String(v); } };
+  const temObj = (k: string) => c.desafios.some(x => x.frente === 'letramento' && x.objetivos.some(o => o.n.startsWith(k)));
+  const metas = c.metas ? [
+    ...(temObj('1') && c.metas.prof ? [{ v: nfmt(c.metas.prof), r: t('professores formados') }] : []),
+    ...(c.metas.est ? [{ v: nfmt(c.metas.est), r: t('estudantes alcançados') }] : []),
+    ...(c.metas.esc ? [{ v: nfmt(c.metas.esc), r: t('escolas com o currículo de IA') }] : []),
+  ] : [];
+  const gov = c.marcos.filter(m => m.frente === 'governanca'), Mg = Math.max(1, ...gov.map(m => m.fim));
+  const entreguesAntes = gov.filter(m => m.fim < Mg).length;
+
+  // 1 caso estratégico
+  pags.push({ secao: '1 ' + t('Caso estratégico'), sub: t('Por que mudar, para quem, o que confirmar e os objetivos'), kicker: '1 ' + t('Caso estratégico'),
+    titulo: t('{d} concentra {p} do custo; o plano enfrenta {n} desafios com {o} objetivos', { d: (multi ? topDes.nomeFrente + ' · ' : '') + topDes.nome, p: pctT(topDes.pct), n: c.desafios.length, o: c.nObjetivos }), corpo: <>
+    <p className="rp4s-lead">{t('Para cada desafio: o que muda com o plano e quanto custa.')}</p>
+    <BarrasH f={f} itens={r.desafios.slice().sort((a, b) => b.total - a.total).map(d => ({ rotulo: (multi ? d.nomeFrente + ' · ' : '') + d.nome, sub: c.desafios.find(x => x.frente === d.frente && x.nome === d.nome)?.motivo, valor: d.total, nota: pctT(d.pct), forte: d === topDes }))} />
+    <p className="rp4s-linha">{c.responsavel} · {r.frentes.map(x => x === 'governanca' ? t('Governança da IA na educação') : t('Educando sobre a IA')).join(' · ')} · {t('{n} meses', { n: r.meses })}</p>
+    <p className="rp-rotulo">{t('Antes de aprovar, confirmar')}</p>
+    <ul className="rp4s-check">{r.d.premissas.map(x => <li key={x.rotulo} className={x.alerta ? 'is-forte' : undefined}><b>{x.rotulo}</b><span>{x.hoje}</span><em>{x.status}</em></li>)}</ul>
   </> });
-  equilibrar(c.desafios.flatMap(d => d.objetivos.map(o => ({ d, o }))), 10, muitos ? 7 : 11).forEach((pd, i) => pags.push({ kicker: '1 ' + t('Caso estratégico'), titulo: i ? t('Objetivos (continuação)') : t('O que o plano quer alcançar'), corpo: <>
-    {i || !muitos ? null : prontidao}
-    {i ? null : <><p className="rp-rotulo">1.4 {t('Objetivos')}</p><p className="rp1-frase">{t('Cada categoria escolhida é um objetivo do plano. São {n} objetivos.', { n: c.nObjetivos })}</p></>}
-    <table className="rp-tabela rp4c-obj"><thead><tr><th scope="col">{t('Objetivo')}</th><th scope="col">{t('O que se quer alcançar')}</th><th scope="col">{t('Meta')}</th></tr></thead>
-      <tbody>{pd.map(({ d, o }) => <tr key={d.frente + o.n}><th scope="row"><b>{o.n}</b> {o.nome}<span className="rp-sub">{nf(d.frente) + d.nome}</span></th><td>{o.texto || '—'}</td><td className="rp4c-meta">{o.meta || '—'}</td></tr>)}</tbody></table>
+  const tituloObj = metas.length
+    ? t('Até o mês {m}: {lista}', { m: c.metas!.mes, lista: metas.map(x => x.v + ' ' + x.r).join(', ') })
+    : entreguesAntes ? t('{n} objetivos: {a} com entrega antes do mês {m} e {b} em operação até o fim do plano', { n: gov.length, a: entreguesAntes, b: gov.length - entreguesAntes, m: Mg }) : t('{n} objetivos, todos em operação até o mês {m}', { n: gov.length, m: Mg });
+  equilibrar(c.desafios.flatMap(d => d.objetivos.map(o => ({ d, o }))), 14, metas.length ? 10 : 13).forEach((pd, i) => pags.push({ kicker: '1 ' + t('Caso estratégico'), titulo: i ? t('Objetivos (continuação)') : tituloObj, corpo: <>
+    {i || !metas.length ? null : <div className="rp4s-metas">{metas.map(x => <div key={x.r}><b>{x.v}</b><span>{x.r}</span></div>)}<p>{t('no alcance de {p}% da rede, até o mês {m}', { p: c.metas!.alc, m: c.metas!.mes })}</p></div>}
+    {i ? null : <p className="rp-rotulo">{t('Objetivos e metas')}</p>}
+    <ul className="rp4s-obj">{pd.map(({ d, o }, k) => <li key={d.frente + o.n}><span className="rp4s-obj-n">{o.n}</span><span><b>{o.nome}</b><small>{o.texto}</small></span><em>{d.frente === 'letramento' && k > 0 && pd[k - 1].d === d ? '' : o.meta}</em></li>)}</ul>
   </> }));
 
   // 2 caso econômico
-  pags.push({ secao: '2 ' + t('Caso econômico'), sub: t('As opções comparadas e por que a preferida'), kicker: '2 ' + t('Caso econômico'), titulo: t('As opções e a escolha'), corpo: <>
-    <p className="rp-rotulo">2.1 {t('Opções comparadas')}</p>
-    <div className="rp4c-opcoes">{c.opcoes.map(o => <article key={o.id} className={o.preferida ? 'is-forte' : undefined}>
-      <h3>{o.nome}</h3><p className="rp4c-opcao-custo">{f(o.custo)}<small>{o.custo ? t('média de {v} por mês', { v: f(o.mensal) }) : '—'}</small></p>
-      <dl><div><dt>{t('O que cobre')}</dt><dd>{o.cobre}</dd></div><div><dt>{t('Benefícios')}</dt><dd>{o.beneficios}</dd></div>
-        <div><dt>{t('Custo e risco')}</dt><dd>{o.riscos}</dd></div><div><dt>{t('Avaliação')}</dt><dd><b>{o.avaliacao}</b></dd></div></dl>
-    </article>)}</div>
-    <div className="rp-duas">
-      <div><p className="rp-rotulo">2.2 {t('Por que a opção preferida')}</p><ul className="rp-lista">{c.razao.map(x => <li key={x}>{x}</li>)}</ul></div>
-      <div><p className="rp-rotulo">2.3 {t('O que mais muda o total')}</p><p className="rp-nota">{t('Cada premissa mudada, as demais fixas')}</p><Tornado r={r} f={f} /></div>
-    </div>
-    <p className="rp-rotulo">2.4 {t('Custo por desafio')}</p>
-    <table className="rp-tabela rp-tabela--num rp4c-desafios"><tbody>{r.desafios.map(d => <tr key={d.frente + d.nome}><th scope="row">{(multi ? d.nomeFrente + ' · ' : '') + d.nome}</th><td>{f(d.total)}</td><td>{pct(d.pct)}</td></tr>)}
-      {c.adicionais > 0 ? <tr><th scope="row">{t('Viagens, overhead e taxa administrativa')}</th><td>{f(c.adicionais)}</td><td>{pct(c.adicionais / (r.d.total || 1))}</td></tr> : null}
-      <tr className="rp-linha-total"><th scope="row">{t('Custo do plano')}</th><td>{f(r.d.total)}</td><td>100%</td></tr></tbody></table>
+  const alt = c.opcoes.find(o => o.id === 'fases' || o.id === 'sem'), pref = c.opcoes.find(o => o.preferida)!;
+  const consequencia = alt?.id === 'fases' ? t('alcança só {a}% da rede', { a: alt.alcance ?? 0 }) : alt ? t('deixa uma categoria sem a sua opção principal') : '';
+  const tor0 = r.d.tornado[0];
+  pags.push({ secao: '2 ' + t('Caso econômico'), sub: t('As opções comparadas e por que a preferida'), kicker: '2 ' + t('Caso econômico'),
+    titulo: alt ? t('A opção preferida custa {v}; a alternativa economiza {e}, mas {c}', { v: curto(pref.custo), e: curto(pref.custo - alt.custo), c: consequencia }) : t('A opção preferida custa {v} e cobre os {n} objetivos', { v: curto(pref.custo), n: c.nObjetivos }), corpo: <>
+    <p className="rp-rotulo">{t('Custo de cada opção')}</p>
+    <BarrasH f={f} itens={c.opcoes.map(o => ({ rotulo: o.nome, sub: o.cobre, valor: o.custo, nota: o.custo ? t('média de {v} por mês', { v: f(o.mensal) }) : '', forte: o.preferida }))} />
+    <div className="rp4s-por">{c.opcoes.filter(o => o.id !== 'pref').map(o => <p key={o.id}><b>{o.nome.split('·')[0].trim()}:</b> {o.riscos}</p>)}</div>
+    <p className="rp-rotulo">{t('Por que a opção preferida')}</p>
+    <ul className="rp-lista rp4c-compacta">{c.razao.map(x => <li key={x}>{x}</li>)}</ul>
+    {tor0 ? <><p className="rp-rotulo">{t('O que mais move o total: {x}', { x: tor0.rotulo.toLocaleLowerCase() })}</p><Tornado r={r} f={f} /></> : null}
   </> });
 
   // 3 caso comercial
-  const blocosL = equilibrar(c.lotes, 14, 9, 8), condJunto = true;
-  const cond3 = <><p className="rp-rotulo">3.3 {t('O que precisa estar pronto antes do contrato')}</p><Condicoes r={r} f={f} /></>;
-  blocosL.forEach((ls, i) => pags.push({ ...(i ? {} : { secao: '3 ' + t('Caso comercial'), sub: t('Rota, lotes de contratação e condições') }), kicker: '3 ' + t('Caso comercial'), titulo: i ? t('Lotes de contratação (continuação)') : t('Como comprar'), corpo: <>
-    {i ? null : <>
-      <p className="rp1-frase">{t('Compre em {n} lotes, um por categoria, e deixe as condições prontas antes de assinar.', { n: c.lotes.length })}</p>
-      <p className="rp-rotulo">3.1 {t('Rota de contratação')}</p>
-      <dl className="rp-pares rp-pares--linha rp4c-rota">
-        <div><dt>{t('Rota')}</dt><dd>{r.d.taxa.rota || t('A decidir')}</dd></div>
-        <div><dt>{t('Taxa administrativa')}</dt><dd>{r.d.taxa.valor > 0 ? t('{p}% · {v}', { p: r.d.taxa.pct, v: f(r.d.taxa.valor) }) : t('Não se aplica')}</dd></div>
-        <div><dt>{t('Situação')}</dt><dd>{r.d.taxa.decidida ? t('Decidida no caso') : t('A decidir')}</dd></div>
-      </dl>
-      <p className="rp-rotulo">3.2 {t('Lotes de contratação')}</p></>}
-    <table className="rp-tabela rp4c-lotes"><thead><tr><th scope="col">{t('Lote')}</th><th scope="col">{t('Natureza')}</th><th scope="col">{t('Como contratar')}</th><th scope="col" className="rp-num">{t('Valor')}</th></tr></thead>
-      <tbody>{ls.map(l => <tr key={l.frente + l.n}><th scope="row"><b>{l.n}</b> {nf(l.frente) + l.nome}<span className={'rp-sub' + (l.alerta ? ' rp4c-alerta' : '')}>{l.preco}</span></th><td>{l.natureza}</td><td>{l.abordagem}</td><td className="rp-num">{f(l.valor)}</td></tr>)}
-        {i === blocosL.length - 1 ? <>{c.adicionais > 0 ? <tr><th scope="row" colSpan={3}>{t('Viagens, overhead e taxa administrativa')}<span className="rp-sub">{t('Seguem os contratos e a rota de contratação')}</span></th><td className="rp-num">{f(c.adicionais)}</td></tr> : null}
-          <tr className="rp-linha-total"><th scope="row" colSpan={3}>{t('Custo do plano')}</th><td className="rp-num">{f(r.d.total)}</td></tr></> : null}</tbody></table>
-    {i === blocosL.length - 1 && condJunto ? cond3 : null}
-  </> }));
-  if (!condJunto) pags.push({ kicker: '3 ' + t('Caso comercial'), titulo: t('Condições antes do contrato'), corpo: cond3 });
+  const lotesOrd = c.lotes.slice().sort((a, b) => b.valor - a.valor), topLote = lotesOrd[0], totLotes = lotesOrd.reduce((n, l) => n + l.valor, 0) + c.adicionais;
+  const nMostra0 = multi ? 5 : r.d.condicoes.length > 3 ? 6 : 8, nMostra = lotesOrd.length === nMostra0 + 1 ? nMostra0 + 1 : nMostra0, mostra = lotesOrd.slice(0, nMostra), resto = lotesOrd.slice(nMostra), todosRef = c.lotes.every(l => l.alerta);
+  const naturezas = [...new Map(c.lotes.map(l => [l.natureza, l.abordagem])).entries()];
+  pags.push({ secao: '3 ' + t('Caso comercial'), sub: t('Rota, lotes de contratação e condições'), kicker: '3 ' + t('Caso comercial'),
+    titulo: topLote && topLote.valor / (totLotes || 1) >= 0.3 ? t('{n} lotes; {x} sozinho é {p} do valor e deve ser cotado primeiro', { n: c.lotes.length, x: topLote.n + ' ' + topLote.nome, p: pctT(topLote.valor / (totLotes || 1)) }) : t('{n} lotes de contratação; os três maiores somam {p} do valor', { n: c.lotes.length, p: pctT(lotesOrd.slice(0, 3).reduce((a, l) => a + l.valor, 0) / (totLotes || 1)) }), corpo: <>
+    <p className="rp-rotulo">{t('Valor de cada lote')}</p>
+    <BarrasH f={f} itens={[...mostra.map((l, k) => ({ rotulo: l.n + ' ' + nf(l.frente) + l.nome, sub: l.natureza + (todosRef ? '' : ' · ' + l.preco), valor: l.valor, nota: pctT(l.valor / (totLotes || 1)), forte: k === 0 })),
+      ...(resto.length ? [{ rotulo: t('Demais {n} lotes', { n: resto.length }), valor: resto.reduce((a, l) => a + l.valor, 0), nota: pctT(resto.reduce((a, l) => a + l.valor, 0) / (totLotes || 1)) }] : []),
+      ...(c.adicionais > 0 ? [{ rotulo: t('Viagens, overhead e taxa administrativa'), sub: r.d.taxa.rota ? t('Rota: {r} · taxa de {p}%', { r: r.d.taxa.rota, p: r.d.taxa.pct }) + (r.d.taxa.decidida ? '' : ' (' + t('a decidir') + ')') : '', valor: c.adicionais, nota: pctT(c.adicionais / (totLotes || 1)) }] : [])]} />
+    {todosRef ? <p className="rp-nota rp4c-alerta">{t('Todos os lotes usam preço de referência: peça cotações antes de contratar, começando pelo maior.')}</p> : null}
+    <p className="rp-rotulo">{t('Como contratar cada tipo de lote')}</p>
+    <ul className="rp-lista rp4c-compacta">{naturezas.map(([n, a]) => <li key={n}><b>{n}:</b> {a}.</li>)}</ul>
+    <p className="rp-rotulo">{t('O que precisa estar pronto antes do contrato')}</p>
+    <ul className="rp4s-check">{r.d.condicoes.map(x => <li key={x.titulo}><b>{x.titulo}</b><span>{x.texto}</span><em>{x.quando}</em></li>)}</ul>
+  </> });
 
   // 4 caso financeiro
-  pags.push({ secao: '4 ' + t('Caso financeiro'), sub: t('O custo por ano, por tipo, e o que continua depois do plano'), kicker: '4 ' + t('Caso financeiro'), titulo: t('Quanto custa, ano a ano'), corpo: <>
-    <p className="rp1-frase">{t('O plano custa {v} em {n} meses. Se tudo continuar depois do último mês, o ano seguinte custa {a}.', { v: f(r.d.total), n: r.meses, a: f(c.depois.total) })}</p>
-    <p className="rp-rotulo">4.1 {t('Perfil de custo da opção preferida, por ano')}</p>
+  const anoMax = c.anos.slice().sort((a, b) => b.v.total - a.v.total)[0];
+  pags.push({ secao: '4 ' + t('Caso financeiro'), sub: t('O custo por ano, por tipo, e o que continua depois do plano'), kicker: '4 ' + t('Caso financeiro'),
+    titulo: t('{a} concentra {p} do custo; depois do mês {m}, {v} por ano continuam', { a: anoMax.rotulo, p: pctT(anoMax.v.total / (r.d.total || 1)), m: r.meses, v: curto(c.depois.total) }), corpo: <>
+    <p className="rp-rotulo">{t('Custo por ano e por tipo')}</p>
+    <ColunasAnos c={c} f={f} />
     <TabelaAnos c={c} r={r} F={f} />
-    <p className="rp-nota">{notaOrcamento(r, f)}</p>
-    <div className="rp-duas">
-      <div><p className="rp-rotulo">4.2 {t('Premissas do perfil')}</p><ul className="rp-lista">{c.premissasPerfil.map(x => <li key={x}>{x}</li>)}</ul></div>
-      <div><p className="rp-rotulo">4.3 {t('Riscos financeiros')}</p><ul className="rp-lista">{c.riscos.filter(x => /\d/.test(x.exposicao)).slice(0, 4).map(x => <li key={x.risco}><b>{x.risco}:</b> {x.exposicao}.</li>)}</ul></div>
-    </div>
-    {r.adicionais.length ? <><p className="rp-rotulo">4.4 {t('Custos adicionais')}</p><Adicionais r={r} f={f} /></> : null}
+    <p className="rp-nota">{notaOrcamento(r, f)} {t('Viagens, overhead e taxa ({v}) estão incluídos em cada ano.', { v: f(c.adicionais) })}</p>
+    <p className="rp-nota rp4s-nota">{c.premissasPerfil.join(' ')}</p>
   </> });
 
   // 5 caso de gestão
-  pedacos(c.marcos, 30, 20).forEach((ms, i) => pags.push({ ...(i ? {} : { secao: '5 ' + t('Caso de gestão'), sub: t('Cronograma, governança, dependências, riscos e avaliação') }), kicker: '5 ' + t('Caso de gestão'), titulo: i ? t('Cronograma (continuação)') : t('Como executar'), corpo: <>
-    {i ? null : <><p className="rp1-frase">{t('Portão antes de contratar, entregas por categoria, revisão a cada 6 meses e decisão de continuidade no mês {m}.', { m: c.meses })}</p>
-      <p className="rp-rotulo">5.1 {t('Cronograma e marcos')}</p><p className="rp-nota">{t('Mês 0: portão de aprovação (as condições do caso comercial estão prontas?). Barras: meses em que cada categoria tem custo.')}</p></>}
-    <Gantt c={c} marcos={ms} r={r} />
-    {i === pedacos(c.marcos, 30, 20).length - 1 ? <div className="rp-duas">
-      <div><p className="rp-rotulo">5.2 {t('Governança')}</p><ul className="rp-lista rp4c-compacta">{c.governanca.map(g => <li key={g.papel}><b>{g.papel}:</b> {g.faz}</li>)}</ul></div>
-      <div><p className="rp-rotulo">5.3 {t('Dependências')}</p><ul className="rp-lista rp4c-compacta">{c.dependencias.map(x => <li key={x}>{x}</li>)}</ul></div>
-    </div> : null}
-  </> }));
-  pags.push({ kicker: '5 ' + t('Caso de gestão'), titulo: t('Riscos e avaliação'), corpo: <>
-    <p className="rp-rotulo">5.4 {t('Registro de riscos')}</p>
-    <table className="rp-tabela rp4c-riscos"><thead><tr><th scope="col">{t('Risco')}</th><th scope="col">{t('Exposição')}</th><th scope="col">{t('Quando agir')}</th><th scope="col">{t('Mitigação')}</th><th scope="col">{t('Responsável sugerido')}</th></tr></thead>
-      <tbody>{c.riscos.map(x => <tr key={x.risco}><th scope="row">{x.risco}</th><td>{x.exposicao}</td><td>{x.quando}</td><td>{x.mitigacao}</td><td>{x.dono}</td></tr>)}</tbody></table>
-    <p className="rp-rotulo">5.5 {t('Plano de avaliação')}</p>
-    <table className="rp-tabela rp4c-aval"><thead><tr><th scope="col">{t('O que medir')}</th><th scope="col">{t('Como')}</th><th scope="col">{t('Quando')}</th></tr></thead>
-      <tbody>{c.indicadores.map(x => <tr key={x.oque}><th scope="row">{x.oque}</th><td>{x.como}</td><td>{x.quando}</td></tr>)}</tbody></table>
+  const aval = <><p className="rp-rotulo">{t('Como saber se deu certo')}</p>
+    <table className="rp-tabela rp4c-aval"><tbody>{c.indicadores.map(x => <tr key={x.oque}><th scope="row">{x.oque}</th><td>{x.como}</td><td>{x.quando}</td></tr>)}</tbody></table></>;
+  const avalJunto = c.riscos.length + c.indicadores.length <= 12, avalGestao = !avalJunto && c.marcos.length <= 12;
+  const pontos = [
+    { quando: t('Mês 0 · aprovação'), o: r.d.premissas.filter(x => x.alerta).map(x => x.rotulo + ': ' + x.status.toLocaleLowerCase()).join('; ') || t('Premissas confirmadas') },
+    { quando: t('Antes de contratar'), o: r.d.condicoes.map(x => x.titulo).join('; ') },
+    { quando: t('A cada 6 meses'), o: t('Custo real × plano e entregas do cronograma') },
+    { quando: t('Mês {m} · continuidade', { m: c.meses }), o: t('Decidir o que continua ({v} por ano se tudo continuar)', { v: f(c.depois.total) }) },
+  ];
+  pags.push({ secao: '5 ' + t('Caso de gestão'), sub: t('Cronograma, governança, dependências, riscos e avaliação'), kicker: '5 ' + t('Caso de gestão'),
+    titulo: t('Um portão antes de contratar, revisões a cada 6 meses e a decisão de continuar no mês {m}', { m: c.meses }), corpo: <>
+    <p className="rp-rotulo">{t('Pontos de decisão')}</p>
+    <ol className="rp4s-pontos">{pontos.map((x, k) => <li key={x.quando} className={k === 0 ? 'is-forte' : undefined}><b>{x.quando}</b><span>{x.o}</span></li>)}</ol>
+    <p className="rp-rotulo">{t('Quando cada categoria tem custo')}</p>
+    <Gantt c={c} marcos={c.marcos} r={r} />
+    <p className="rp-rotulo">{t('Quem decide')}</p>
+    <ul className="rp-lista rp4c-compacta rp4s-duascol">{c.governanca.map(g => <li key={g.papel}><b>{g.papel}:</b> {g.faz}</li>)}</ul>
+    {avalGestao ? aval : null}
   </> });
+  const riscosV = c.riscos.filter(x => typeof x.valor === 'number' && x.valor > 0).sort((a, b) => (b.valor || 0) - (a.valor || 0));
+  pags.push({ kicker: '5 ' + t('Caso de gestão'),
+    titulo: riscosV[0] ? t('Maior risco: {r} ({v}); cada risco tem responsável e prazo', { r: noMeioT(riscosV[0].risco), v: riscosV[0].exposicao }) : t('Riscos e avaliação'), corpo: <>
+    {riscosV.length ? <><p className="rp-rotulo">{t('Quanto cada risco pode custar')}</p>
+      <BarrasH f={f} itens={riscosV.slice(0, 4).map((x, k) => ({ rotulo: x.risco, valor: x.valor || 0, valorTxt: x.exposicao, forte: k === 0 }))} /></> : null}
+    <p className="rp-rotulo">{t('Registro de riscos')}</p>
+    <table className="rp-tabela rp4c-riscos"><thead><tr><th scope="col">{t('Risco')}</th><th scope="col">{t('Quando agir')}</th><th scope="col">{t('Mitigação')}</th><th scope="col">{t('Responsável sugerido')}</th></tr></thead>
+      <tbody>{c.riscos.map(x => <tr key={x.risco}><th scope="row">{x.risco}</th><td>{x.quando}</td><td>{x.mitigacao}</td><td>{x.dono}</td></tr>)}</tbody></table>
+    {avalJunto ? aval : null}
+  </> });
+  if (!avalJunto && !avalGestao) pags.push({ kicker: '5 ' + t('Caso de gestão'), titulo: t('O plano dá certo se cumprir {n} metas até o mês {m}', { n: c.indicadores.length, m: c.meses }), corpo: aval });
 
   // anexos
   const restoA = Math.max(0, c.linhas.length - 15), nA = Math.ceil(restoA / 27);

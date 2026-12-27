@@ -37,11 +37,11 @@ const nInt = (v: number) => new Intl.NumberFormat(String(LOC()), { maximumFracti
 export interface Tipos { k: number; x: number; u: number; total: number }
 export interface CnObjetivo { n: string; nome: string; texto: string; meta: string }
 export interface CnDesafio { frente: FrenteDecisao; nome: string; motivo: string; objetivos: CnObjetivo[] }
-export interface CnOpcao { id: 'nada' | 'sem' | 'fases' | 'pref'; nome: string; custo: number; mensal: number; cobre: string; beneficios: string; riscos: string; avaliacao: string; preferida?: boolean }
+export interface CnOpcao { id: 'nada' | 'sem' | 'fases' | 'pref'; alcance?: number; nome: string; custo: number; mensal: number; cobre: string; beneficios: string; riscos: string; avaliacao: string; preferida?: boolean }
 export interface CnAno { rotulo: string; meses: string; v: Tipos }
 export interface CnLote { frente: FrenteDecisao; n: string; nome: string; valor: number; natureza: string; abordagem: string; preco: string; alerta: boolean }
 export interface CnMarco { frente: FrenteDecisao; n: string; nome: string; inicio: number; fim: number; entrega: string }
-export interface CnRisco { risco: string; exposicao: string; quando: string; mitigacao: string; dono: string }
+export interface CnRisco { risco: string; exposicao: string; quando: string; mitigacao: string; dono: string; valor?: number }
 export interface CnIndicador { oque: string; como: string; quando: string }
 export interface CnOpcaoLinha { frente: FrenteDecisao; n: string; categoria: string; nome: string; equipe: string; v: Tipos; status: string }
 export interface CasoNegocio {
@@ -51,6 +51,8 @@ export interface CasoNegocio {
   lotes: CnLote[]; marcos: CnMarco[]; meses: number;
   dependencias: string[]; governanca: { papel: string; faz: string }[];
   riscos: CnRisco[]; indicadores: CnIndicador[]; adicionais: number; responsavel: string;
+  /** metas de Educando sobre a IA no alcance final (null sem a prioridade) */
+  metas: { prof: number | null; est: number | null; esc: number | null; alc: number; mes: number } | null;
   linhas: CnOpcaoLinha[]; referencias: number;
 }
 
@@ -146,7 +148,7 @@ export function casoNegocioDe(s: Estado, r: Relatorio, f: (v: number) => string)
       for (const l of ls) {
         const [K, X, U] = perfilLinha(l, fases, Mf, M);
         if (l.recorrenteMes) { dep.k += l.recorrenteMes.k; dep.x += l.recorrenteMes.x; dep.u += l.recorrenteMes.u; }
-        else if (Mf >= M) { dep.x += X[M - 1]; dep.u += U[M - 1]; }
+        else { dep.x += X[Mf - 1]; dep.u += U[Mf - 1]; }
         for (let m = 0; m < M; m++) { Kc[m] += K[m]; Xc[m] += X[m]; Uc[m] += U[m]; }
         const v = tiposDe(l); tk += v.k; tx += v.x; tu += v.u;
         if (l.status === 'referencia') { ref = true; referencias++; }
@@ -234,7 +236,7 @@ export function casoNegocioDe(s: Estado, r: Relatorio, f: (v: number) => string)
     const direto = d.total - (adK + adX + adU), fator = direto > 0 ? (adK + adX + adU) / direto : 0;
     const custo = c2(Math.max(0, d.total - corte * (1 + fator))), mF = Math.max(1, M - mesesCorte);
     opcoes.push({
-      id: 'fases', nome: t('Opção 1 · Mesmo plano em escala menor, sem a fase {x}', { x: noMeio(faseFora) }), custo, mensal: c2(custo / mF),
+      id: 'fases', alcance: alcAntes, nome: t('Opção 1 · Mesmo plano em escala menor, sem a fase {x}', { x: noMeio(faseFora) }), custo, mensal: c2(custo / mF),
       cobre: t('Os {n} objetivos, com alcance de {a}% em vez de {b}%', { n: nObjetivos, a: alcAntes, b: alcFinal }),
       beneficios: t('Os mesmos do plano, para uma parte menor da rede; a expansão fica para um próximo ciclo.'),
       riscos: t('Economiza {v} ({p}) e termina no mês {m}, mas {q}% da rede fica de fora.', { v: f(c2(d.total - custo)), p: Math.round((d.total - custo) / (d.total || 1) * 100) + '%', m: mF, q: Math.max(0, alcFinal - alcAntes) }),
@@ -283,18 +285,18 @@ export function casoNegocioDe(s: Estado, r: Relatorio, f: (v: number) => string)
   ];
   const sal = d.tornado.find(x => x.id === 'salarios');
   const riscos: CnRisco[] = [];
-  if (d.maior) riscos.push({ risco: t('O preço real de {x} vem diferente da referência', { x: noMeio(d.maior.nome) }), exposicao: tor ? '±' + f(tor.alto) : f(d.maior.valor),
+  if (d.maior) riscos.push({ valor: tor ? tor.alto : d.maior.valor, risco: t('Preço real de {x} diferente da referência', { x: noMeio(d.maior.nome) }), exposicao: tor ? '±' + f(tor.alto) : f(d.maior.valor),
     quando: t('Antes de aprovar'), mitigacao: t('Pedir cotações a mais de um fornecedor antes da aprovação.'), dono: t('Área de compras') });
-  if (sal) riscos.push({ risco: t('As equipes ou os salários ficam maiores que o estimado'), exposicao: '±' + f(sal.alto), quando: t('Antes de contratar'),
+  if (sal) riscos.push({ valor: sal.alto, risco: t('Equipes ou salários maiores que o estimado'), exposicao: '±' + f(sal.alto), quando: t('Antes de contratar'),
     mitigacao: t('Confirmar o tamanho das equipes de referência com a área técnica.'), dono: t('Dono do programa') });
-  if (d.taxa.valor > 0) riscos.push({ risco: t('A rota de contratação escolhida muda a taxa administrativa'), exposicao: t('até {v}', { v: f(d.taxa.valor) }), quando: t('Antes de aprovar'),
+  if (d.taxa.valor > 0) riscos.push({ valor: d.taxa.valor, risco: t('Taxa administrativa da rota de contratação'), exposicao: t('até {v}', { v: f(d.taxa.valor) }), quando: t('Antes de aprovar'),
     mitigacao: t('Decidir a rota de contratação e registrar o motivo.'), dono: t('Área de orçamento') });
   for (const c of d.condicoes) {
     if (c.titulo === t('Preços reais em vez de preços de referência')) continue;
-    riscos.push({ risco: t('Condição não cumprida: {c}', { c: noMeio(c.titulo) }), exposicao: c.protege !== null ? f(c.protege) : t('O plano todo'), quando: c.quando,
+    riscos.push({ risco: t('Condição não cumprida: {c}', { c: noMeio(c.titulo) }), exposicao: c.protege !== null ? t('protege {v}', { v: f(c.protege) }) : t('O plano todo'), quando: c.quando,
       mitigacao: c.texto, dono: /contrat|fornecedor|cláusul|clause|vendor/i.test(c.titulo + c.texto) ? t('Gestores dos contratos') : t('Dono do programa') });
   }
-  riscos.push({ risco: t('O custo continua depois do plano sem orçamento previsto'), exposicao: t('{v} por ano', { v: f(depois.total) }), quando: t('No orçamento anual'),
+  riscos.push({ valor: depois.total, risco: t('Custo que continua depois do plano sem orçamento'), exposicao: t('{v} por ano', { v: f(depois.total) }), quando: t('No orçamento anual'),
     mitigacao: t('Decidir no mês {m} o que continua, muda ou termina.', { m: Math.max(1, M - 6) }), dono: t('Área de orçamento') });
 
   const indicadores: CnIndicador[] = [
@@ -310,5 +312,9 @@ export function casoNegocioDe(s: Estado, r: Relatorio, f: (v: number) => string)
   // responsável: o nome da rede; só o país, a definir
   const responsavel = r.local && !/[·,]/.test(r.local) && r.local.split(' ').length <= 3 ? t('A definir, na rede de ensino de {p}', { p: r.local }) : r.local || t('A definir');
   return { desafios, nObjetivos, opcoes, razao, anos, depois, premissasPerfil, lotes, marcos, meses: M, dependencias, governanca, riscos, indicadores, linhas, referencias,
-    adicionais: c2(adK + adX + adU), responsavel };
+    adicionais: c2(adK + adX + adU), responsavel,
+    metas: oLit ? { prof: (() => { const v = valorParametroLit(s as any, PARAM_LIT.professores).v; return v ? Math.round(v * alcFinal / 100) : null; })(),
+      est: desafios.some(x => x.frente === 'letramento' && x.objetivos.some(o => o.n.startsWith('2'))) ? Math.round(estudantesLit(s as any).v * alcFinal / 100) : null,
+      esc: desafios.some(x => x.frente === 'letramento' && x.objetivos.some(o => o.n.startsWith('3'))) ? Math.round(escolasLit(s as any).v * alcFinal / 100) : null,
+      alc: alcFinal, mes: fimLit } : null };
 }
