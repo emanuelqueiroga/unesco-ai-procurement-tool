@@ -564,14 +564,16 @@ function V4({ r, f, F }: { r: Relatorio; f: F; F: F }) {
 }
 
 /* =============================== v5 e v6 · o plano em camadas, na ordem das telas da ferramenta =============================== */
-const CAMADAS = () => [t('Contexto'), t('Prioridades'), t('Desafios'), t('Categorias e opções'), t('Fases e duração'), t('Custos adicionais'), t('O plano')];
-function Trilha({ atual }: { atual: number }) {
-  return <ol className="rp5-trilha" aria-label={t('Camadas do plano')}>{CAMADAS().map((c, i) => <li key={c} className={i === atual ? 'is-atual' : i < atual ? 'is-feita' : undefined}><span>{i + 1}</span>{c}</li>)}</ol>;
+const ETAPAS = () => [t('Contexto'), t('Desafios'), t('Custos adicionais'), t('Plano')];
+/** A mesma barra de etapas da ferramenta: Contexto, Desafios, Custos adicionais e Plano, com a tela atual. */
+function Trilha({ atual, tela }: { atual: number; tela?: string }) {
+  return <div className="rp5-trilha-caixa"><ol className="rp5-trilha" aria-label={t('Etapas da ferramenta')}>{ETAPAS().map((c, i) => <li key={c} className={i === atual ? 'is-atual' : i < atual ? 'is-feita' : undefined}><span>{i + 1}</span>{c}</li>)}</ol>
+    {tela ? <p className="rp5-tela">{t('Tela')}: {tela}</p> : null}</div>;
 }
 const Bloco = ({ tit, children, gestao }: { tit: string; children: ReactNode; gestao?: boolean }) =>
   <section className={'rp5-bloco' + (gestao ? ' rp5-bloco--gestao' : '')}><h3>{tit}</h3>{children}</section>;
-const Gestao = ({ itens }: { itens: string[] }) => <Bloco tit={t('O que a gestão precisa fazer')} gestao>
-  <ul className="rp5-tarefas">{itens.filter(Boolean).map(x => <li key={x}><span className="rp-caixa" aria-hidden="true" />{x}</li>)}</ul></Bloco>;
+const Gestao = ({ itens }: { itens: string[] }) => itens.filter(Boolean).length ? <Bloco tit={t('O que a gestão precisa fazer')} gestao>
+  <ul className="rp5-tarefas">{itens.filter(Boolean).map(x => <li key={x}><span className="rp-caixa" aria-hidden="true" />{x}</li>)}</ul></Bloco> : null;
 /** Escada: cada parte começa onde a anterior terminou, até o total. */
 function Cascata({ itens, total, f }: { itens: { rotulo: string; valor: number; forte?: boolean }[]; total: number; f: F }) {
   let acc = 0; const T = total || 1;
@@ -582,7 +584,16 @@ function Cascata({ itens, total, f }: { itens: { rotulo: string; valor: number; 
     <li className="rp5-cascata-total"><span className="rp4s-rot"><b>{t('Custo do plano')}</b></span><span className="rp5-cascata-trilho"><span style={{ insetInlineStart: 0, inlineSize: '100%' }} /></span><span className="rp4s-val">{f(total)}</span></li>
   </ul>;
 }
-interface Pag5 { camada?: number; kicker: string; titulo: string; corpo: ReactNode; secao?: string; sub?: string }
+/** As fases da ferramenta numa linha do tempo: meses, alcance acumulado e custo de cada fase. */
+function LinhaFases({ fases, f }: { fases: { nome: string; meses: number; alcance: number; valor: number }[]; f: F }) {
+  const M = fases.reduce((n, x) => n + x.meses, 0) || 1, maxV = Math.max(...fases.map(x => x.valor), 1); let ini = 0;
+  return <div className="rp5-fases-linha">{fases.map((x, k) => { const a = ini + 1; ini += x.meses;
+    return <div key={x.nome + k} className={'rp5-fase' + (x.valor === maxV ? ' is-forte' : '')} style={{ flexGrow: x.meses }}>
+      <span className="rp5-fase-barra"><b>{x.nome}</b>{t('meses {a} a {b}', { a, b: ini })}</span>
+      <span className="rp5-fase-dados"><b>{f(x.valor)}</b>{t('alcance de {p}% da rede', { p: x.alcance })}</span>
+    </div>; })}<p className="rp-nota">{t('{n} meses no total', { n: M })}</p></div>;
+}
+interface Pag5 { etapa?: number; tela?: string; kicker: string; titulo: string; corpo: ReactNode; secao?: string; sub?: string }
 
 function VCamadas({ r, f, F, modo }: { r: Relatorio; f: F; F: F; modo: 'desafio' | 'categoria' }) {
   const s = useCaso();
@@ -590,142 +601,159 @@ function VCamadas({ r, f, F, modo }: { r: Relatorio; f: F; F: F; modo: 'desafio'
   const cm = useMemo(() => camadasDe(s as any, r, c), [s, r, c]);
   const multi = r.frentes.length > 1, nf = (x: 'governanca' | 'letramento') => multi ? (x === 'governanca' ? t('Governança') : t('Educando sobre a IA')) + ' · ' : '';
   const pctT = (x: number) => Math.round(x * 100) + '%';
-  const nfmt = (v: number) => { try { return new Intl.NumberFormat(String(LOC()), { maximumFractionDigits: 0 }).format(v); } catch { return String(v); } };
-  const K = CAMADAS(), pags: Pag5[] = [];
-  const kick = (i: number) => t('Camada {n}', { n: i + 1 }) + ' · ' + K[i];
+  const nInt = (v: number) => { try { return new Intl.NumberFormat(String(LOC()), { maximumFractionDigits: 0 }).format(v); } catch { return String(v); } };
+  const nCurto = (v: number) => { try { return new Intl.NumberFormat(String(LOC()), { notation: 'compact', maximumFractionDigits: 1 }).format(v); } catch { return String(v); } };
+  const E = ETAPAS(), pags: Pag5[] = [];
+  const kick = (i: number, tela?: string) => t('Etapa {n}', { n: i + 1 }) + ' · ' + E[i] + (tela ? ' · ' + tela : '');
   const tipos = (v: { k: number; x: number; u: number }) => t('Investimento {k} · operação {x} · utilidades {u}', { k: f(v.k), x: f(v.x), u: f(v.u) });
-
-  // sumário executivo
-  pags.push({ secao: t('Sumário executivo'), sub: t('A decisão, os números que importam e como o total se forma'), kicker: t('Sumário executivo'), titulo: r.manchete, corpo: <>
-    <p className="rp1-reco">{r.recomendacao}</p>
-    <div className="rp-kpis">{kpis(r, f).map(k => <div key={k.r} className={k.forte ? 'is-forte' : undefined}><b>{k.v}</b><span>{k.r}</span></div>)}</div>
-    <p className="rp-rotulo">{t('Como o total se forma')}</p>
-    <Cascata f={f} total={r.d.total} itens={[...r.desafios.map(d => ({ rotulo: (multi ? d.nomeFrente + ' · ' : '') + d.nome, valor: d.total, forte: d.total === Math.max(...r.desafios.map(x => x.total)) })),
-      ...(c.adicionais > 0 ? [{ rotulo: t('Viagens, overhead e taxa administrativa'), valor: c.adicionais }] : [])]} />
-    <div className="rp-decisao"><p className="rp-decisao-tit">{t('Decisão pedida')}</p><ol>{r.decisoes.map(x => <li key={x.texto}><b>{x.texto}.</b> {x.efeito}</li>)}</ol></div>
-  </> });
-
-  // camada 1 · contexto
-  const est = cm.escala.find(x => x.rotulo === t('Estudantes')), prof = cm.escala.find(x => x.rotulo === t('Professores')), esc = cm.escala.find(x => x.rotulo === t('Escolas'));
   const rede = cm.rede || cm.pais || t('A rede');
-  pags.push({ camada: 0, secao: kick(0), sub: t('Onde, em que moeda, por quanto tempo e para quantas pessoas'), kicker: kick(0),
-    titulo: est ? t('{rede}: {e} estudantes, {p} professores e {s} escolas; plano de {n} meses em {m}', { rede, e: nfmt(est.valor), p: prof ? nfmt(prof.valor) : '—', s: esc ? nfmt(esc.valor) : '—', n: cm.meses, m: cm.moeda })
-      : t('{rede}: plano de {n} meses em {m}', { rede, n: cm.meses, m: cm.moeda }), corpo: <>
+  const est = cm.escala.find(x => x.rotulo === t('Estudantes')), prof = cm.escala.find(x => x.rotulo === t('Professores')), esc = cm.escala.find(x => x.rotulo === t('Escolas'));
+  const desOrd = r.desafios.slice().sort((a, b) => b.total - a.total), topD = desOrd[0];
+  const temObj = (k: string) => c.desafios.some(x => x.frente === 'letramento' && x.objetivos.some(o => o.n.startsWith(k)));
+  const metas = c.metas ? [
+    ...(temObj('1') && c.metas.prof ? [{ v: nCurto(c.metas.prof), r: t('professores formados') }] : []),
+    ...(c.metas.est ? [{ v: nCurto(c.metas.est), r: t('estudantes alcançados') }] : []),
+    ...(c.metas.esc ? [{ v: nCurto(c.metas.esc), r: t('escolas com o currículo de IA') }] : []),
+  ] : [];
+  const govCats = c.marcos.filter(m => m.frente === 'governanca');
+  const riscosV = c.riscos.filter(x => typeof x.valor === 'number' && x.valor > 0).sort((a, b) => (b.valor || 0) - (a.valor || 0));
+
+  // ---------------- sumário executivo: o pedido, por quê, o que será feito, quanto custa, riscos e próximos passos
+  const passos = [
+    { q: t('Agora'), o: r.decisoes.map(x => x.texto).join('; ') },
+    { q: t('Antes de contratar'), o: r.d.condicoes.map(x => x.titulo).join('; ') },
+    { q: t('A cada 6 meses'), o: t('Comparar custo real e entregas com o plano') },
+    { q: t('Mês {m}', { m: r.meses }), o: t('Decidir o que continua ({v} por ano)', { v: f(c.depois.total) }) },
+  ];
+  pags.push({ secao: t('Sumário executivo'), sub: t('O pedido, por quê, o que será feito, quanto custa, riscos e próximos passos'), kicker: t('Sumário executivo'),
+    titulo: t('Pedido: aprovar {v} para um plano de {n} meses', { v: f(r.d.total), n: r.meses }), corpo: <div className="rp5-exec">
+    <div className="rp5-exec-pedido"><p className="rp5-exec-rot">{t('O que se pede')}</p><ol>{r.decisoes.map(x => <li key={x.texto}><b>{x.texto}.</b> <span>{x.efeito}</span></li>)}</ol></div>
+    <div className="rp5-exec-linha"><p className="rp5-exec-rot">{t('Por quê')}</p><div><p>{(cm.prioridades.length > 1 ? t('Prioridades escolhidas: {p}.', { p: cm.prioridades.map(p => p.nome).join(' · ') }) : t('Prioridade escolhida: {p}.', { p: cm.prioridades[0]?.nome || '' })) + ' ' + t('O plano enfrenta {n} desafios:', { n: r.desafios.length })}</p>
+      {c.desafios.length > 3 ? <ul className="rp5-exec-lista">{cm.prioridades.map(p => <li key={p.frente}><b>{p.nome}:</b> {c.desafios.filter(d => d.frente === p.frente).map(d => d.nome).join('; ')}.</li>)}</ul>
+        : <ul className="rp5-exec-lista">{c.desafios.map(d => <li key={d.frente + d.nome}><b>{nf(d.frente) + d.nome}.</b> {d.motivo}</li>)}</ul>}</div></div>
+    <div className="rp5-exec-linha"><p className="rp5-exec-rot">{t('O que será feito')}</p><div>
+      {metas.length ? <div className="rp4s-metas rp5-exec-metas">{metas.map(x => <div key={x.r}><b>{x.v}</b><span>{x.r}</span></div>)}<p>{t('até o mês {m}, com {p}% da rede', { m: c.metas!.mes, p: c.metas!.alc })}</p></div> : null}
+      {govCats.length ? <p>{t('Governança: {n} entregas em {d} desafios ao longo de {m} meses; a maior é {x}.', { n: govCats.length, d: c.desafios.filter(d => d.frente === 'governanca').length, m: Math.max(...govCats.map(m => m.fim)), x: (() => { const g = cm.categorias.filter(x => x.frente === 'governanca').sort((a, b) => b.tot.total - a.tot.total)[0]; return g ? g.n + ' ' + g.nome : ''; })() })}</p> : null}
+    </div></div>
+    <div className="rp5-exec-linha"><p className="rp5-exec-rot">{t('Quanto custa')}</p><div>
+      <p className="rp5-numeros"><span><b>{f(r.d.total)}</b>{t('em {n} meses', { n: r.meses })}</span>{c.anos.map(a => <span key={a.rotulo}><b>{f(a.v.total)}</b>{a.rotulo}</span>)}<span className="rp5-num-depois"><b>{f(c.depois.total)}</b>{t('por ano depois, se continuar')}</span></p>
+      <p className="rp-nota">{t('{p} é operação e utilidades, que se repetem; {d} concentra {q} do custo.', { p: pctT(r.d.recorrentePct), d: (multi ? topD.nomeFrente + ' · ' : '') + topD.nome, q: pctT(topD.pct) })} {notaOrcamento(r, f)}</p>
+    </div></div>
+    <div className="rp5-exec-linha"><p className="rp5-exec-rot">{t('Riscos')}</p><ul className="rp5-exec-lista">{riscosV.slice(0, 3).map(x => <li key={x.risco}><b>{x.risco}</b> ({x.exposicao}). {x.mitigacao}</li>)}</ul></div>
+    <div className="rp5-exec-linha"><p className="rp5-exec-rot">{t('Próximos passos')}</p><ol className="rp4s-pontos">{passos.map((x, k) => <li key={x.q} className={k === 0 ? 'is-forte' : undefined}><b>{x.q}</b><span>{x.o}</span></li>)}</ol></div>
+  </div> });
+
+  // ---------------- etapa 1 · contexto (telas: local, prioridades, desafios)
+  pags.push({ etapa: 0, tela: t('Local e moeda'), secao: kick(0), sub: t('Local e moeda, prioridades e desafios'), kicker: kick(0, t('Local e moeda')),
+    titulo: est ? t('{rede}: {e} estudantes, {p} professores e {s} escolas, em {m}', { rede, e: nCurto(est.valor), p: prof ? nCurto(prof.valor) : '—', s: esc ? nCurto(esc.valor) : '—', m: cm.moeda })
+      : t('{rede}: plano de {n} meses, em {m}', { rede, n: cm.meses, m: cm.moeda }), corpo: <>
     <Bloco tit={t('O que foi decidido')}><dl className="rp-pares rp-pares--linha">
       <div><dt>{t('País')}</dt><dd>{cm.pais || t('A definir')}</dd></div>
-      <div><dt>{t('Rede')}</dt><dd>{cm.rede || t('A definir')}</dd></div>
+      <div><dt>{t('Rede')}</dt><dd>{cm.rede || t('Não informada')}</dd></div>
       <div><dt>{t('Moeda do plano')}</dt><dd>{cm.moeda}{cm.cambio && cm.moeda !== 'USD' ? ' · ' + t('US$ 1 = {v} {m}', { v: new Intl.NumberFormat(String(LOC()), { maximumFractionDigits: 4 }).format(cm.cambio), m: cm.moeda }) : ''}</dd></div>
-      <div><dt>{t('Duração')}</dt><dd>{t('{n} meses', { n: cm.meses })}</dd></div>
+      <div><dt>{t('Duração')}</dt><dd>{r.frentes.includes('governanca') && !cm.fases.length ? t('{n} meses (padrão da ferramenta para a governança)', { n: cm.meses }) : t('{n} meses, somando as fases', { n: cm.meses })}</dd></div>
     </dl></Bloco>
-    {cm.escala.length ? <Bloco tit={t('Tamanho da rede')}><table className="rp-tabela rp5-escala"><tbody>{cm.escala.map(x => <tr key={x.rotulo}><th scope="row">{x.rotulo}</th><td className="rp-num">{nfmt(x.valor)}</td><td>{x.origem}</td></tr>)}</tbody></table></Bloco> : null}
-    <Bloco tit={t('Quanto custa')}><p className="rp5-numeros">{est ? <span><b>{f(r.d.total / est.valor)}</b>{t('por estudante no plano')}</span> : null}{prof ? <span><b>{f(r.d.total / prof.valor)}</b>{t('por professor no plano')}</span> : null}<span><b>{f(r.d.total / (r.meses || 1))}</b>{t('por mês, em média')}</span></p></Bloco>
-    <Gestao itens={[...cm.escala.filter(x => !/informado/i.test(x.origem)).map(x => t('Confirmar o número de {x} com os dados da rede (hoje: {o}).', { x: x.rotulo.toLocaleLowerCase(), o: x.origem })),
+    {cm.escala.length ? <Bloco tit={t('Tamanho da rede')}><table className="rp-tabela rp5-escala"><tbody>{cm.escala.map(x => <tr key={x.rotulo}><th scope="row">{x.rotulo}</th><td className="rp-num">{nInt(x.valor)}</td><td>{x.origem}</td></tr>)}</tbody></table></Bloco> : null}
+    <Bloco tit={t('Quanto custa')}><p className="rp5-numeros">{est ? <span><b>{f(r.d.total / est.valor)}</b>{t('por estudante, no plano todo')}</span> : null}{prof ? <span><b>{f(r.d.total / prof.valor)}</b>{t('por professor, no plano todo')}</span> : null}<span><b>{f(r.d.total / (r.meses || 1))}</b>{t('por mês, em média')}</span></p></Bloco>
+    <Gestao itens={[...cm.escala.filter(x => !/informado/i.test(x.origem)).map(x => t('Conferir o número de {x} com os dados da própria rede. Hoje vem de: {o}.', { x: x.rotulo.toLocaleLowerCase(), o: x.origem })),
       cm.moeda !== 'USD' ? t('Atualizar o câmbio na data da aprovação.') : '', cm.rede ? '' : t('Informar o nome da rede de ensino responsável pelo plano.')]} />
   </> });
-
-  // camada 2 · prioridades
-  const topP = cm.prioridades.slice().sort((a, b) => b.valor - a.valor)[0];
-  pags.push({ camada: 1, secao: kick(1), sub: t('O que o plano quer resolver'), kicker: kick(1),
-    titulo: cm.prioridades.length > 1 ? t('{n} prioridades; {p} responde por {x} do custo', { n: cm.prioridades.length, p: topP.nome, x: pctT(topP.pct) }) : t('Uma prioridade: {p}, com {v}', { p: topP.nome, v: f(topP.valor) }), corpo: <>
-    <Bloco tit={t('O que foi decidido')}><ul className="rp5-cartoes">{cm.prioridades.map(p => <li key={p.frente}><b>{p.nome}</b><span>{p.desc}</span><small>{t('{n} desafios', { n: r.desafios.filter(d => d.frente === p.frente).length })}</small></li>)}</ul></Bloco>
-    <Bloco tit={t('Quanto custa')}><BarrasH f={f} itens={[...cm.prioridades.map(p => ({ rotulo: p.nome, valor: p.valor, nota: pctT(p.pct), forte: p === topP })),
-      ...(c.adicionais > 0 ? [{ rotulo: t('Viagens, overhead e taxa administrativa'), valor: c.adicionais, nota: pctT(c.adicionais / (r.d.total || 1)) }] : [])]} /></Bloco>
-    <Gestao itens={[t('Nomear um responsável por prioridade.'), cm.prioridades.length > 1 ? t('Definir como as prioridades se coordenam: um comitê único e um calendário comum.') : '']} />
+  pags.push({ etapa: 0, tela: t('Prioridades e desafios'), kicker: kick(0, t('Prioridades e desafios')),
+    titulo: t('{d} concentra {p} do custo dos {n} desafios escolhidos', { d: (multi ? topD.nomeFrente + ' · ' : '') + topD.nome, p: pctT(topD.total / (r.desafios.reduce((a, x) => a + x.total, 0) || 1)), n: r.desafios.length }), corpo: <>
+    <Bloco tit={t('Prioridades escolhidas')}><ul className="rp5-cartoes">{cm.prioridades.map(p => <li key={p.frente}><b>{p.nome}</b><span>{p.desc}</span><small>{f(p.valor)} · {t('{n} desafios', { n: r.desafios.filter(d => d.frente === p.frente).length })}</small></li>)}</ul></Bloco>
+    <Bloco tit={t('Desafios escolhidos e quanto custam')}><BarrasH f={f} itens={desOrd.map(d => ({ rotulo: (multi ? d.nomeFrente + ' · ' : '') + d.nome, sub: c.desafios.find(x => x.frente === d.frente && x.nome === d.nome)?.motivo, valor: d.total, nota: pctT(d.pct), forte: d === topD }))} /></Bloco>
+    <Gestao itens={[t('Nomear um responsável por prioridade.'), cm.prioridades.length > 1 ? t('Coordenar as prioridades num comitê único, com um calendário comum.') : '', t('Começar pelo desafio de maior custo: {d}.', { d: topD.nome })]} />
   </> });
 
-  // camada 3 · desafios
-  const desOrd = r.desafios.slice().sort((a, b) => b.total - a.total), topD = desOrd[0];
-  pags.push({ camada: 2, secao: kick(2), sub: t('Os desafios escolhidos e quanto custa cada um'), kicker: kick(2),
-    titulo: t('{d} concentra {p} do custo; o plano enfrenta {n} desafios', { d: (multi ? topD.nomeFrente + ' · ' : '') + topD.nome, p: pctT(topD.pct), n: r.desafios.length }), corpo: <>
-    <Bloco tit={t('O que foi decidido')}><ul className={'rp5-cartoes rp5-cartoes--lista' + (c.desafios.length > 3 ? ' rp5-duas' : '')}>{c.desafios.map(d => <li key={d.frente + d.nome}><b>{nf(d.frente) + d.nome}</b><span>{d.motivo}</span><small>{t('{n} categorias', { n: d.objetivos.length })}</small></li>)}</ul></Bloco>
-    <Bloco tit={t('Quanto custa')}><BarrasH f={f} itens={desOrd.map(d => ({ rotulo: (multi ? d.nomeFrente + ' · ' : '') + d.nome, valor: d.total, nota: pctT(d.pct), forte: d === topD }))} /></Bloco>
-    <Gestao itens={[t('Começar pelo desafio de maior custo: {d}.', { d: topD.nome }), t('Validar com as áreas de política que os {n} desafios respondem ao que a rede precisa.', { n: r.desafios.length })]} />
-  </> });
-
-  // camada 4 · categorias e opções (por desafio ou por categoria)
-  const tarefasCat = (cs: CmCategoria[]) => cs.flatMap(x => [
-    x.referencias ? t('Cotar {k} de {n} ({v}): hoje com preço de referência.', { k: x.referencias === 1 ? t('1 opção') : t('{n} opções', { n: x.referencias }), n: x.n + ' ' + x.nome, v: f(x.refValor) }) : '',
-  ]).filter(Boolean);
+  // ---------------- etapa 2 · desafios (categorias e opções de cada desafio; fases no fim, quando houver)
+  const tarefasCat = (cs: CmCategoria[]) => cs.map(x => x.referencias ? (x.referencias === 1 ? t('Pedir cotação para a opção de {n} ({v}), que hoje usa preço de referência.', { n: x.n + ' ' + x.nome, v: f(x.refValor) }) : t('Pedir cotação para as {k} opções de {n} ({v}), que hoje usam preço de referência.', { k: x.referencias, n: x.n + ' ' + x.nome, v: f(x.refValor) })) : '').filter(Boolean);
   if (modo === 'desafio') {
     const porDes: { frente: FrenteDecisao; nome: string; cats: CmCategoria[] }[] = [];
     for (const x of cm.categorias) { let g = porDes.find(d => d.frente === x.frente && d.nome === x.desafio); if (!g) { g = { frente: x.frente, nome: x.desafio, cats: [] }; porDes.push(g); } g.cats.push(x); }
     porDes.forEach((g, gi) => {
       const v = g.cats.reduce((a, x) => a + x.tot.total, 0), topC = g.cats.slice().sort((a, b) => b.tot.total - a.tot.total)[0];
       const vt = { k: g.cats.reduce((a, x) => a + x.tot.k, 0), x: g.cats.reduce((a, x) => a + x.tot.x, 0), u: g.cats.reduce((a, x) => a + x.tot.u, 0) };
-      pags.push({ camada: 3, ...(gi ? {} : { secao: kick(3), sub: t('Uma página por desafio: categorias, opções e custos') }), kicker: kick(3) + ' · ' + nf(g.frente) + g.nome,
-        titulo: t('{d}: {v}; {c} é {p} do desafio', { d: g.nome, v: f(v), c: topC.n + ' ' + topC.nome, p: pctT(topC.tot.total / (v || 1)) }), corpo: <>
-        <Bloco tit={t('O que foi decidido')}><ul className="rp5-cats">{g.cats.map(x => <li key={x.n}><span className="rp4s-obj-n">{x.n}</span><span><b>{x.nome}</b><small>{x.linhas.map(l => l.nome).join(' · ')}</small></span><em>{x.meta}</em></li>)}</ul></Bloco>
-        <Bloco tit={t('Quanto custa')}><BarrasH f={f} itens={g.cats.slice().sort((a, b) => b.tot.total - a.tot.total).map(x => ({ rotulo: x.n + ' ' + x.nome, sub: t('{n} opções', { n: x.linhas.length }) + (x.lote ? ' · ' + x.lote.natureza : ''), valor: x.tot.total, nota: pctT(x.tot.total / (v || 1)), forte: x === topC }))} />
+      pags.push({ etapa: 1, tela: nf(g.frente) + g.nome, ...(gi ? {} : { secao: kick(1), sub: t('Uma página por desafio: categorias, opções e custos') }), kicker: kick(1, nf(g.frente) + g.nome),
+        titulo: g.cats.length > 1 ? t('{d} custa {v}; {c} responde por {p}', { d: g.nome, v: f(v), c: topC.n + ' ' + topC.nome, p: pctT(topC.tot.total / (v || 1)) }) : t('{d} custa {v}', { d: g.nome, v: f(v) }), corpo: <>
+        <Bloco tit={t('O que foi decidido')}><ul className="rp5-cats">{g.cats.map((x, k) => <li key={x.n}><span className="rp4s-obj-n">{x.n}</span><span><b>{x.nome}</b><small>{x.linhas.map(l => l.nome).join(' · ')}</small></span><em>{x.frente === 'letramento' && k > 0 ? '' : x.meta}</em></li>)}</ul></Bloco>
+        <Bloco tit={t('Quanto custa')}><BarrasH f={f} itens={g.cats.slice().sort((a, b) => b.tot.total - a.tot.total).map(x => ({ rotulo: x.n + ' ' + x.nome, sub: (x.linhas.length === 1 ? t('1 opção') : t('{n} opções', { n: x.linhas.length })) + (x.lote ? ' · ' + x.lote.natureza : ''), valor: x.tot.total, nota: pctT(x.tot.total / (v || 1)), forte: x === topC }))} />
           <p className="rp-nota">{tipos(vt)}</p></Bloco>
-        <Gestao itens={[...tarefasCat(g.cats).slice(0, 4), ...[...new Set(g.cats.map(x => x.lote ? x.lote.natureza + ': ' + x.lote.abordagem.toLocaleLowerCase() + '.' : ''))].filter(Boolean).slice(0, 2),
-          ...g.cats.filter(x => x.marco && !/opera/i.test(x.marco.entrega)).slice(0, 2).map(x => x.n + ' ' + x.nome + ': ' + x.marco!.entrega.toLocaleLowerCase() + '.')]} />
+        <Gestao itens={[...tarefasCat(g.cats).slice(0, 4), ...[...new Set(g.cats.map(x => x.lote ? t('{n}: {a}.', { n: x.lote.natureza, a: x.lote.abordagem.toLocaleLowerCase() }) : ''))].filter(Boolean).slice(0, 2)]} />
       </> });
     });
   } else {
     cm.categorias.forEach((x, ci) => {
       const ls = x.linhas.slice().sort((a, b) => (b.v?.total || 0) - (a.v?.total || 0)), topO = ls[0];
-      pags.push({ camada: 3, ...(ci ? {} : { secao: kick(3), sub: t('Uma página por categoria: opções, equipe e custos') }), kicker: kick(3) + ' · ' + nf(x.frente) + x.desafio,
-        titulo: ls.length > 1 ? t('{c}: {v} em {k} opções; {o} é {p}', { c: x.n + ' ' + x.nome, v: f(x.tot.total), k: ls.length, o: topO.nome, p: pctT((topO.v?.total || 0) / (x.tot.total || 1)) }) : t('{c}: {v}', { c: x.n + ' ' + x.nome, v: f(x.tot.total) }), corpo: <>
+      pags.push({ etapa: 1, tela: nf(x.frente) + x.desafio + ' · ' + x.n + ' ' + x.nome, ...(ci ? {} : { secao: kick(1), sub: t('Uma página por categoria: opções, equipe e custos') }), kicker: kick(1, nf(x.frente) + x.desafio),
+        titulo: ls.length > 1 ? t('{c} custa {v}; {o} responde por {p}', { c: x.n + ' ' + x.nome, v: f(x.tot.total), o: noMeioT(topO.nome), p: pctT((topO.v?.total || 0) / (x.tot.total || 1)) }) : t('{c} custa {v}', { c: x.n + ' ' + x.nome, v: f(x.tot.total) }), corpo: <>
         <Bloco tit={t('O que foi decidido')}>{x.objetivo ? <p className="rp5-objetivo">{x.objetivo}</p> : null}{x.meta ? <p className="rp5-meta"><b>{t('Meta')}:</b> {x.meta}</p> : null}</Bloco>
         <Bloco tit={t('Quanto custa')}>
           {ls.length > 2 && ls.length <= 5 ? <BarrasH f={f} itens={ls.map((l, k) => ({ rotulo: l.nome, sub: l.equipe ? t('{p} pessoas · {f} FTE', { p: l.equipe.pessoas, f: l.equipe.fte }) + (l.equipe.meses ? ' × ' + t('{n} meses', { n: l.equipe.meses }) : '') : l.comps.slice(0, 2).map(cp => cp.valor ? cp.rotulo + ': ' + cp.valor : cp.rotulo).join(' · '), valor: l.v?.total || 0, nota: l.status === 'informado' ? t('Informado') : t('Referência'), forte: k === 0 }))} /> : null}
-          <table className="rp-tabela rp-tabela--num rp5-opcoes"><thead><tr><th scope="col">{t('Opção')}</th><th scope="col">CapEx</th><th scope="col">OpEx</th><th scope="col">{t('Utilidades')}</th><th scope="col">{t('Total')}</th></tr></thead>
+          <table className="rp-tabela rp-tabela--num rp5-opcoes"><thead><tr><th scope="col">{t('Opção')}</th><th scope="col">{t('Investimento')}</th><th scope="col">{t('Operação')}</th><th scope="col">{t('Utilidades')}</th><th scope="col">{t('Total')}</th></tr></thead>
             <tbody>{ls.map(l => <tr key={l.id}><th scope="row">{l.nome}</th><td>{f(l.v?.k || 0)}</td><td>{f(l.v?.x || 0)}</td><td>{f(l.v?.u || 0)}</td><td><b>{f(l.v?.total || 0)}</b></td></tr>)}
               <tr className="rp-linha-total"><th scope="row">{t('Total da categoria')}</th><td>{f(x.tot.k)}</td><td>{f(x.tot.x)}</td><td>{f(x.tot.u)}</td><td>{f(x.tot.total)}</td></tr></tbody></table></Bloco>
         <Gestao itens={[...tarefasCat([x]), x.lote ? t('Contratar como {n}: {a}.', { n: x.lote.natureza.toLocaleLowerCase(), a: x.lote.abordagem.toLocaleLowerCase() }) : '',
-          x.marco ? t('Prazo: {e}.', { e: x.marco.entrega.toLocaleLowerCase() }) : '', x.equipe ? t('Confirmar o tamanho das equipes de referência com a área técnica.') : '']} />
+          x.equipe ? t('Confirmar o tamanho das equipes de referência com a área técnica.') : '']} />
       </> });
     });
   }
+  // tela de fases (só quando a ferramenta tem fases: Educando sobre a IA)
+  for (const fr of r.frentes) {
+    const fs = cm.fases.filter(x => x.frente === fr);
+    if (!fs.length) continue;
+    const tot = fs.reduce((a, x) => a + x.valor, 0), fm = fs.slice().sort((a, b) => b.valor - a.valor)[0];
+    pags.push({ etapa: 1, tela: t('Fases'), kicker: kick(1, nf(fr) + t('Fases')),
+      titulo: t('{n} fases em {m} meses; a {f} concentra {p} do custo e leva o alcance a {a}%', { n: fs.length, m: fs.reduce((a, x) => a + x.meses, 0), f: fm.nome.toLocaleLowerCase(), p: pctT(fm.valor / (tot || 1)), a: fm.alcance }), corpo: <>
+      <Bloco tit={t('O que foi decidido')}><LinhaFases fases={fs} f={f} /></Bloco>
+      <Bloco tit={t('Quanto custa')}><BarrasH f={f} itens={fs.map(x => ({ rotulo: x.nome, sub: t('{m} meses · alcance de {p}%', { m: x.meses, p: x.alcance }), valor: x.valor, nota: pctT(x.valor / (tot || 1)), forte: x === fm }))} /></Bloco>
+      <Gestao itens={[t('Passar à fase seguinte só com os resultados da anterior.'), t('Confirmar o calendário das fases com a rede antes de contratar.')]} />
+    </> });
+  }
 
-  // camada 5 · fases e duração
-  const anoMax = c.anos.slice().sort((a, b) => b.v.total - a.v.total)[0];
-  const faseMax = cm.fases.slice().sort((a, b) => b.valor - a.valor)[0];
-  pags.push({ camada: 4, secao: kick(4), sub: t('Quando cada parte acontece e quanto custa por ano'), kicker: kick(4),
-    titulo: faseMax ? t('A fase {f} concentra {p} do custo; o alcance chega a {a}% no mês {m}', { f: faseMax.nome.toLocaleLowerCase(), p: pctT(faseMax.valor / (r.d.total || 1)), a: Math.max(...cm.fases.map(x => x.alcance)), m: c.metas?.mes || cm.meses })
-      : t('{n} meses; {a} concentra {p} do custo', { n: cm.meses, a: anoMax.rotulo, p: pctT(anoMax.v.total / (r.d.total || 1)) }), corpo: <>
-    <Bloco tit={t('O que foi decidido')}>
-      {cm.fases.length ? <table className="rp-tabela rp-tabela--num rp5-fases"><thead><tr><th scope="col">{t('Fase')}</th><th scope="col">{t('Meses')}</th><th scope="col">{t('Alcance acumulado')}</th><th scope="col">{t('Custo')}</th></tr></thead>
-        <tbody>{cm.fases.map(x => <tr key={x.frente + x.nome}><th scope="row">{nf(x.frente) + x.nome}</th><td>{x.meses}</td><td>{x.alcance}%</td><td>{f(x.valor)}</td></tr>)}</tbody></table> : null}
-      <Gantt c={c} marcos={c.marcos} r={r} />
-    </Bloco>
-  </> });
-  pags.push({ camada: 4, kicker: kick(4), titulo: t('Depois do mês {m}, {v} por ano continuam se tudo seguir', { m: cm.meses, v: f(c.depois.total) }), corpo: <>
-    <Bloco tit={t('Quanto custa')}><ColunasAnos c={c} f={f} /><TabelaAnos c={c} r={r} F={f} /><p className="rp-nota rp4s-nota">{c.premissasPerfil.join(' ')}</p></Bloco>
-    <Gestao itens={[t('Confirmar o calendário com a rede antes de contratar.'), t('Prever no orçamento anual o que continua depois do mês {m} ({v} por ano).', { m: cm.meses, v: f(c.depois.total) }), t('Revisar custo e entregas a cada 6 meses.')]} />
-  </> });
-
-  // camada 6 · custos adicionais
-  pags.push({ camada: 5, secao: kick(5), sub: t('Viagens, overhead, taxa e a rota de contratação'), kicker: kick(5),
-    titulo: t('Viagens, overhead e taxa somam {v} ({p} do total); a taxa depende da rota de contratação', { v: f(c.adicionais), p: pctT(c.adicionais / (r.d.total || 1)) }), corpo: <>
+  // ---------------- etapa 3 · custos adicionais
+  const adMax = r.adicionais.reduce((m, x, i, arr) => (x.valor || 0) > (arr[m].valor || 0) ? i : m, 0);
+  pags.push({ etapa: 2, tela: t('Custos adicionais'), secao: kick(2), sub: t('Viagens, overhead, taxa e a rota de contratação'), kicker: kick(2),
+    titulo: t('Viagens, overhead e taxa somam {v}, {p} do total', { v: f(c.adicionais), p: pctT(c.adicionais / (r.d.total || 1)) }), corpo: <>
     <Bloco tit={t('O que foi decidido')}><dl className="rp-pares rp-pares--linha">
-      <div><dt>{t('Rota')}</dt><dd>{r.d.taxa.rota || t('A decidir')}{r.d.taxa.decidida ? '' : ' · ' + t('a decidir')}</dd></div>
+      <div><dt>{t('Rota de contratação')}</dt><dd>{r.d.taxa.rota || t('A decidir')}{r.d.taxa.decidida ? '' : ' (' + t('a decidir') + ')'}</dd></div>
       <div><dt>{t('Taxa administrativa')}</dt><dd>{r.d.taxa.valor > 0 ? r.d.taxa.pct + '%' : t('Não se aplica')}</dd></div>
     </dl></Bloco>
-    <Bloco tit={t('Quanto custa')}><BarrasH f={f} itens={r.adicionais.map((a, k) => ({ rotulo: a.rotulo, sub: a.base.join(' · '), valor: a.valor || 0, forte: k === r.adicionais.reduce((m, x, i, arr) => (x.valor || 0) > (arr[m].valor || 0) ? i : m, 0) }))} /></Bloco>
-    <Gestao itens={[r.d.taxa.decidida ? '' : t('Decidir a rota de contratação: a taxa muda o total em até {v}.', { v: f(r.d.taxa.valor) }), t('Confirmar os percentuais de viagens e overhead com a área de orçamento.')]} />
+    <Bloco tit={t('Quanto custa')}><BarrasH f={f} itens={r.adicionais.map((a, k) => ({ rotulo: a.rotulo, sub: a.base.join(' · '), valor: a.valor || 0, forte: k === adMax }))} /></Bloco>
+    <Gestao itens={[r.d.taxa.decidida ? '' : t('Decidir a rota de contratação. A taxa muda o total em até {v}.', { v: f(r.d.taxa.valor) }), t('Confirmar com a área de orçamento os percentuais de viagens e overhead.')]} />
   </> });
 
-  // camada 7 · o plano
-  const riscosV = c.riscos.filter(x => typeof x.valor === 'number' && x.valor > 0).sort((a, b) => (b.valor || 0) - (a.valor || 0));
-  pags.push({ camada: 6, secao: kick(6), sub: t('Total, riscos, pontos de decisão e como acompanhar'), kicker: kick(6),
-    titulo: t('O plano custa {v}; {p} se repete e {d} por ano continuam depois do mês {m}', { v: f(r.d.total), p: pctT(r.d.recorrentePct), d: f(c.depois.total), m: cm.meses }), corpo: <>
-    <Bloco tit={t('Quanto custa')}><p className="rp5-numeros"><span><b>{f(r.d.capex)}</b>{t('investimento (CapEx)')}</span><span><b>{f(r.d.opex)}</b>{t('operação (OpEx)')}</span><span><b>{f(r.d.uso)}</b>{t('custo de utilidades')}</span></p></Bloco>
+  // ---------------- plano: custo no tempo, cronograma e decisões, riscos e metas
+  const quemDecide = <Bloco tit={t('Quem decide')}><ul className="rp-lista rp4c-compacta rp4s-duascol">{c.governanca.map(g => <li key={g.papel}><b>{g.papel}:</b> {g.faz}</li>)}</ul></Bloco>;
+  const anoMax = c.anos.slice().sort((a, b) => b.v.total - a.v.total)[0];
+  pags.push({ etapa: 3, tela: t('Custo no tempo'), secao: kick(3), sub: t('Custo por ano, cronograma, decisões, riscos e metas'), kicker: kick(3, t('Custo no tempo')),
+    titulo: t('{a} concentra {p} do custo; depois do mês {m}, {v} por ano continuam se tudo seguir', { a: anoMax.rotulo, p: pctT(anoMax.v.total / (r.d.total || 1)), m: r.meses, v: f(c.depois.total) }), corpo: <>
+    <Bloco tit={t('Quanto custa, por ano')}><ColunasAnos c={c} f={f} /><TabelaAnos c={c} r={r} F={f} /><p className="rp-nota rp4s-nota">{c.premissasPerfil.join(' ')}</p></Bloco>
+    <Gestao itens={[t('Prever no orçamento anual o que continua depois do mês {m} ({v} por ano).', { m: r.meses, v: f(c.depois.total) })]} />
+    {c.marcos.length > 12 ? quemDecide : null}
+  </> });
+  pags.push({ etapa: 3, tela: t('Cronograma e decisões'), kicker: kick(3, t('Cronograma e decisões')),
+    titulo: t('Um portão antes de contratar, revisões a cada 6 meses e a decisão de continuar no mês {m}', { m: r.meses }), corpo: <>
     <Bloco tit={t('Pontos de decisão')}><ol className="rp4s-pontos">{[
       { q: t('Mês 0 · aprovação'), o: r.d.premissas.filter(x => x.alerta).map(x => x.rotulo + ': ' + x.status.toLocaleLowerCase()).join('; ') || t('Premissas confirmadas') },
       { q: t('Antes de contratar'), o: r.d.condicoes.map(x => x.titulo).join('; ') },
-      { q: t('A cada 6 meses'), o: t('Custo real × plano e entregas do cronograma') },
-      { q: t('Mês {m} · continuidade', { m: cm.meses }), o: t('Decidir o que continua ({v} por ano se tudo continuar)', { v: f(c.depois.total) }) },
+      { q: t('A cada 6 meses'), o: t('Comparar custo real e entregas com o plano') },
+      { q: t('Mês {m} · continuidade', { m: r.meses }), o: t('Decidir o que continua ({v} por ano)', { v: f(c.depois.total) }) },
     ].map((x, k) => <li key={x.q} className={k === 0 ? 'is-forte' : undefined}><b>{x.q}</b><span>{x.o}</span></li>)}</ol></Bloco>
-    {riscosV.length ? <Bloco tit={t('Quanto cada risco pode custar')}><BarrasH f={f} itens={riscosV.slice(0, 4).map((x, k) => ({ rotulo: x.risco, valor: x.valor || 0, valorTxt: x.exposicao, forte: k === 0 }))} /></Bloco> : null}
+    <Bloco tit={t('Quando cada categoria tem custo')}><Gantt c={c} marcos={c.marcos} r={r} /></Bloco>
+    {c.marcos.length <= 12 ? quemDecide : null}
   </> });
-  pags.push({ camada: 6, kicker: kick(6), titulo: t('Cada risco tem responsável e prazo; o plano dá certo se cumprir {n} metas', { n: c.indicadores.length }), corpo: <>
+  pags.push({ etapa: 3, tela: t('Riscos e metas'), kicker: kick(3, t('Riscos e metas')),
+    titulo: riscosV[0] ? t('Maior risco: {r} ({v}); o plano dá certo se cumprir {n} metas', { r: noMeioT(riscosV[0].risco), v: riscosV[0].exposicao, n: c.indicadores.length }) : t('Riscos e metas'), corpo: <>
+    {riscosV.length ? <Bloco tit={t('Quanto cada risco pode custar')}><BarrasH f={f} itens={riscosV.slice(0, 4).map((x, k) => ({ rotulo: x.risco, valor: x.valor || 0, valorTxt: x.exposicao, forte: k === 0 }))} /></Bloco> : null}
     <Bloco tit={t('Registro de riscos')}><table className="rp-tabela rp4c-riscos"><thead><tr><th scope="col">{t('Risco')}</th><th scope="col">{t('Quando agir')}</th><th scope="col">{t('Mitigação')}</th><th scope="col">{t('Responsável sugerido')}</th></tr></thead>
       <tbody>{c.riscos.map(x => <tr key={x.risco}><th scope="row">{x.risco}</th><td>{x.quando}</td><td>{x.mitigacao}</td><td>{x.dono}</td></tr>)}</tbody></table></Bloco>
+    {c.riscos.length + c.indicadores.length <= 13 ? <Bloco tit={t('Como saber se deu certo')}><table className="rp-tabela rp4c-aval"><tbody>{c.indicadores.map(x => <tr key={x.oque}><th scope="row">{x.oque}</th><td>{x.como}</td><td>{x.quando}</td></tr>)}</tbody></table></Bloco> : null}
+  </> });
+  if (c.riscos.length + c.indicadores.length > 13) pags.push({ etapa: 3, tela: t('Riscos e metas'), kicker: kick(3, t('Riscos e metas')), titulo: t('O plano dá certo se cumprir {n} metas até o mês {m}', { n: c.indicadores.length, m: r.meses }), corpo: <>
     <Bloco tit={t('Como saber se deu certo')}><table className="rp-tabela rp4c-aval"><tbody>{c.indicadores.map(x => <tr key={x.oque}><th scope="row">{x.oque}</th><td>{x.como}</td><td>{x.quando}</td></tr>)}</tbody></table></Bloco>
   </> });
 
-  // anexos
+  // ---------------- anexos
   const linhasA = cm.categorias.flatMap(x => x.linhas.map(l => ({ x, l })));
   equilibrar(linhasA, 16, 13).forEach((ls, i) => pags.push({ ...(i ? {} : { secao: t('Anexo A') + ' ' + t('A conta de cada opção'), sub: t('Quantidade × preço, equipe, fonte e situação de cada opção') }), kicker: t('Anexo A'), titulo: i ? t('A conta de cada opção (continuação)') : t('A conta de cada uma das {n} opções', { n: linhasA.length }), corpo: <>
     {i ? null : <><p className="rp-rotulo">{t('Como o total se forma')}</p><ComoForma r={r} F={F} /></>}
@@ -765,7 +793,7 @@ function VCamadas({ r, f, F, modo }: { r: Relatorio; f: F; F: F; modo: 'desafio'
       <h2 className="rp1-sumario-tit">{t('Sumário')}</h2>
       <ol className="rp1-indice rp5-indice">{sum.map((x, i) => <li key={x.p.secao} className={i === 0 ? 'is-forte' : undefined}><span><b>{x.p.secao}</b><small>{x.p.sub}</small></span><span className="rp-mono">{dois(x.n)}</span></li>)}</ol>
     </section>
-    {pags.map((p, i) => <section key={i} className="rp-pagina"><Faixa kicker={p.kicker} titulo={p.titulo} />{p.camada !== undefined ? <Trilha atual={p.camada} /> : null}<div className="rp1-corpo">{p.corpo}</div><Rod n={i + 3} /></section>)}
+    {pags.map((p, i) => <section key={i} className="rp-pagina"><Faixa kicker={p.kicker} titulo={p.titulo} />{p.etapa !== undefined ? <Trilha atual={p.etapa} tela={p.tela} /> : null}<div className="rp1-corpo">{p.corpo}</div><Rod n={i + 3} /></section>)}
   </div>;
 }
 

@@ -435,3 +435,30 @@
 .rp5-indice small { font-size: 7pt !important; }
 .rp5-duas { grid-template-columns: 1fr 1fr !important; }
 .rp5-base > div { font-size: 7.4pt; padding-block: .8mm; }
+
+/* Modelos 5 e 6: etapas da ferramenta, fases e sumário executivo */
+.rp5-trilha-caixa { padding: 3mm 17mm 0; }
+.rp5-trilha-caixa .rp5-trilha { grid-template-columns: repeat(4, 1fr); padding: 0; }
+.rp5-trilha-caixa .rp5-trilha li { font-size: 7pt; }
+.rp5-tela { margin: 1.2mm 0 0; font-size: 7pt; color: var(--rp-cinza); }
+.rp5-fases-linha { display: flex; gap: 1mm; flex-wrap: wrap; }
+.rp5-fase { display: flex; flex-direction: column; gap: 1.2mm; min-inline-size: 22mm; }
+.rp5-fase-barra { display: flex; flex-direction: column; background: #c3ccd6; color: var(--rp-ink); padding: 1.6mm 2mm; font-size: 7pt; }
+.rp5-fase.is-forte .rp5-fase-barra { background: var(--rp-azul); color: #fff; }
+.rp5-fase-barra b { font-size: 8.4pt; }
+.rp5-fase-dados { display: flex; flex-direction: column; font-size: 7pt; color: var(--rp-cinza); }
+.rp5-fase-dados b { font-size: 9pt; color: var(--rp-ink); }
+.rp5-fases-linha > .rp-nota { flex-basis: 100%; }
+.rp5-exec { display: grid; gap: 2.6mm; }
+.rp5-exec-pedido { background: #f4f7fb; border-inline-start: 1.2mm solid var(--rp-azul); padding: 2.6mm 3.4mm; }
+.rp5-exec-pedido ol { margin: 0; padding-inline-start: 4.5mm; display: grid; gap: 1mm; font-size: 8.4pt; line-height: 1.35; color: var(--rp-ink); }
+.rp5-exec-pedido span { color: var(--rp-txt); }
+.rp5-exec-rot { margin: 0 0 1.2mm; font-size: 7.2pt; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--rp-azul); }
+.rp5-exec-linha { display: grid; grid-template-columns: 28mm 1fr; gap: 4mm; border-block-start: 1px solid var(--rp-linha); padding-block-start: 2mm; }
+.rp5-exec-linha > div > p { margin: 0 0 1mm; font-size: 8pt; line-height: 1.4; color: var(--rp-txt); }
+.rp5-exec-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .9mm; font-size: 7.8pt; line-height: 1.38; color: var(--rp-txt); }
+.rp5-exec-lista b { color: var(--rp-ink); }
+.rp5-exec-metas b { font-size: 17pt !important; }
+.rp5-exec .rp5-numeros { flex-wrap: wrap; gap: 3mm 7mm; }
+.rp5-num-depois b { color: var(--rp-cinza) !important; }
+.rp5-exec .rp4s-pontos { grid-template-columns: repeat(4, 1fr); }
