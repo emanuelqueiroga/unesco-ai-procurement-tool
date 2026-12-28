@@ -1859,5 +1859,7 @@
  "O relatório está em inglês até a tradução ser revisada.": "Le rapport est en anglais jusqu’à la révision de la traduction.",
  "{m} meses · {n} desafios": "{m} mois · {n} défis",
  "Documento gerado pela ferramenta, com valores sugeridos. Não é um documento oficial do governo nem da UNESCO.": "Document généré par l’outil, avec des valeurs suggérées. Ce n’est pas un document officiel du gouvernement ni de l’UNESCO.",
- "Educação sobre IA": "Éducation à l’IA"
+ "Educação sobre IA": "Éducation à l’IA",
+ "anos do primário ({p}) + anos do secundário ({q}) do país (UIS via Banco Mundial, {a}, grau A)": "années du primaire ({p}) + années du secondaire ({q}) du pays (ISU via Banque mondiale, {a}, degré A)",
+ "mediana dos países com dado (UIS via Banco Mundial, grau B)": "médiane des pays disposant de données (ISU via Banque mondiale, degré B)"
 }

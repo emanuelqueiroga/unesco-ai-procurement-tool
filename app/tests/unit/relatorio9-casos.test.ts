@@ -44,9 +44,9 @@ beforeAll(() => { setTabelaMoedas(cotacoes as any); });
 afterEach(() => { setTabelaMoedas(cotacoes as any); });
 
 describe('relatório dinâmico · casos obrigatórios da especificação', () => {
-  it('demonstração: R$ 2.596.067.515,32; 28 meses, recomendado 35, preparação 5, sem alerta', () => {
+  it('demonstração: R$ 2.596.159.266,94 (12 séries no Brasil); 28 meses, recomendado 35, preparação 5, sem alerta', () => {
     const x = relatorio(); comum(x);
-    expect(x.f.total).toBe(2596067515.32);
+    expect(x.f.total).toBe(2596159266.94); // pacote: 2.596.067.515,32 com 9 séries; desde 28/12, séries do país (Brasil 12)
     expect([x.r.calculado, x.r.recomendado, x.r.preparo, x.r.alertas.length]).toEqual([28, 35, 5, 0]);
     expect(desafiosNoRelatorio(x.m)).toEqual(['G21', 'G22', 'G23', 'A11', 'A12', 'A16']);
   });

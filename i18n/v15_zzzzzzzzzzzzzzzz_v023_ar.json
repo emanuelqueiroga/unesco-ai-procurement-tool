@@ -1860,5 +1860,7 @@
  "O relatório está em inglês até a tradução ser revisada.": "التقرير باللغة الإنجليزية إلى أن تتم مراجعة الترجمة.",
  "{m} meses · {n} desafios": "{m} شهرًا · {n} تحديات",
  "Documento gerado pela ferramenta, com valores sugeridos. Não é um documento oficial do governo nem da UNESCO.": "وثيقة أنشأتها الأداة بقيم مقترحة. ليست وثيقة رسمية للحكومة ولا لليونسكو.",
- "Educação sobre IA": "التعليم حول الذكاء الاصطناعي"
+ "Educação sobre IA": "التعليم حول الذكاء الاصطناعي",
+ "anos do primário ({p}) + anos do secundário ({q}) do país (UIS via Banco Mundial, {a}, grau A)": "سنوات التعليم الابتدائي ({p}) + سنوات التعليم الثانوي ({q}) في البلد (معهد اليونسكو للإحصاء عبر البنك الدولي، {a}، الدرجة A)",
+ "mediana dos países com dado (UIS via Banco Mundial, grau B)": "وسيط البلدان التي تتوفر لها بيانات (معهد اليونسكو للإحصاء عبر البنك الدولي، الدرجة B)"
 }

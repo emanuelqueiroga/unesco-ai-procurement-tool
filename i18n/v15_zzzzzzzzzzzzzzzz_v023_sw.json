@@ -1860,5 +1860,7 @@
  "O relatório está em inglês até a tradução ser revisada.": "Ripoti iko kwa Kiingereza hadi tafsiri ipitiwe.",
  "{m} meses · {n} desafios": "miezi {m} · changamoto {n}",
  "Documento gerado pela ferramenta, com valores sugeridos. Não é um documento oficial do governo nem da UNESCO.": "Hati iliyotengenezwa na zana, yenye thamani zilizopendekezwa. Si hati rasmi ya serikali wala ya UNESCO.",
- "Educação sobre IA": "Elimu kuhusu AI"
+ "Educação sobre IA": "Elimu kuhusu AI",
+ "anos do primário ({p}) + anos do secundário ({q}) do país (UIS via Banco Mundial, {a}, grau A)": "miaka ya shule ya msingi ({p}) + miaka ya sekondari ({q}) ya nchi (UIS kupitia Benki ya Dunia, {a}, daraja A)",
+ "mediana dos países com dado (UIS via Banco Mundial, grau B)": "wastani wa kati wa nchi zenye data (UIS kupitia Benki ya Dunia, daraja B)"
 }

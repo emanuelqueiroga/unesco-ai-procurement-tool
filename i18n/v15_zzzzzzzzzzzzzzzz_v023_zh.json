@@ -1860,5 +1860,7 @@
  "O relatório está em inglês até a tradução ser revisada.": "在翻译审核完成之前，报告以英文显示。",
  "{m} meses · {n} desafios": "{m} 个月 · {n} 项挑战",
  "Documento gerado pela ferramenta, com valores sugeridos. Não é um documento oficial do governo nem da UNESCO.": "本文件由工具生成，数值为建议值。它不是政府或教科文组织的官方文件。",
- "Educação sobre IA": "关于人工智能的教育"
+ "Educação sobre IA": "关于人工智能的教育",
+ "anos do primário ({p}) + anos do secundário ({q}) do país (UIS via Banco Mundial, {a}, grau A)": "本国小学年数（{p}）+ 中学年数（{q}）（教科文组织统计研究所，经世界银行，{a}，A 级）",
+ "mediana dos países com dado (UIS via Banco Mundial, grau B)": "有数据国家的中位数（教科文组织统计研究所，经世界银行，B 级）"
 }

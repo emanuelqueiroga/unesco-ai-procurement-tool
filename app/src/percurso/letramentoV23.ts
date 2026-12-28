@@ -10,6 +10,7 @@
 // A escala vem da 1.1 (professores, cursos, horas e reciclagem), que não tem custo próprio, e do Contexto (estudantes e
 // escolas). Pessoas custam o salário do país (ILOSTAT) com encargos; serviços locais são preços de referência em US$ dos
 // EUA × nível de preços do país (Banco Mundial); a formação usa o cálculo por componentes da governança (3.2).
+import { SERIES_PAIS, SERIES_MEDIANA } from './seriesDados';
 import type { Estado14 } from '../store/tipos';
 import { t } from './textos';
 import { LOC } from '../domain';
@@ -42,6 +43,13 @@ export function professoresPais(s: Estado): { v: number; origem: string } {
 export function parteSecundario(s: Estado): number {
   const d = DADOS_LIT_PAIS[(s as any).caso?.pais as string];
   return d && d[4] && d[6] ? Math.round(d[6] / (d[4] + d[6]) * 1000) / 10 : 40;
+}
+/** v022.2.2 (28/12): séries do ensino fundamental e médio do país = anos do primário + anos do secundário (UIS via
+ * Banco Mundial, grau A); sem dado, a mediana dos países com dado (grau B). Brasil: 5 + 7 = 12. */
+export function seriesPais(s: Estado): { v: number; origem: string } {
+  const d = SERIES_PAIS[(s as any).caso?.pais as string];
+  return d ? { v: d[0] + d[1], origem: t('anos do primário ({p}) + anos do secundário ({q}) do país (UIS via Banco Mundial, {a}, grau A)', { p: String(d[0]), q: String(d[1]), a: String(d[2]) }) }
+    : { v: SERIES_MEDIANA, origem: t('mediana dos países com dado (UIS via Banco Mundial, grau B)') };
 }
 /** v022.1 (18/11): estudantes por professor do país (UIS, primário e secundário; sem dado, mediana do grupo, grau B). */
 export function razaoLit(s: Estado): { v: number; origem: string } {
@@ -142,14 +150,14 @@ export const OPCOES_LIT: Record<string, DefLit> = {
     fatores: [{ id: 'fte', rotulo: 'Pessoas de apoio por 100 escolas', sug: 1, decimais: true, dica: 'estimativa de referência (grau C)' }, { id: 'custoMensal', rotulo: 'Custo mensal por pessoa', sug: 0, salario: 3 }], texto: 'escolas ÷ 100' }] },
   // 2.1 recursos de aprendizagem
   'Materiais adequados à idade': { parcelas: [{ rotulo: 'Desenvolvimento', classe: 'opex', dist: 'inicio', pessoas: true, fatores: [
-    { id: 'series', rotulo: 'Séries atendidas', sug: 9 }, { id: 'horasSerie', rotulo: 'Horas de atividade por série', sug: 10, decimais: true },
+    { id: 'series', rotulo: 'Séries atendidas', sug: -1 }, { id: 'horasSerie', rotulo: 'Horas de atividade por série', sug: 10, decimais: true },
     { id: 'horasDev', rotulo: 'Horas de desenvolvimento por hora de atividade', sug: 38, decimais: true, fonte: FONTES_LIT.atd }, { id: 'custoHora', rotulo: 'Custo por hora do especialista', sug: 0, salario: 2 }] }] },
   'Atividades interativas de aprendizagem de IA': { parcelas: [{ rotulo: 'Desenvolvimento', classe: 'opex', dist: 'inicio', pessoas: true, fatores: [
     { id: 'atividades', rotulo: 'Atividades', sug: 20 }, { id: 'horasAtividade', rotulo: 'Horas de desenvolvimento por atividade', sug: 40, decimais: true }, { id: 'custoHora', rotulo: 'Custo por hora do especialista', sug: 0, salario: 2 }] }] },
   'Recursos educacionais abertos': { parcelas: [{ rotulo: 'Seleção e adaptação', classe: 'opex', dist: 'inicio', pessoas: true, fatores: [
     { id: 'recursos', rotulo: 'Recursos adaptados', sug: 20 }, { id: 'horasRecurso', rotulo: 'Horas por recurso', sug: 8, decimais: true }, { id: 'custoHora', rotulo: 'Custo por hora do especialista', sug: 0, salario: 2 }] }] },
   'Materiais multilíngues e acessíveis': { parcelas: [{ rotulo: 'Tradução e versão acessível', classe: 'opex', dist: 'inicio', pessoas: true, fatores: [
-    { id: 'linguas', rotulo: 'Línguas ou versões adicionais', sug: 1 }, { id: 'series', rotulo: 'Séries atendidas', sug: 9 }, { id: 'horasSerie', rotulo: 'Horas por série e língua', sug: 40, decimais: true },
+    { id: 'linguas', rotulo: 'Línguas ou versões adicionais', sug: 1 }, { id: 'series', rotulo: 'Séries atendidas', sug: -1 }, { id: 'horasSerie', rotulo: 'Horas por série e língua', sug: 40, decimais: true },
     { id: 'custoHora', rotulo: 'Custo por hora do especialista', sug: 0, salario: 2 }] }] },
   // 2.2 ferramentas e ambientes
   'Plataformas de aprendizagem de IA': { parcelas: [
@@ -265,7 +273,7 @@ export function calcularLit(s: Estado, rotulo: string, salvo: CustoSalvo, fases:
     const vals: number[] = [], textos: string[] = [];
     for (const f of p.fatores) {
       // referência do fator: salário do país (por mês ou por hora), preço em US$ × nível de preços, ou o número sugerido
-      let sug: number | null = f.id === 'pct13' && f.sug < 0 ? parteSecundario(s) : f.sug, origem = '';
+      let sug: number | null = f.id === 'pct13' && f.sug < 0 ? parteSecundario(s) : f.id === 'series' && f.sug < 0 ? seriesPais(s).v : f.sug, origem = '';
       if (f.salario) {
         const c = custoMensalPerfil(s, f.salario, false, taxa, moeda, num);
         if (!c) { sug = null; } else { sug = /Hora/.test(f.id) ? cent(c.valor * 12 / FORMACAO_GOV.horasAno) : c.valor; origem = c.texto + (/Hora/.test(f.id) ? ' · ' + t('custo mensal × 12 ÷ 2.080 horas') : ''); for (const x of c.fontes) if (!fontesSal.some(y => y.titulo === x.titulo)) fontesSal.push(x); }
@@ -284,7 +292,8 @@ export function calcularLit(s: Estado, rotulo: string, salvo: CustoSalvo, fases:
       } else if (f.fonte) {
         origem = t(f.fonte.titulo) + ', ' + t('grau') + ' ' + f.fonte.grau;
         if (!fontesSal.some(y => y.titulo === f.fonte!.titulo)) fontesSal.push({ titulo: f.fonte.titulo, url: f.fonte.url });
-      } else if (f.id === 'pct13') origem = t('parte dos estudantes no secundário (Banco Mundial); abaixo de 13 anos, sem licença (termos de uso da OpenAI)');
+      } else if (f.id === 'series' && f.sug < 0) origem = seriesPais(s).origem;
+      else if (f.id === 'pct13') origem = t('parte dos estudantes no secundário (Banco Mundial); abaixo de 13 anos, sem licença (termos de uso da OpenAI)');
       else origem = f.dica ? t(f.dica) : t('estimativa de referência (grau C)');
       const salvoV = q[f.id], tem = typeof salvoV === 'number' && Number.isFinite(salvoV) && salvoV >= 0;
       const v = tem ? salvoV : sug;

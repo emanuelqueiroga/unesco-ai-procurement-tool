@@ -17,7 +17,7 @@ beforeAll(() => {
 const c = (v: number) => Math.round(v * 100);
 
 describe('relatório dinâmico · fatos (demonstração)', () => {
-  it('o total confere com a plataforma: R$ 2.596.067.515,32', () => { expect(f.total).toBe(2596067515.32); expect(f.faltam).toBe(0); expect(f.moeda).toBe('BRL'); expect(f.cambio.valor).toBe(5.6486); });
+  it('o total confere com a plataforma: R$ 2.596.159.266,94 (pacote: 2.596.067.515,32 com 9 séries)', () => { expect(f.total).toBe(2596159266.94); expect(f.faltam).toBe(0); expect(f.moeda).toBe('BRL'); expect(f.cambio.valor).toBe(5.6486); });
   it('desafios na ordem fixa e opções com id categoria.chave', () => {
     expect(f.desafios).toEqual(['G21', 'G22', 'G23', 'A11', 'A12', 'A16']);
     expect(f.opcoes.map(o => o.id)).toContain(ID.curso);
@@ -54,4 +54,17 @@ describe('relatório dinâmico · fatos (demonstração)', () => {
     expect(f.sensibilidade.map(x => x.delta)).toEqual([...f.sensibilidade.map(x => x.delta)].sort((a, b) => a - b));
   });
   it('sem respostas da tela "Sobre o seu plano": rel9 vazio, versão 1', () => { expect(f.respostas).toEqual({ versao: 1 }); });
+});
+
+describe('séries do país nos materiais para estudantes', () => {
+  it('Brasil: 5 anos de primário + 7 de secundário = 12 séries; Quênia: 6 + 6; Reino Unido: 6 + 7; país sem dado usa a mediana', async () => {
+    const { seriesPais } = await import('../../src/percurso/letramentoV23');
+    expect(seriesPais({ caso: { pais: 'BRA' } } as any).v).toBe(12);
+    expect(seriesPais({ caso: { pais: 'KEN' } } as any).v).toBe(12);
+    expect(seriesPais({ caso: { pais: 'GBR' } } as any).v).toBe(13);
+    expect(seriesPais({ caso: { pais: 'XXX' } } as any).v).toBe(12);
+    const mat = f.opcoes.find(o => o.id === 'l21.materiais-adequados-a-idade')!;
+    expect(mat.total).toBe(217740); // 12 séries × 10 h × 38 h × R$ 47,75
+    expect(mat.conta.map(c => c.texto).join(' ')).toContain('12 séries');
+  });
 });
