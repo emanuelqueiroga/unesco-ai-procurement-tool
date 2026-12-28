@@ -18,9 +18,11 @@ export interface OpcaoFato {
   /** categoria l11: muda a escala, não tem valor próprio */
   semCusto?: 'parametro';
   /** formação por componentes: os números da conta, vindos do motor (pessoas, horas, presencial, turmas, dias e partes) */
-  formacao?: { pessoas: number; horas: number; presencial: number; horasPresenciais: number; dias: number; turmas: number; partes: ParteCusto[] };
+  formacao?: { pessoas: number; horas: number; presencial: number; horasPresenciais: number; dias: number; turmas: number; partes: ParteCusto[]; /** horas dos participantes valoradas, fora do total */ tempo: number | null };
   /** fontes citadas na conta da opção (título e endereço) */
   fontes: { titulo: string; url: string }[];
+  /** como a opção é executada: ato do poder público, parceria (formação), contratação ou equipe */
+  via: 'ato' | 'parceria' | 'contratacao' | 'equipe';
 }
 export interface FaseFato { id: string; nome: string; de: number; ate: number; meses: number; alcance: number; valor: number; pessoas: number | null }
 export interface Rel9 {
@@ -33,14 +35,21 @@ export interface Rel9 {
   jaPago?: Record<string, number>;
 }
 export interface Fatos {
-  pais: { iso: string; nome: string }; moeda: string; cambio: { valor: number | null; data: string };
+  pais: { iso: string; nome: string }; moeda: string; coordenacao: string; inicio: string; cambio: { valor: number | null; data: string };
   desafios: IdDesafio[]; opcoes: OpcaoFato[]; naoEscolhidas: string[];
   total: number | null; faltam: number;
   porDesafio: Partial<Record<IdDesafio, number>>; adicionais: { chave: string; frente: Frente; total: number }[];
   fases: FaseFato[];
-  mesesGov: number; mesesLit: number; porAno: { de: number; ate: number; valor: number }[];
+  mesesGov: number; mesesLit: number; porAno: { de: number; ate: number; valor: number; gov: number; lit: number }[];
+  porFrente: { governanca: number; letramento: number };
+  /** dinheiro novo: total menos o que já é pago hoje (cobertura da governança e `jaPago` da educação sobre IA); nulo se nada foi informado */
+  novo: number | null; coberto: number;
+  /** recurso já disponível (rel9, ou o do Modelo 7) */
+  disponivel: number | null; fonteRecurso: string;
+  /** custos adicionais com o percentual que a conta usa */
+  adicionaisDet: { chave: string; frente: Frente; total: number; pct: number | null }[];
   escala: { professores: Valor; estudantes: Valor; escolas: Valor };
-  sensibilidade: { id: string; rotulo: string; delta: number; total: number }[];
+  sensibilidade: { id: string; rotulo: string; delta: number; total: number; vars?: Record<string, number> }[];
   /** alternativas de formato da formação de professores, recalculadas pelo motor (F6 e "formar toda a rede online") */
   formato: { diaMalUsado: { resto: number; horasPara: number; total: number; economia: number } | null; online: { total: number; economia: number } | null } | null;
   capex: number; opex: number; uso: number;
@@ -93,10 +102,12 @@ export interface ConteudoOpcao {
 }
 export interface ConteudoPais {
   iso: string; conferidoEm: string; estado: Estado;
-  dados: { id: string; valor: number; texto: Texto; ano: number; fonte: string }[];
+  dados: { id: string; valor: number; texto: Texto; ano: number; fonte: string; formato?: 'compacto' }[];
   situacao: Partial<Record<IdDesafio, { chamada?: Texto; grafico?: { titulo: Texto; itens: { dado: string; forte?: boolean }[] }; textos: { txt: Texto; fontes: string[] }[] }>>;
   porQue?: Partial<Record<IdDesafio, { txt: Texto; fontes: string[] }>>;
   jaExiste: { tema: Texto; oQueE: Texto; mudaNoPlano: Texto; fontes: string[]; cobre?: string[] }[];
+  /** sumário executivo: por que agir e onde, com dados do país */
+  resumo?: { porQue: { txt: Texto; fontes: string[] }[]; onde?: { txt: Texto; fontes: string[] } };
 }
 export interface Fonte { id: string; titulo: Texto; url: string; consultadaEm: string; conferida: boolean }
 
@@ -113,7 +124,11 @@ export type Bloco =
   | { k: 'antesDepois'; antes: string; depois: string }
   | { k: 'cartoes'; itens: { titulo: string; txt: string }[] }
   | { k: 'lista'; itens: string[] }
-  | { k: 'rascunho'; txt: string };
+  | { k: 'rascunho'; txt: string }
+  | { k: 'k4'; itens: { valor: string; txt: string; falta?: boolean }[] }
+  | { k: 'gantt'; meses: number; linhas: { rotulo: string; de: number; ate: number; forte?: boolean; marco?: string }[] }
+  | { k: 'tornado'; itens: { rotulo: string; delta: number; txt: string; forte?: boolean }[] }
+  | { k: 'opcoes'; itens: { titulo: string; valor: string; txt: string }[] };
 export interface SecaoModelo { id: string; n: string; titulo: string; chamada: string; blocos: Bloco[] }
-export interface CapituloModelo { id: string; n: number | null; kicker: string; titulo: string; perguntas: string[]; secoes: SecaoModelo[]; estado: Estado }
+export interface CapituloModelo { id: string; n: number | null; /** sem faixa de abertura com número (sumário executivo) */ simples?: boolean; kicker: string; titulo: string; perguntas: string[]; secoes: SecaoModelo[]; estado: Estado }
 export interface ModeloRelatorio { titulo: string; pais: string; capitulos: CapituloModelo[]; fontes: { n: number; titulo: string; url: string; conferida: boolean }[]; avisos: string[] }

@@ -372,6 +372,10 @@ export function orcamentoV16(s: Estado, f: FrenteEstimativa) {
     estimado: centavos(todas.filter(l => l.status === 'referencia').reduce((n, l) => n + (l.porFase[p.id] || 0), 0)) }));
   const memoria = itens.flatMap(i => i.linhas.filter(l => l.status !== 'falta' && l.tipo !== 'fechado').map(l => ({ id: i.id + ':' + l.chave, n: i.n, nome: i.nome, opcao: t(l.rotulo), texto: l.memoria })));
   const usadas = todas.filter(l => l.status !== 'falta' && l.tipo !== 'fechado');
+  // v022.2.2 (pedido 8 do relatório dinâmico): o grau de confiança de cada linha como campo, sem mudar valores.
+  // É o pior grau citado na conta da linha (C, B ou A); nulo quando a conta não cita grau.
+  for (const l of todas) { const txt = [l.memoria, ...(l.conta?.partes || []).map(p => p.texto), ...((l as any).entradas || []).map((e: any) => e.dica || '')].join(' ');
+    const g = new Set([...String(txt).matchAll(/grau ([ABC])/g)].map(m => m[1])); l.grau = g.has('C') ? 'C' : g.has('B') ? 'B' : g.has('A') ? 'A' : null; }
   return { itens, moeda, periodo: resumoFases(s, f), fonte: '', fases: porFase, disponiveis, selecionadas: sel,
     informado, informados, estimado, estimados, faltam, subtotal: informado, temSubtotal: informados > 0,
     total: !faltam && !estimados ? informado : null, totalComEstimativas: !faltam ? centavos(informado + estimado) : null,

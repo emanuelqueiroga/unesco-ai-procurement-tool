@@ -232,6 +232,8 @@ export interface LinhaOpcao {
   chave: string; rotulo: string; tipo: TipoCusto; tipoPadrao: TipoCusto; fonte: Fonte;
   qtd: number | null; qtdSugerida: boolean; horas: number | null; unit: number | null; unitRef: number | null; unitDaReferencia: boolean;
   valoresFase: Record<string, number | ''>;
+  /** v022.2.2: grau de confiança da linha (o pior grau citado na conta), preenchido por orcamentoV16 */
+  grau?: 'A' | 'B' | 'C' | null;
   porFase: Record<string, number>; total: number | null;
   status: 'informado' | 'referencia' | 'falta'; falta: string[];
   /** v018: a linha usa o esforço de referência da governança (grau C) */

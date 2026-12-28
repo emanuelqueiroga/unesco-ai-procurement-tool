@@ -10,7 +10,18 @@ export const BRA: ConteudoPais = {
     { id: 'talisNecPais', valor: 38, texto: 'Alta necessidade de formação, Brasil', ano: 2024, fonte: 'bidCima' },
     { id: 'talisNecOcde', valor: 29, texto: 'Alta necessidade de formação, OCDE', ano: 2024, fonte: 'bidCima' },
     { id: 'ticOrientacao', valor: 32, texto: 'Estudantes do ensino médio com orientação da escola sobre IA', ano: 2024, fonte: 'ticEducacao' },
+    { id: 'ticUsoEM', valor: 70, texto: 'Estudantes do ensino médio que usam IA generativa em pesquisas escolares', ano: 2024, fonte: 'ticEducacao' },
+    { id: 'matriculas', valor: 46000000, texto: 'Matrículas na educação básica', ano: 2025, fonte: 'censo', formato: 'compacto' },
+    { id: 'escolasCenso', valor: 178800, texto: 'Escolas de educação básica', ano: 2025, fonte: 'censo', formato: 'compacto' },
   ],
+  resumo: {
+    porQue: [
+      { txt: 'A inteligência artificial já faz parte da vida escolar brasileira. Em 2024, {d.talisUsoPais}% dos professores dos anos finais do ensino fundamental diziam usar IA no trabalho, contra {d.talisUsoOcde}% na média da OCDE. Entre os estudantes do ensino médio que usam internet, {d.ticUsoEM}% recorriam à IA generativa em pesquisas escolares, mas só {d.ticOrientacao}% tinham recebido orientação da escola.', fontes: ['talis', 'ticEducacao'] },
+      { txt: 'O uso cresceu mais rápido que o preparo. No Brasil, {d.talisNecPais}% dos professores declaram alta necessidade de formação em IA, acima dos {d.talisNecOcde}% da média da OCDE.', fontes: ['bidCima'] },
+      { txt: 'O país já deu um passo importante: em novembro de 2026, o Ministério da Educação homologou as diretrizes nacionais para o uso de IA na educação. O desafio agora é cumpri-las em redes muito diferentes.', fontes: ['cneResolucao'] },
+    ],
+    onde: { txt: 'A educação básica tem {d.matriculas} de matrículas em {d.escolasCenso} escolas.', fontes: ['censo'] },
+  },
   porQue: {
     A11: { txt: 'Mais da metade dos professores já usa IA, e {d.talisNecPais}% declaram alta necessidade de formação.', fontes: ['talis', 'bidCima'] },
   },
