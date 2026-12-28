@@ -23,7 +23,7 @@ export const G21: ConteudoDesafio = {
   aLevantar: ['Que leis e orientações nacionais já tratam de IA, de dados ou de crianças no ambiente digital.', 'Quantos contratos de IA as redes já têm e que cláusulas eles trazem.', 'Que redes já publicaram regras de uso de IA em sala.'],
   passos: [
     { valor: { acao: 'Comparar com o que já existe.', detalhe: 'Listar o que as leis e orientações nacionais já resolvem e o que falta detalhar.', responsavel: 'área jurídica', produto: 'quadro de lacunas' } },
-    { se: { alguma: [ID.guia, ID.politica] }, valor: { acao: 'Publicar primeiro as orientações.', detalhe: 'Elas não dependem de lei e são necessárias antes de qualquer compra ou piloto.', responsavel: 'equipe de governança', produto: 'guias publicados' } },
+    { se: { alguma: [ID.guia, ID.politica] }, valor: { acao: 'Publicar primeiro as orientações.', detalhe: 'Elas não dependem de lei e são necessárias antes de qualquer compra ou atividade nas escolas.', responsavel: 'equipe de governança', produto: 'guias publicados' } },
     { se: { alguma: [ID.criancas, ID.dadosPessoais, ID.equidade, ID.classificacao] }, valor: { acao: 'Escrever as normas com quem conhece a escola.', detalhe: 'Incluir professores, famílias e estudantes.', responsavel: 'área jurídica e educação', produto: 'minutas' } },
     { valor: { acao: 'Abrir consulta pública.', detalhe: 'Usar linguagem acessível e responder às contribuições.', responsavel: 'equipe de governança', produto: 'relatório da consulta' } },
     { valor: { acao: 'Aprovar, publicar e explicar.', detalhe: 'Um guia curto para cada público vale mais que um texto longo.', responsavel: 'dirigente do órgão', produto: 'normas e guias' } },

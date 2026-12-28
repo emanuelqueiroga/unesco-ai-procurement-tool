@@ -119,8 +119,8 @@ export const OPCOES_GOVERNANCA: ConteudoOpcao[] = [
     semEla: 'Quem contrata e fiscaliza não sabe o que perguntar ao fornecedor.' },
   // G23 · g33 instâncias de decisão
   { id: 'g33.comites-de-governanca', estado: R, resumo: 'comitê de governança',
-    mudaNaPratica: 'As decisões entre fases têm lugar, data e registro.',
-    semEla: 'As decisões entre fases não têm lugar nem registro, e cada área decide por si.' },
+    mudaNaPratica: 'As decisões do plano têm lugar, data e registro.',
+    semEla: 'As decisões do plano não têm lugar nem registro, e cada área decide por si.' },
   { id: 'g33.coordenacao-interministerial', estado: R, resumo: 'coordenação entre ministérios',
     mudaNaPratica: 'Educação, tecnologia, justiça e fazenda alinham decisões que atravessam suas áreas.',
     semEla: 'Decisões que dependem de outras áreas do governo ficam sem caminho definido.' },

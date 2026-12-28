@@ -1865,5 +1865,6 @@
  "mediana dos países com dado (UIS via Banco Mundial, grau B)": "有数据国家的中位数（教科文组织统计研究所，经世界银行，B 级）",
  "Escolas alcançadas pelo plano": "计划覆盖的学校",
  "Vazio = {v} ({o}). Vale para todas as opções que custam por escola.": "留空 = {v}（{o}）。适用于所有按学校计算成本的选项。",
- "informado na tela das fases": "在阶段页面中填写"
+ "informado na tela das fases": "在阶段页面中填写",
+ "(página {n})": "（第 {n} 页）"
 }

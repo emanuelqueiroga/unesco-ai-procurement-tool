@@ -25,7 +25,7 @@ export const G23: ConteudoDesafio = {
     { valor: { acao: 'Levantar competências que já existem.', detalhe: 'Muitas estão em outras áreas do órgão.', responsavel: 'coordenação', produto: 'mapa de competências' } },
     { se: { todas: [ID.comite] }, valor: { acao: 'Criar o comitê.', detalhe: 'Incluir educação, tecnologia, jurídico, compras, redes, professores e sociedade civil.', responsavel: 'dirigente do órgão', produto: 'ato e regimento' } },
     { se: { todas: [FORM_SERV] }, valor: { acao: 'Formar o primeiro grupo.', detalhe: 'Usar casos reais de contratação.', responsavel: 'instituições formadoras', produto: 'servidores formados' } },
-    { se: { todas: [ID.comite] }, valor: { acao: 'Fixar o calendário de decisões.', detalhe: 'Ligar as reuniões aos fins de fase.', responsavel: 'comitê', produto: 'calendário publicado' } },
+    { se: { todas: [ID.comite] }, valor: { acao: 'Fixar o calendário de decisões.', detalhe: 'Ligar as reuniões aos marcos de decisão do plano.', responsavel: 'comitê', produto: 'calendário publicado' } },
   ],
   riscos: [
     { se: { todas: [ID.comite] }, valor: { se: 'O comitê se reunir e não decidir', fazer: 'Levar poucas decisões por reunião, com proposta escrita' } },
@@ -35,7 +35,7 @@ export const G23: ConteudoDesafio = {
   ],
   indicadores: [
     { valor: { nome: 'Equipe', como: 'Coordenação e equipe nomeadas', partida: null, meta: 'Até o mês 2', propostaDaFerramenta: true } },
-    { se: { todas: [ID.comite] }, valor: { nome: 'Decisões', como: 'Reuniões do comitê com decisão registrada', partida: '0', meta: 'Uma por fase, no mínimo', propostaDaFerramenta: true } },
+    { se: { todas: [ID.comite] }, valor: { nome: 'Decisões', como: 'Reuniões do comitê com decisão registrada', partida: '0', meta: 'Uma por marco de decisão, no mínimo', propostaDaFerramenta: true } },
     { se: { todas: [FORM_SERV] }, valor: { nome: 'Formação', como: 'Servidores formados que atuam em contratos de IA', partida: '0', meta: null, propostaDaFerramenta: true } },
   ],
   experiencias: [],
@@ -43,7 +43,7 @@ export const G23: ConteudoDesafio = {
   blocoProprio: ['quemFaz'],
   extras: [
     { se: { todas: [ID.equipe] }, valor: { id: 'minimo', apos: 'quantoCusta', titulo: 'Um mínimo, não um ideal', blocos: [
-      { k: 'p', txt: 'Uma equipe pequena de governança cobre férias e ausências, mas não acompanha sozinha um plano em expansão. Se a expansão for aprovada, o tamanho da equipe precisa ser revisto.' },
+      { k: 'p', txt: 'Uma equipe pequena de governança cobre férias e ausências, mas não acompanha sozinha um plano que cresce. Se o plano crescer, o tamanho da equipe precisa ser revisto.' },
     ] } },
   ],
 };

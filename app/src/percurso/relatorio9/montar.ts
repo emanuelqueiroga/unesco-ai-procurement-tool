@@ -67,6 +67,7 @@ function listaFrase(itens: string[]): string {
   if (itens.length <= 1) return itens.join('');
   try { return new Intl.ListFormat(String(LOC()), { style: 'long', type: 'conjunction' }).format(itens); } catch { return itens.slice(0, -1).join(', ') + ' e ' + itens[itens.length - 1]; }
 }
+const nomeCategoria = (cat: string) => { for (const fr of ['governanca', 'letramento']) { const c = (CATEGORIAS as any)[fr].find((x: any) => x.id === cat); if (c) return String(c.nome); } return cat; };
 const rotuloCatalogo = (id: string) => { const [cat, k] = id.split('.'); for (const f of ['governanca', 'letramento']) { const c = (CATEGORIAS as any)[f].find((x: any) => x.id === cat); const o = c?.opcoes.find((x: string) => chaveOpcao(x) === k); if (o) return o as string; } return id; };
 
 const NOMES_D: Record<string, string> = Object.fromEntries([...(DESAFIOS_GOV_V016 as any[]), ...(DESAFIOS_LIT_V023 as any[])].map(d => [d.id, d.t]));
@@ -190,7 +191,7 @@ class Montador {
     const ind = filtra(C.indicadores, f);
     if (ind.length) { const cab = ROT.tabMedir.map(x => t(x)); if (f.fases.length > 1 && d.startsWith('A')) cab[3] = t(ROT.tabMedirPiloto);
       sec('comoMedir', ROT.comoMedir, [{ k: 'tabela', cab, larg: ['20%', '35%', '15%', '30%'], linhas: ind.map(i => [t(i.nome), t(i.como), i.partida ? preencher(i.partida, v) : t(ROT.aDefinir), i.meta ? t(i.meta) : t(ROT.aDefinir)]) },
-        ...(ind.some(i => i.propostaDaFerramenta) ? [{ k: 'nota', txt: t(ROT.notaMetas) } as Bloco] : [])], C.chamadas.comoMedir); }
+        ...(ind.some(i => i.propostaDaFerramenta) ? [{ k: 'nota', txt: t(f.fases.length > 1 ? ROT.notaMetas : ROT.notaMetasSemFases) } as Bloco] : [])], C.chamadas.comoMedir); }
     // experiência de outro país: a primeira que servir, com fontes conferidas e de país diferente do caso
     const exp = filtra(C.experiencias, f).find(x => x.pais !== f.pais.iso && x.fontes.every(id => FONTES[id]?.conferida));
     if (exp) {
@@ -205,7 +206,8 @@ class Montador {
     const fora = f.naoEscolhidas.filter(x => desafioDe(x) === d);
     if (fora.length) {
       const dest = (this.r.faltas[d] || []).filter(x => fora.includes(x));
-      const bl: Bloco[] = [{ k: 'p', txt: preencher(ROT.deForaLista, { lista: listaFrase(fora.map(x => minuscula(t(rotuloCatalogo(x))))) }) }];
+      const porCat = new Map<string, string[]>(); for (const x of fora) { const c = x.split('.')[0]; porCat.set(c, [...(porCat.get(c) || []), minuscula(t(rotuloCatalogo(x)))]); }
+      const bl: Bloco[] = [{ k: 'p', txt: t(ROT.deForaIntro) }, { k: 'lista', itens: [...porCat.entries()].map(([c, ops]) => t(nomeCategoria(c)) + ': ' + listaFrase(ops) + '.') }];
       if (dest.length) bl.push({ k: 'p', txt: t(ROT.deForaDestaque) }, { k: 'lista', itens: dest.map(x => t(rotuloCatalogo(x)) + ': ' + (OPCOES[x] ? minuscula(preencher(OPCOES[x].semEla, v)) : t(ROT.aDefinir))) });
       sec('deFora', ROT.deFora, bl);
     }
@@ -262,15 +264,18 @@ class Montador {
     const f = this.f, F = this.o.F, v = this.vComuns(), pais = PAISES[f.pais.iso] || null, tot = f.total || 0;
     if (pais) for (const x of pais.dados) v['d.' + x.id] = x.formato === 'compacto' ? F.nc(x.valor) : F.n(x.valor);
     const gov = f.desafios.filter(d => d.startsWith('G')), lit = f.desafios.filter(d => d.startsWith('A'));
-    const objetivo = preencher(RES.objetivo, { lista: listaFrase([...new Set(f.desafios.map(d => t(OBJETIVO[d.startsWith('G') ? 'G' : d])))]) });
+    const objetivo = preencher(RES.objetivo, { lista: listaFrase([...new Set(f.desafios.map(d => t(OBJETIVO[d] || OBJETIVO.G)))]) });
     const titulo = preencher((fraseX('F1', f, this.extra())?.txt) as string, { ...v, total: v.totalL, objetivo });
     const secoes: { id: string; titulo: string; chamada?: string; blocos: Bloco[] }[] = [];
     const sec = (id: string, ti: string, blocos: Bloco[], chamada?: string) => { if (blocos.length) secoes.push({ id, titulo: ti ? t(ti) : '', chamada: chamada ? t(chamada) : undefined, blocos }); };
     // 5W2H
     const m = this.maiorDesafio();
-    const pq = f.respostas.problema ? { k: 'p', txt: f.respostas.problema } as Bloco : m && pais?.porQue?.[m] ? this.p(pais.porQue[m]!.txt, v, pais.porQue[m]!.fontes)[0]
+    const pq = m && pais?.porQue?.[m] ? this.p(pais.porQue[m]!.txt, v, pais.porQue[m]!.fontes)[0]
       : m && DESAFIOS[m] ? { k: 'p', txt: preencher(DESAFIOS[m]!.porQue, v) } as Bloco : { k: 'p', txt: t(RES.aDefinirB) } as Bloco;
-    const executores = [...new Set(f.opcoes.filter(o => !o.semCusto).map(o => o.via))].map(x => t(RES.executores[x]));
+    const vias = new Set(f.opcoes.filter(o => !o.semCusto).map(o => o.via));
+    if (vias.has('parceria') && vias.has('equipe')) { vias.delete('equipe'); vias.delete('parceria'); vias.add('parceriaEquipe' as any); }
+    const executores = [...vias].map(x => t(RES.executores[x]));
+    const execTxt = maiuscula(executores.join('; '));
     const coord = f.coordenacao || t(RES.aDefinirB);
     const inicio = f.inicio ? this.mesAno(f.inicio) : t(RES.aDefinirB);
     const quando = f.fases.length ? preencher(RES.quandoFases, { fases: maiuscula(listaFrase(f.fases.map(x => preencher(RES.fase, { nome: t(x.nome).toLocaleLowerCase(), ate: String(x.ate) })))), inicio }) : preencher(RES.quandoGov, { meses: String(f.mesesGov) }) + ' ' + preencher(RES.quandoFases, { fases: '', inicio }).replace(/^\.\s*/, '');
@@ -278,7 +283,7 @@ class Montador {
     const como = f.fases.length > 1 ? t(RES.comoPiloto) : tipos.map(x => t(RES.comoTipo[x])).join(' ');
     const q = [(pq as any).txt, (f.desafios.length === 1 ? preencher(RES.oQueUm, { d: nomeDesafio(f.desafios[0]) }) : !lit.length ? preencher(RES.oQueSoGov, { n: String(gov.length) }) : !gov.length ? preencher(RES.oQueSoLit, { n: String(lit.length) }) : preencher(RES.oQueResumo, { n: String(f.desafios.length), gov: String(gov.length), lit: String(lit.length) })),
       preencher(RES.ondeTxt, { estudantes: F.n(f.escala.estudantes.v || 0), professores: F.n(f.escala.professores.v || 0) }),
-      preencher(RES.quemTxt, { coord, executores: listaFrase(executores) }), quando, como,
+      preencher(RES.quemTxt, { coord, executores: execTxt }), quando, como,
       preencher(RES.quantoTxt, { total: v.totalL, f2: fraseX('F2', f, this.extra()) ? preencher(fraseX('F2', f, this.extra())!.txt as string, v) : '' }).trim()];
     const k4: { valor: string; txt: string; falta?: boolean }[] = [{ valor: v.totalC, txt: preencher(RES.k4Total, { meses: v.meses }) }];
     const piloto = f.fases.length > 1 ? f.fases[0] : null;
@@ -292,20 +297,25 @@ class Montador {
       : preencher(RES.decisaoUma, { o: comC.length === 1 ? minuscula(t(comC[0].rotulo)) : t(RES.oPlano), v: F.m(tot) }) + (f.coordenacao ? '' : ' ' + t(RES.condCoord));
     const abertura: Bloco[] = [{ k: 'rascunho', txt: t(ROT.rascunho) }, { k: 'q5', itens: ROT.q5.map(([p, en], i) => ({ p: t(p), en, txt: q[i] || t(ROT.aDefinir), refs: i === 0 ? (pq as any).refs : undefined })) }, { k: 'k4', itens: k4.slice(0, 4) },
       { k: 'dec', titulo: t(RES.decisaoPedida), txt: decTxt }];
+    // P1.7: o que falta e de que o plano depende, até três avisos, com a página do detalhe
+    if (this.r.alertas.length) { const rot = (id: string) => t(rotuloCatalogo(id));
+      abertura.push({ k: 'alertas', titulo: t(RES.alertasTitulo), itens: this.r.alertas.slice(0, 3).map(id => { const d = this.r.deps.find(x => x.id === id)!;
+        return { txt: preencher(RES.alertaLinha, { antes: rot(d.antes), depois: listaFrase(d.depois.map(x => minuscula(rot(x)))) }), cap: 'implementacao', secao: 'antes' }; }) }); }
     sec('abertura', '', abertura);
     // S.1 por que agir
-    const pqb: Bloco[] = f.respostas.problema ? [{ k: 'p', txt: f.respostas.problema }] : pais?.resumo ? pais.resumo.porQue.flatMap(x => this.p(x.txt, v, x.fontes))
-      : f.desafios.slice(0, 3).flatMap(d => DESAFIOS[d] ? [{ k: 'p', txt: preencher(DESAFIOS[d]!.porQueImporta[0], v) } as Bloco] : []);
+    // P1.5: a resposta do usuário abre a seção e os dados do país vêm depois (responder só acrescenta)
+    const pqb: Bloco[] = [...(f.respostas.problema ? [{ k: 'dec', titulo: t(CTX.problema) + '.', txt: f.respostas.problema } as Bloco, { k: 'nota', txt: t(CTX.problemaFonte) } as Bloco] : []),
+      ...(pais?.resumo ? pais.resumo.porQue.flatMap(x => this.p(x.txt, v, x.fontes)) : f.desafios.slice(0, 3).flatMap(d => DESAFIOS[d] ? [{ k: 'p', txt: preencher(DESAFIOS[d]!.porQueImporta[0], v) } as Bloco] : []))];
     sec('porQue', RES.porQueAgir, pqb, RES.chamadaPorQue);
     // S.2 o que o plano faz
     const entrega = (d: IdDesafio) => { const ops = f.opcoes.filter(o => o.desafio === d && !o.semCusto); return ops.length ? maiuscula(listaFrase(ops.map(o => OPCOES[o.id]?.resumo ? preencherOu(OPCOES[o.id].resumo!, this.varsDe(d), minuscula(t(o.rotulo))) : minuscula(t(o.rotulo))))) : t(ROT.aDefinir); };
-    sec('oQueFaz', RES.oQueFaz, [{ k: 'p', txt: preencher(RES.oQueFazIntro, { n: String(f.desafios.length) }) }, { k: 'tabela', cab: RES.tabOQue.map(x => t(x)), larg: ['38%', '62%'], linhas: f.desafios.map(d => [nomeDesafio(d), entrega(d)]) }]);
+    sec('oQueFaz', RES.oQueFaz, [{ k: 'p', txt: f.desafios.length === 1 ? t(RES.oQueFazIntroUm) : preencher(RES.oQueFazIntro, { n: String(f.desafios.length) }) }, { k: 'tabela', cab: RES.tabOQue.map(x => t(x)), larg: ['38%', '62%'], linhas: f.desafios.map(d => [nomeDesafio(d), entrega(d)]) }]);
     // S.3 onde, S.4 quem, S.5 quando
     const onde: Bloco[] = [];
     if (pais?.resumo?.onde) onde.push(...this.p(pais.resumo.onde.txt, v, pais.resumo.onde.fontes));
     onde.push({ k: 'p', txt: preencher(RES.ondeTxt, { estudantes: F.n(f.escala.estudantes.v || 0), professores: F.n(f.escala.professores.v || 0) }) + ' ' + preencher(RES.ondeEscolas, { escolas: F.n(f.escala.escolas.v || 0) }) }, ...this.fraseB('F7', v, true));
     sec('onde', RES.onde, onde, RES.chamadaOnde);
-    sec('quem', RES.quem, [{ k: 'tabela', cab: RES.tabQuem.map(x => t(x)), larg: ['18%', '47%', '35%'], linhas: RES.quemLinhas.map(l => l.map(x => preencher(x, { coord, executores: maiuscula(listaFrase(executores)) }))) }]);
+    sec('quem', RES.quem, [{ k: 'tabela', cab: RES.tabQuem.map(x => t(x)), larg: ['18%', '47%', '35%'], linhas: (f.fases.length > 1 ? RES.quemLinhas : RES.quemLinhasSemFases).map(l => l.map(x => preencher(x, { coord, executores: execTxt }))) }]);
     const meses = Math.max(f.mesesGov, f.mesesLit), gantt: { rotulo: string; de: number; ate: number; forte?: boolean; marco?: string }[] = [];
     if (gov.length) gantt.push({ rotulo: t(RES.governanca), de: 1, ate: f.mesesGov });
     f.fases.forEach((x, i) => gantt.push({ rotulo: preencher(RES.faseRot, { nome: t(x.nome), alc: String(x.alcance) }), de: x.de, ate: x.ate, forte: true, marco: i < f.fases.length - 1 ? preencher(RES.decisao, { n: String(i + 1) }) : undefined }));
@@ -322,7 +332,7 @@ class Montador {
       quanto.push({ k: 'p', txt: pe !== null ? preencher(RES.porEstudante, { v: pe }) : pesc !== null ? preencher(RES.porEscola, { v: pesc }) : preencher(RES.porEstudante, { v: menosDeUmCentavo(F) }) }); }
     quanto.push(...this.fraseB('F3', v), ...this.fraseB('F4', v, true), ...this.fraseB('F5', v));
     sec('quanto', RES.quanto, quanto);
-    sec('riscosOpcoes', RES.riscosOpcoes, [{ k: 'tabela', cab: RES.riscosTab.map(x => t(x)), larg: ['42%', '58%'], linhas: RES.riscos.map(l => l.map(x => t(x))) }, { k: 'opcoes', itens: opc }]);
+    sec('riscosOpcoes', RES.riscosOpcoes, [{ k: 'tabela', cab: RES.riscosTab.map(x => t(x)), larg: ['42%', '58%'], linhas: (f.fases.length > 1 ? RES.riscos : RES.riscosSemFases).map(l => l.map(x => t(x))) }, { k: 'opcoes', itens: opc }]);
     let k = 0;
     return { id: 'resumo', n: null, simples: true, kicker: t(RES.kicker), titulo, perguntas: [], estado: 'rascunho',
       secoes: secoes.map(s => ({ id: s.id, n: s.id === 'abertura' ? '' : 'S.' + (++k), titulo: s.titulo, chamada: s.chamada || s.titulo || titulo, blocos: s.blocos })) };
@@ -355,7 +365,7 @@ class Montador {
     if (barras[0]) (barras[0] as any).forte = true;
     sec('resumoFin', FIN.resumo, [{ k: 'p', txt: preencher(FIN.resumoTxt, v) + ' ' + (fraseX('F2', f, this.extra()) ? preencher(fraseX('F2', f, this.extra())!.txt as string, v) : '') },
       { k: 'rotulo', txt: t(FIN.porDesafio) }, { k: 'barras', itens: barras },
-      { k: 'rotulo', txt: t(FIN.porPeriodo) }, { k: 'tabela', num: true, cab: FIN.tabPeriodo.map(x => t(x)), linhas: f.porAno.map(a => [preencher(FIN.periodo, { de: String(a.de), ate: String(a.ate) }), F.m(a.gov), F.m(a.lit), F.m(a.valor)]), total: [t(RES.total), F.m(f.porFrente.governanca), F.m(f.porFrente.letramento), F.m(tot)] },
+      { k: 'rotulo', txt: t(FIN.porPeriodo) }, this.tabelaPeriodo(),
       ...this.fraseB('F3', v)], FIN.chamada1);
     // para ter uma medida
     const k4: { valor: string; txt: string }[] = [];
@@ -425,7 +435,6 @@ class Montador {
       k4.push({ valor: String(f.desafios.length), txt: t(CTX.k4Desafios) });
     }
     const abertura: Bloco[] = [{ k: 'rascunho', txt: t(ROT.rascunho) }, { k: 'k4', itens: k4.slice(0, 4) }];
-    if (f.respostas.problema) abertura.push({ k: 'dec', titulo: t(CTX.problema) + '.', txt: f.respostas.problema }, { k: 'nota', txt: t(CTX.problemaFonte) });
     sec('abertura', '', abertura);
     // 1.1 a educação em números
     const num: Bloco[] = pais?.contexto ? pais.contexto.numeros.flatMap(x => this.p(x.txt, v, x.fontes)) : [];
@@ -476,7 +485,7 @@ class Montador {
     const rot = (id: string) => t(rotuloCatalogo(id));
     // o que vem antes de quê
     const linhas: string[][] = [IMP.coordenacao.map(x => t(x)).concat(t(f.coordenacao ? IMP.situacao.pronto : IMP.situacao.faltando))];
-    for (const d of r.deps) linhas.push([rot(d.antes), listaFrase(d.depois.map(x => minuscula(rot(x)))), t(IMP.porque[d.id] || ''), t(IMP.situacao[d.situacao])]);
+    for (const d of r.deps) linhas.push([rot(d.antes), maiuscula(listaFrase(d.depois.map(x => minuscula(rot(x))))), t(IMP.porque[d.id] || ''), t(IMP.situacao[d.situacao])]);
     const antes: Bloco[] = [{ k: 'tabela', cab: IMP.tabAntes.map(x => t(x)), larg: ['26%', '28%', '30%', '16%'], linhas }];
     for (const id of r.alertas) { const d = r.deps.find(x => x.id === id)!; antes.push({ k: 'dec', titulo: t(IMP.alertaTitulo), txt: preencher(IMP.alerta, { antes: rot(d.antes), depois: listaFrase(d.depois.map(x => minuscula(rot(x)))) }) }); }
     sec('antes', IMP.antes, antes, IMP.chamadaAntes);
@@ -550,7 +559,7 @@ class Montador {
     // orçamento item a item, por frente; as linhas somam o total do plano
     const orc: Bloco[] = [], adic = (fr: string) => f.adicionais.filter(a => a.frente === fr).reduce((n, a) => n + a.total, 0);
     const gov = f.opcoes.filter(o => o.frente === 'governanca' && o.total !== null).sort((a, b) => ordem(a) - ordem(b));
-    if (gov.length) orc.push({ k: 'tabela', num: true, larg: ['74%', '26%'], cab: [preencher(A.tabGov[0], { meses: String(f.mesesGov) }), t(A.tabGov[1])],
+    if (gov.length) orc.push({ k: 'tabela', num: true, larg: ['74%', '26%'], cab: [preencher(f.opcoes.some(o => o.frente === 'letramento') ? A.tabGov[0] : A.tabGovSemFases, { meses: String(f.mesesGov) }), t(A.tabGov[1])],
       linhas: [...gov.map(o => [t(o.rotulo), F.m(o.total || 0)]), ...(adic('governanca') ? [[t(A.adicionais), F.m(adic('governanca'))]] : [])], total: [t(A.total), F.m(f.porFrente.governanca)] });
     const lit = f.opcoes.filter(o => o.frente === 'letramento' && o.total !== null).sort((a, b) => ordem(a) - ordem(b));
     if (lit.length) {
@@ -659,6 +668,14 @@ class Montador {
     return preencher(ROT.tamanhoEquipe, { pessoas: F.n(pessoas), meses: F.n(meses) });
   }
 
+  /** custo por período: uma coluna por dimensão escolhida (P3.2) */
+  tabelaPeriodo(): Bloco {
+    const f = this.f, F = this.o.F, gov = f.desafios.some(d => d.startsWith('G')), lit = f.desafios.some(d => d.startsWith('A')), ambos = gov && lit;
+    const cab = [t(FIN.tabPeriodo[0]), ...(ambos ? [t(FIN.tabPeriodo[1]), t(FIN.tabPeriodo[2])] : []), t(FIN.tabPeriodo[3])];
+    const linha = (a: Fatos['porAno'][number]) => [preencher(FIN.periodo, { de: String(a.de), ate: String(a.ate) }), ...(ambos ? [F.m(a.gov), F.m(a.lit)] : []), F.m(a.valor)];
+    return { k: 'tabela', num: true, cab, linhas: f.porAno.map(linha), total: [t(RES.total), ...(ambos ? [F.m(f.porFrente.governanca), F.m(f.porFrente.letramento)] : []), F.m(f.total || 0)] };
+  }
+
   quantoCusta(ops: OpcaoFato[], v: Vars): Bloco[] {
     const F = this.o.F, f = this.f, bl: Bloco[] = [];
     const comForm = ops.filter(o => o.formacao).sort((a, b) => (b.total || 0) - (a.total || 0))[0];
@@ -700,6 +717,10 @@ export function montar(f: Fatos, r: Regras, o: Opcoes): ModeloRelatorio {
     : (ORDEM_D as string[]).includes(c) ? M.capituloDesafio(c as IdDesafio) : null)).filter(Boolean) as CapituloModelo[];
   // fontes numeradas pela ordem em que aparecem no relatório já montado
   const nova = new Map<number, number>(), ordem = (refs?: number[]) => refs?.forEach(r => { if (!nova.has(r)) nova.set(r, nova.size + 1); });
+  // P3.8: um só aviso "fonte a conferir" por seção, no fim dela
+  const aviso = t(ROT.fonteAConferir);
+  for (const c of capitulos) for (const s of c.secoes) { const n = s.blocos.filter(b => b.k === 'nota' && b.txt === aviso).length;
+    if (n > 1) { let k = 0; s.blocos = s.blocos.filter(b => !(b.k === 'nota' && b.txt === aviso && ++k < n)); } }
   // percorre todo bloco: refs do próprio bloco, de itens (q5, k4) e de cada linha de tabela
   const listas = (b: any): number[][] => [...(Array.isArray(b.refs) && typeof b.refs[0] !== 'object' ? [b.refs] : []), ...(b.k === 'tabela' && b.refs ? b.refs.filter(Boolean) : []), ...((b.itens || []).filter((x: any) => x && x.refs).map((x: any) => x.refs))];
   for (const c of capitulos) for (const s of c.secoes) for (const b of s.blocos) listas(b).forEach(ordem);

@@ -92,3 +92,45 @@ describe('ajustes do relatório dinâmico · prioridade 1, lote 2', () => {
     expect(dec).toContain('nomear a coordenação');
   });
 });
+
+describe('ajustes do relatório dinâmico · lote 3 (P1.5, P1.7 e textos)', () => {
+  const preenchido = (c: any) => { c.caso.rel9 = { versao: 1, problema: 'Professores e redes usam IA sem regra comum.', coordenacao: 'Secretaria de Educação Básica', inicio: '2027-03' }; };
+  it('P1.5: a resposta abre "Por que agir" e os dados do país continuam; a frase aparece uma vez', () => {
+    const { m } = rel(preenchido);
+    const pq = texto(sec(m, 'resumo', 'porQue'));
+    expect(pq).toContain('Professores e redes usam IA sem regra comum.'); expect(pq).toContain('56%');
+    expect(texto(m).split('Professores e redes usam IA sem regra comum.').length - 1).toBe(1);
+  });
+  it('P1.7: plano só de nuvem avisa no sumário o que falta, com destino no capítulo de implementação', () => {
+    const al = sec(rel(soNuvem).m, 'resumo', 'abertura')!.blocos.find(b => b.k === 'alertas') as any;
+    expect(al.itens).toHaveLength(2); expect(al.itens.every((x: any) => x.cap === 'implementacao' && x.secao === 'antes')).toBe(true);
+    expect(sec(rel().m, 'resumo', 'abertura')!.blocos.some(b => b.k === 'alertas')).toBe(false);
+  });
+  it('P3.1: plano só de governança não fala de piloto, fase nem expansão', () => {
+    for (const aj of [undefined, preenchido, soNuvem]) {
+      const achados = texto(rel(aj as any).m.capitulos).match(/[^"]{0,40}(piloto|[^a-z]fases?[^a-z]|expans)[^"]{0,30}/gi);
+      expect(achados).toBeNull();
+    }
+  });
+  it('P3.2 e P3.3: sem coluna da educação sobre IA; título conforme os desafios', () => {
+    const { m } = rel(soNuvem);
+    const per = sec(m, 'financas', 'resumoFin')!.blocos.find(b => b.k === 'tabela') as any;
+    expect(per.cab).not.toContain('Educação sobre IA');
+    expect(m.capitulos[0].titulo).toMatch(/^Preparar dados para a IA/);
+  });
+  it('P3.4 a P3.7: singular, dois-pontos, executores sem repetição e maiúscula nas células', () => {
+    expect(texto(sec(rel(soPolitica).m, 'resumo', 'oQueFaz'))).toContain('O plano trata de um desafio.');
+    const q5 = texto(sec(rel(preenchido).m, 'resumo', 'abertura'));
+    expect(q5).toContain('Coordenação: Secretaria de Educação Básica.'); expect(q5).toContain('Início: março de 2027.');
+    const quem = (sec(rel().m, 'resumo', 'abertura')!.blocos.find(b => b.k === 'q5') as any).itens[3].txt;
+    expect(quem.split('redes de ensino').length - 1).toBeLessThanOrEqual(1); expect(quem).toContain(';');
+    const antes = sec(rel().m, 'implementacao', 'antes')!.blocos[0] as any;
+    for (const l of antes.linhas) expect(l[1].charAt(0)).toBe(l[1].charAt(0).toLocaleUpperCase());
+  });
+  it('P3.8 e P3.9: um aviso de fonte por seção; o que ficou de fora em lista por categoria', () => {
+    const { m } = rel();
+    for (const c of m.capitulos) for (const s of c.secoes) expect(s.blocos.filter(b => b.k === 'nota' && b.txt.startsWith('Fonte a conferir')).length).toBeLessThanOrEqual(1);
+    const fora = sec(m, 'G21', 'deFora')!.blocos;
+    expect(fora[1].k).toBe('lista'); expect(texto(fora[1])).toContain('Regulação e salvaguardas de direitos humanos: ');
+  });
+});

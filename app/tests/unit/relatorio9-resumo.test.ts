@@ -30,7 +30,7 @@ beforeEach(() => { setTabelaMoedas(cotacoes as any); });
 describe('relatório dinâmico · sumário executivo', () => {
   it('demonstração: título F1 com o total, 5W2H completo, quatro números e decisão pedida', () => {
     const { res } = caps();
-    expect(res.titulo).toMatch(/^Preparar regras, professores, estudantes e currículo para a IA custa .+ em 28 meses$/);
+    expect(res.titulo).toMatch(/^Preparar regras, dados, equipes, professores, estudantes e currículo para a IA custa .+ em 28 meses$/);
     const q5 = sec(res, 'abertura').blocos.find(b => b.k === 'q5') as any; expect(q5.itens).toHaveLength(7);
     expect(q5.itens.every((x: any) => x.txt && x.txt.split(/\s+/).length <= 40)).toBe(true);
     expect(sec(res, 'abertura').blocos.some(b => b.k === 'k4')).toBe(true);

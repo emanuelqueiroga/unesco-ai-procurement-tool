@@ -76,7 +76,8 @@ describe('relatório dinâmico · contexto, implementação e anexos', () => {
     const { m, f } = modelo(c => { c.caso.rel9 = { versao: 1, problema: 'Professores usam IA sem preparo.', coordenacao: 'Secretaria de Educação Básica', inicio: '2027-03', disponivel: 1000000, fonteRecurso: 'Tesouro', jaExiste: [ID.politica], jaPago: { [ID.curso]: 10 } }; });
     const pend = texto(sec(cap(m, 'anexos'), 'pendencias'));
     for (const x of ['Mês de início', 'Quem coordena', 'Recurso já disponível', 'Problema principal', 'Pessoas, contratos']) expect(pend).not.toContain(x);
-    expect(texto(cap(m, 'contexto'))).toContain('Professores usam IA sem preparo.');
+    // P1.5: o problema abre "Por que agir" no sumário, sem se repetir no contexto
+    expect(texto(cap(m, 'resumo'))).toContain('Professores usam IA sem preparo.'); expect(texto(cap(m, 'contexto'))).not.toContain('Professores usam IA sem preparo.');
     expect(texto(sec(cap(m, 'contexto'), 'existe'))).toContain('Informado na tela');
     expect(texto(sec(cap(m, 'implementacao'), 'antes'))).toContain('Já existe');
     expect(f.novo).not.toBeNull();

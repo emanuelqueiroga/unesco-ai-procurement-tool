@@ -31,7 +31,7 @@ const hoje = () => { try { return new Intl.DateTimeFormat(String(LOC()), { day: 
 const lista = (l: string[]) => { if (l.length < 2) return l.join(''); try { return new Intl.ListFormat(String(LOC()), { style: 'long', type: 'conjunction' }).format(l.map((x, i) => (i ? x.charAt(0).toLocaleLowerCase() + x.slice(1) : x))); } catch { return l.join(', '); } };
 function Sup({ refs }: { refs?: number[] }) { return refs && refs.length ? <sup>[{refs.join(', ')}]</sup> : null; }
 /** um bloco do modelo; `linhas` recorta uma tabela que continua em outra folha */
-function B({ b, linhas }: { b: Bloco; linhas?: [number, number] }) {
+function B({ b, linhas, pag }: { b: Bloco; linhas?: [number, number]; pag?: (cap: string, secao: string) => number | null }) {
   switch (b.k) {
     case 'p': return <p>{b.txt}<Sup refs={b.refs} /></p>;
     case 'nota': return <p className="nt">{b.txt}</p>;
@@ -47,6 +47,7 @@ function B({ b, linhas }: { b: Bloco; linhas?: [number, number] }) {
       return <div>{b.itens.map((x, i) => <div key={i} className={'barra' + (x.forte ? ' a' : '')}><span>{x.rotulo}</span><i><b style={{ width: Math.max(0.5, x.valor / mx * 100).toFixed(1) + '%' }} /></i><span>{x.txt}</span></div>)}</div>; }
     case 'k4': return <div className="k4">{b.itens.map((x, i) => <div key={i} className={x.falta ? 'f' : ''}><b>{x.valor}</b><span>{x.txt}<Sup refs={x.refs} /></span></div>)}</div>;
     case 'ficha': return <div className="fic"><h4>{b.titulo}</h4><dl>{b.itens.map((x, i) => <div key={i} style={{ display: 'contents' }}><dt>{x.rot}</dt><dd className={x.largo ? 'w' : undefined}>{x.txt}</dd></div>)}</dl></div>;
+    case 'alertas': return <div className="dec is-aviso rp9-alertas"><p><b>{b.titulo}</b></p><ul>{b.itens.map((x, i) => { const n = pag?.(x.cap, x.secao); return <li key={i}>{x.txt}{n ? ' ' + t('(página {n})', { n: String(n).padStart(2, '0') }) : ''}</li>; })}</ul></div>;
     case 'setas': return <div className="seta" aria-hidden="true">{b.itens.map((x, i) => <span key={i}><i>↓</i>{x}</span>)}</div>;
     case 'opcoes': return <div className="rp8-opcoes">{b.itens.map((x, i) => <div key={i}><h4>{x.titulo}</h4><b>{x.valor}</b><p className="nt">{x.txt}</p></div>)}</div>;
     case 'gantt': { const M = b.meses || 1, eixo = [...new Set([1, 6, 12, 18, 24, M].filter(x => x <= M))];
@@ -119,6 +120,8 @@ export function PaginaRelatorio9() {
   }, [modelo]);
   const folhas: { c: CapituloModelo; f: Folha }[] = useMemo(() => (medidas ? modelo.capitulos.flatMap(c => paginar(c, medidas[c.id]).map(f => ({ c, f }))) : []), [medidas, modelo]);
   const secao = (c: CapituloModelo, id: string) => c.secoes.find(x => x.id === id)!;
+  /** página (contando capa e sumário) em que uma seção começa */
+  const pagina = (cap: string, sec: string) => { const k = folhas.findIndex(x => x.c.id === cap && x.f.itens.some(it => it.secao === sec)); return k < 0 ? null : k + 3; };
   const titulo = t('Plano de IA na educação');
   return <div className="rp-tela">
     <div className="rp-barra-acoes" role="toolbar" aria-label={t('Relatório')}>
@@ -152,7 +155,7 @@ export function PaginaRelatorio9() {
         <Cabecalho c={c} abre={f.abre} chamada={f.chamada} continua={f.continua} />
         <nav className="rp8-guia" aria-hidden="true">{abas.map(a => <span key={a} className={a === (c.id === 'resumo' ? 'S' : c.id === 'anexos' ? 'A' : String(c.n)) ? 'is-on' : ''}>{a}</span>)}</nav>
         <div className="rp1-corpo">{f.itens.map((it, i) => { const sc = secao(c, it.secao);
-          return it.bloco === 'titulo' ? <Titulo key={i} s={sc} /> : <B key={i} b={sc.blocos[it.bloco]} linhas={it.linhas} />; })}
+          return it.bloco === 'titulo' ? <Titulo key={i} s={sc} /> : <B key={i} b={sc.blocos[it.bloco]} linhas={it.linhas} pag={pagina} />; })}
         </div>
         <footer className="rp1-rodape"><span className="rp-mono">{String(k + 3).padStart(2, '0')}</span> / <b>{titulo}{modelo.pais ? ' · ' + modelo.pais : ''}</b> | {t(ROT.rodape)}</footer>
       </section>)}

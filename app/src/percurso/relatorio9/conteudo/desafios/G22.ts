@@ -27,7 +27,7 @@ export const G22: ConteudoDesafio = {
   ],
   riscos: [
     { se: { alguma: [ID.nuvem, ID.soberana] }, valor: { se: 'O gasto com nuvem subir sem controle', fazer: 'Definir teto mensal e alerta de consumo no contrato' } },
-    { se: { alguma: [ID.nuvem, ID.soberana] }, valor: { se: 'A moeda do contrato subir', fazer: 'Prever reserva e revisar o orçamento a cada fase' } },
+    { se: { alguma: [ID.nuvem, ID.soberana] }, valor: { se: 'A moeda do contrato subir', fazer: 'Prever reserva e revisar o orçamento a cada marco de decisão' } },
     { se: { todas: [ID.inventario] }, valor: { se: 'As redes não enviarem as informações', fazer: 'Começar com redes voluntárias e oferecer modelo simples' } },
     { valor: { se: 'Dados sensíveis aparecerem sem proteção', fazer: 'Ter um procedimento de resposta antes de iniciar o levantamento' } },
     { se: { nenhuma: [ID.inventario] }, valor: { se: 'Contratar sem saber que dados serão guardados', fazer: 'Classificar os dados antes de definir o tipo de nuvem' } },

@@ -134,6 +134,8 @@ export type Bloco =
   | { k: 'k4'; itens: { valor: string; txt: string; falta?: boolean; refs?: number[] }[] }
   | { k: 'ficha'; titulo: string; itens: { rot: string; txt: string; largo?: boolean }[] }
   | { k: 'setas'; itens: string[] }
+  /** avisos com a página do detalhe, resolvida na paginação (cap e secao do destino) */
+  | { k: 'alertas'; titulo: string; itens: { txt: string; cap: string; secao: string }[] }
   | { k: 'gantt'; meses: number; linhas: { rotulo: string; de: number; ate: number; forte?: boolean; marco?: string }[] }
   | { k: 'tornado'; itens: { rotulo: string; delta: number; txt: string; forte?: boolean; incerteza?: boolean }[] }
   | { k: 'opcoes'; itens: { titulo: string; valor: string; txt: string }[] };

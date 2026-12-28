@@ -128,3 +128,5 @@
 .q5 dt { padding-inline-end: 3mm; }
 /* P1.3: no gráfico do que muda o valor, as incertezas (salários de referência) em itálico e cinza */
 .rp8-torn li.is-incerteza > span:first-child { font-style: italic; color: var(--rp-cinza); }
+.rp9-alertas ul { margin: 1.5mm 0 0; padding-inline-start: 5mm; }
+.rp9-alertas li + li { margin-block-start: 1mm; }
