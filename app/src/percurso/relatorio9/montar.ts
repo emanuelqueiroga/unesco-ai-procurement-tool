@@ -3,7 +3,7 @@
 // O mesmo código monta qualquer desafio; o que muda entre eles está no banco de conteúdo e nos marcadores de cada um.
 import { t } from '../textos';
 import type { Fatos, Regras, ConteudoDesafio, ConteudoPais, ConteudoOpcao, Condicao, Bloco, SecaoModelo, CapituloModelo, ModeloRelatorio, IdDesafio, OpcaoFato, BlocoTexto, SecaoExtra } from './tipos';
-import { ID, ORDEM as ORDEM_D, PILOTO_MINIMO } from './regras';
+import { ID, ORDEM as ORDEM_D, PILOTO_MINIMO, DEPENDENCIAS } from './regras';
 import { frase } from './frases';
 import { FONTES } from './conteudo/fontes';
 import { ROT, MODULOS_CURSO, BLOCOS, RES, FIN, OBJETIVO, SENS } from './conteudo/rotulos';
@@ -342,10 +342,16 @@ class Montador {
     onde.push({ k: 'p', txt: preencher(RES.ondeTxt, { estudantes: F.n(f.escala.estudantes.v || 0), professores: F.n(f.escala.professores.v || 0) }) + ' ' + preencher(RES.ondeEscolas, { escolas: F.n(f.escala.escolas.v || 0) }) }, ...this.fraseB('F7', v, true));
     sec('onde', RES.onde, onde, RES.chamadaOnde);
     sec('quem', RES.quem, [{ k: 'tabela', cab: RES.tabQuem.map(x => t(x)), larg: ['18%', '47%', '35%'], linhas: (f.fases.length > 1 ? RES.quemLinhas : RES.quemLinhasSemFases).map(l => l.map(x => preencher(x, { coord, executores: execTxt }))) }]);
-    const meses = Math.max(f.mesesGov, f.mesesLit), gantt: { rotulo: string; de: number; ate: number; forte?: boolean; marco?: string }[] = [];
-    if (gov.length) gantt.push({ rotulo: t(RES.governanca), de: 1, ate: f.mesesGov });
+    const meses = Math.max(f.mesesGov, f.mesesLit), gantt: { rotulo: string; de: number; ate: number; forte?: boolean; marco?: string; depois?: { de: number; ate: number } }[] = [];
+    // P2.1: uma linha por desafio de governança (barra escura: elaboração; clara: acompanhamento)
+    const crono = this.cronograma();
+    for (const d of f.desafios.filter(x => x.startsWith('G'))) {
+      const l = crono.filter(x => x.o.desafio === d); if (!l.length) continue;
+      const de = Math.min(...l.map(x => x.de)), ea = Math.max(0, ...l.map(x => x.elabAte || 0)), ate = Math.max(...l.map(x => x.ate));
+      gantt.push(ea ? { rotulo: nomeDesafio(d), de, ate: ea, forte: true, depois: ate > ea ? { de: ea + 1, ate } : undefined } : { rotulo: nomeDesafio(d), de, ate });
+    }
     f.fases.forEach((x, i) => gantt.push({ rotulo: preencher(RES.faseRot, { nome: t(x.nome), alc: String(x.alcance) }), de: x.de, ate: x.ate, forte: true, marco: i < f.fases.length - 1 ? preencher(RES.decisao, { n: String(i + 1) }) : undefined }));
-    sec('quando', RES.quando, [...(f.fases.length > 1 ? [{ k: 'p', txt: t(RES.quandoTxt) } as Bloco] : []), ...(gantt.length ? [{ k: 'gantt', meses, linhas: gantt } as Bloco] : []), { k: 'nota', txt: t(RES.quandoNota) },
+    sec('quando', RES.quando, [...(f.fases.length > 1 ? [{ k: 'p', txt: t(RES.quandoTxt) } as Bloco] : []), ...(gantt.length ? [{ k: 'gantt', meses, linhas: gantt } as Bloco] : []), { k: 'nota', txt: t(RES.quandoNota) + (crono.length ? ' ' + t(IMP.legendaCrono) : '') },
       ...(this.r.mostraSequencia ? [{ k: 'p', txt: preencher(RES.recomendado, { rec: String(this.r.recomendado), calc: String(this.r.calculado) }) } as Bloco] : [])]);
     // S.6 como, S.7 quanto, S.8 riscos e opções
     sec('como', RES.como, tipos.map(x => ({ k: 'p', txt: t(RES.comoTipo[x]) } as Bloco)).concat(f.fases.length > 1 ? [{ k: 'p', txt: t(RES.comoPiloto) }] : []), RES.chamadaComo);
@@ -364,6 +370,37 @@ class Montador {
       secoes: secoes.map(s => ({ id: s.id, n: s.id === 'abertura' ? '' : 'S.' + (++k), titulo: s.titulo, chamada: s.chamada || s.titulo || titulo, blocos: s.blocos })) };
   }
   varsDe(d: IdDesafio): Vars { return { pais: this.f.pais.nome, ...varsDesafio(d, this.f, this.o.F) } as Vars; }
+  /** Mês n do plano (1 = início) em forma curta, com o ano; vazio sem data de início. */
+  mesCurto(n: number): string {
+    if (!this.f.inicio) return ''; const [a, m] = this.f.inicio.split('-').map(Number);
+    try { return new Intl.DateTimeFormat(String(LOC()), { month: 'short', year: 'numeric' }).format(new Date(a, (m || 1) - 1 + n - 1, 1)); } catch { return ''; }
+  }
+  /** Intervalo de meses do plano, com mês e ano quando há data de início. */
+  intervalo(de: number, ate: number): string {
+    const base = de === ate ? preencher(IMP.mesUm, { de: String(de) }) : preencher(IMP.meses, { de: String(de), ate: String(ate) });
+    return this.f.inicio ? base + ' (' + (de === ate ? this.mesCurto(de) : this.mesCurto(de) + ' – ' + this.mesCurto(ate)) + ')' : base;
+  }
+  /** P2.1: cronograma de cada opção de governança. Elaboração e acompanhamento, na ordem de "o que vem antes de quê".
+   *  Só ordena: o custo foi calculado com tudo começando no mês 1 e não muda. */
+  cronograma(): { o: OpcaoFato; de: number; elabAte: number | null; ate: number; excede: boolean }[] {
+    const f = this.f, M = f.mesesGov || Math.max(0, ...f.opcoes.map(o => o.meses || 0));
+    const ops = f.opcoes.filter(o => o.frente === 'governanca' && !o.semCusto && o.total !== null), tem = new Set(ops.map(o => o.id)), ja = new Set(f.respostas.jaExiste || []);
+    const inicio = new Map<string, number>(), fimElab = new Map<string, number>();
+    const visitar = (o: OpcaoFato, pilha: Set<string>): number => {
+      if (fimElab.has(o.id)) return fimElab.get(o.id)!;
+      pilha.add(o.id); let ini = 1;
+      for (const d of DEPENDENCIAS) if (d.depois.includes(o.id) && tem.has(d.antes) && !ja.has(d.antes) && !pilha.has(d.antes)) ini = Math.max(ini, visitar(ops.find(x => x.id === d.antes)!, pilha) + 1);
+      pilha.delete(o.id); inicio.set(o.id, ini);
+      const fe = o.elaborar ? ini + o.elaborar - 1 : ini - 1; fimElab.set(o.id, fe); return fe;
+    };
+    ops.forEach(o => visitar(o, new Set()));
+    const ordemD = (o: OpcaoFato) => ORDEM_D.indexOf(o.desafio);
+    return ops.map(o => {
+      const de = inicio.get(o.id)!, fe = o.elaborar ? de + o.elaborar - 1 : null;
+      const ate = o.continuo ? M : Math.max(o.meses || 0, fe || 0, de);
+      return { o, de: Math.min(de, M), elabAte: fe === null ? null : Math.min(fe, M), ate: Math.min(ate, M), excede: (fe || 0) > M || de > M };
+    }).sort((a, b) => a.de - b.de || ordemD(a.o) - ordemD(b.o));
+  }
   mesAno(iso: string): string { const [a, m] = iso.split('-').map(Number); try { return new Intl.DateTimeFormat(String(LOC()), { month: 'long', year: 'numeric' }).format(new Date(a, (m || 1) - 1, 1)); } catch { return iso; } }
   /** opções de decisão, no máximo três, na ordem da especificação */
   opcoesDecisao(): { titulo: string; valor: string; txt: string }[] {
@@ -515,6 +552,17 @@ class Montador {
     const antes: Bloco[] = [{ k: 'tabela', cab: IMP.tabAntes.map(x => t(x)), larg: ['26%', '28%', '30%', '16%'], linhas }];
     for (const id of r.alertas) { const d = r.deps.find(x => x.id === id)!; antes.push({ k: 'dec', titulo: t(IMP.alertaTitulo), txt: preencher(IMP.alerta, { antes: rot(d.antes), depois: listaFrase(d.depois.map(x => minuscula(rot(x)))) }) }); }
     sec('antes', IMP.antes, antes, IMP.chamadaAntes);
+    // P2.1: cronograma completo, uma linha por opção
+    const crono = this.cronograma();
+    if (crono.length) {
+      const M = Math.max(f.mesesGov, ...crono.map(x => x.ate));
+      const g = crono.map(x => (x.elabAte ? { rotulo: t(x.o.rotulo), de: x.de, ate: x.elabAte, forte: true, depois: x.ate > x.elabAte ? { de: x.elabAte + 1, ate: x.ate } : undefined } : { rotulo: t(x.o.rotulo), de: x.de, ate: x.ate }));
+      f.fases.forEach(x => g.push({ rotulo: t(x.nome), de: x.de, ate: x.ate, forte: true, depois: undefined }));
+      const linhasC = crono.map(x => [t(x.o.rotulo), x.elabAte ? this.intervalo(x.de, x.elabAte) : '—', x.elabAte ? (x.ate > x.elabAte ? this.intervalo(x.elabAte + 1, x.ate) : '—') : preencher(IMP.operacao, { per: this.intervalo(x.de, x.ate) })]);
+      sec('cronograma', IMP.cronograma, [{ k: 'p', txt: t(IMP.cronoTxt) }, { k: 'gantt', meses: M, linhas: g }, { k: 'nota', txt: t(IMP.legendaCrono) },
+        { k: 'tabela', cab: IMP.tabCrono.map(x => t(x)), larg: ['40%', '30%', '30%'], linhas: linhasC },
+        { k: 'nota', txt: t(IMP.cronoCusto) + (crono.some(x => x.excede) ? ' ' + t(IMP.cronoExcede) : '') }], IMP.chamadaCrono);
+    }
     // o ajuste recomendado (só quando o prazo recomendado difere do calculado)
     if (r.mostraSequencia) {
       const g: { rotulo: string; de: number; ate: number; forte?: boolean; marco?: string }[] = [];

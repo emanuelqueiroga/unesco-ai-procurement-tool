@@ -57,7 +57,7 @@ describe('relatório dinâmico · contexto, implementação e anexos', () => {
   });
   it('implementação: ajuste recomendado com piloto, tarefas com condição e decisões por fase', () => {
     const { m } = modelo(); const im = cap(m, 'implementacao');
-    expect(ids(im)).toEqual(['abertura', 'antes', 'ajuste', 'dias', 'papeis', 'ouvir', 'decisoes', 'painel', 'riscosPlano', 'depois']);
+    expect(ids(im)).toEqual(['abertura', 'antes', 'cronograma', 'ajuste', 'dias', 'papeis', 'ouvir', 'decisoes', 'painel', 'riscosPlano', 'depois']);
     const dias = texto(sec(im, 'dias'));
     expect(dias).toContain('Cotar sala'); expect(dias).toContain('Comparar o plano com as normas nacionais');
     expect((sec(im, 'decisoes').blocos[0] as any).linhas).toHaveLength(4);

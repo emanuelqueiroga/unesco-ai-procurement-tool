@@ -38,6 +38,7 @@ export const CTX = {
 
 export const IMP = {
   titulo: 'Implementação e acompanhamento', perguntas: ['O que vem primeiro?', 'Quem faz e quando?', 'Como saber se funciona?'],
+  cronograma: 'Cronograma de cada opção', chamadaCrono: 'Primeiro o que destrava, depois o que depende', cronoTxt: 'Cada opção começa quando o que ela precisa já está pronto. A barra escura é a elaboração; a clara, o acompanhamento ou a operação.', tabCrono: ['Opção', 'Elaboração', 'Acompanhamento'], meses: 'meses {de} a {ate}', mesUm: 'mês {de}', operacao: 'Operação nos {per}', legendaCrono: 'Barra escura: elaboração. Barra clara: acompanhamento ou operação.', cronoCusto: 'O custo foi calculado com todas as opções começando no mês 1. A ordem acima organiza o trabalho e não muda os valores.', cronoExcede: 'Alguma etapa passaria do prazo do plano e foi cortada no último mês: vale rever o prazo.',
   antes: 'O que vem antes de quê', chamadaAntes: 'A ordem certa evita gastar duas vezes',
   tabAntes: ['Primeiro', 'Depois', 'Por quê', 'Situação'],
   coordenacao: ['Coordenação nomeada', 'Todo o resto', 'Sem responsável, nenhuma tarefa tem dono'],

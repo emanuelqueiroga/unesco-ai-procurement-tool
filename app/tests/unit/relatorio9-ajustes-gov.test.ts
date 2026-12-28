@@ -166,3 +166,27 @@ describe('ajustes do relatório dinâmico · lote 4 (P2.2 e P2.4)', () => {
     expect(texto(sec(rel(soPolitica).m, 'anexos', 'premissas'))).not.toContain('Câmbio');
   });
 });
+
+describe('ajustes do relatório dinâmico · lote 5 (P2.1, cronograma)', () => {
+  const crono = (m: ModeloRelatorio) => sec(m, 'implementacao', 'cronograma')!.blocos;
+  it('uma linha por opção, na ordem do que vem antes, sem mudar o custo', () => {
+    const { m, f } = rel();
+    const g = crono(m).find(b => b.k === 'gantt') as any;
+    expect(g.linhas).toHaveLength(f.opcoes.filter(o => o.frente === 'governanca').length);
+    const linha = (r: string) => g.linhas.find((x: any) => x.rotulo === r);
+    const inv = linha('Inventário e curadoria de dados'), dp = linha('Proteção de dados pessoais e privacidade'), hosp = linha('Hospedagem segura e armazenamento de dados'), guia = linha('Diretrizes de contratação de IA e avaliação de fornecedores');
+    expect(inv.de).toBe(dp.ate + 1);                       // D4: dados pessoais antes do inventário
+    expect(hosp.de).toBeGreaterThan(Math.max(inv.ate, guia.ate)); // D2 e D3
+    expect(dp.depois).toEqual({ de: 9, ate: 24 });          // elaboração 1 a 8, acompanhamento até 24
+    expect(texto(crono(m))).toContain('O custo foi calculado com todas as opções começando no mês 1');
+    expect(f.total).toBe(4624136.44);
+  });
+  it('mês e ano quando há data de início; sumário com uma linha por desafio', () => {
+    const { m } = rel(c => { c.caso.rel9 = { versao: 1, inicio: '2027-03' }; });
+    const tb = crono(m).find(b => b.k === 'tabela') as any;
+    expect(tb.linhas[0][1]).toMatch(/^meses 1 a \d+ \(.*2027.*\)$/);
+    const g = sec(m, 'contexto', 'quando') || m.capitulos.flatMap(c => c.secoes).find(s => s.id === 'quando');
+    const gg = g!.blocos.find(b => b.k === 'gantt') as any;
+    expect(gg.linhas).toHaveLength(3); expect(gg.linhas[0].depois).toBeTruthy();
+  });
+});

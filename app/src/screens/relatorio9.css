@@ -56,7 +56,7 @@
 .rp8-gantt > div { display: grid; grid-template-columns: 60mm 1fr; gap: 3mm; align-items: center; padding-block: .8mm; }
 .rp8-gantt i { position: relative; display: block; block-size: 4mm; background: var(--rp-trilho); font-style: normal; }
 .rp8-gantt i b { position: absolute; inset-block: 0; background: var(--rp-barra); }
-.rp8-gantt .is-forte i b { background: var(--rp-azul); }
+.rp8-gantt .is-forte i b { background: var(--rp-azul); } .rp8-gantt i b.is-depois { background: var(--rp-barra); }
 .rp8-gantt i em { position: absolute; inset-block-start: -.6mm; block-size: 5.2mm; padding-inline-start: 1.2mm; border-inline-start: 1.4px solid var(--rp-ambar); color: var(--rp-ambar); font-style: normal; font-weight: 600; font-size: 7pt; line-height: 5mm; }
 .rp8-gantt i > small { padding-inline-start: 2mm; font-size: 7pt; line-height: 4mm; color: var(--rp-ambar); }
 .rp8-gantt .rp8-eixo i { background: none; } .rp8-gantt .rp8-eixo i small { position: absolute; transform: translateX(-50%); padding: 0; color: var(--rp-cinza); } .rp8-eixo > span { color: var(--rp-cinza); text-align: end; }
