@@ -1,0 +1,1084 @@
+{
+  "app": "ai-education-procurement-tool",
+  "tipo": "relatorio-governanca-m7",
+  "schemaVersion": "1.0",
+  "versoes": {
+    "schema": "1.0",
+    "catalogo": "catalogo-m7-1.0",
+    "referencias": "cambio 2026-12-28 · ILOSTAT/FMI/SSA da v022.1",
+    "motor": "motor-m7-1.0",
+    "conteudo": "conteudo-m7-1.0",
+    "app": "v022.1"
+  },
+  "geradoEm": "2026-12-28T01:28:21.136Z",
+  "situacao": "completo_revisao",
+  "totais": {
+    "economicoMinor": 76213440,
+    "recursoNovoMinor": 76213440,
+    "moeda": "BRL"
+  },
+  "planInput": {
+    "schemaVersion": "1.0",
+    "planId": "gov-1finxgy",
+    "revision": 1,
+    "locale": "pt",
+    "geradoEm": "2026-12-28T01:28:20.215Z",
+    "versions": {
+      "schema": "1.0",
+      "catalogo": "catalogo-m7-1.0",
+      "referencias": "cambio 2026-12-28 · ILOSTAT/FMI/SSA da v022.1",
+      "motor": "motor-m7-1.0",
+      "conteudo": "conteudo-m7-1.0",
+      "app": "v022.1"
+    },
+    "currency": {
+      "code": "BRL",
+      "minorUnitDigits": 2,
+      "fx": {
+        "pair": "USD/BRL",
+        "rate": 5.648619,
+        "date": "2026-12-28",
+        "source": "ExchangeRate-API (open.er-api.com), taxas de referência com base em USD",
+        "status": "atual"
+      },
+      "fxRates": {
+        "USD": 5.648619,
+        "EUR": 6.043042329825372,
+        "GBP": 7.22324253266599,
+        "MXN": 0.2844029144881868,
+        "ARS": 0.003465564147415864,
+        "CLP": 0.005573040693489779,
+        "COP": 0.0016600609979053674,
+        "PEN": 1.617846546542504,
+        "KES": 0.04344421695473353,
+        "NGN": 0.004047162785035693,
+        "ZAR": 0.31833553780581064,
+        "INR": 0.06073941597515677,
+        "CNY": 0.844880336443303,
+        "XOF": 0.009213053034947504,
+        "XAF": 0.009213053034947504,
+        "EGP": 0.10483405370389644,
+        "MAD": 0.5487908881160541
+      }
+    },
+    "context": {
+      "nome": "Plano de proteção de dados da rede demonstrativa",
+      "nomeProvisorio": false,
+      "rede": "",
+      "pais": "BRA",
+      "paisNome": "Brasil",
+      "nivel": "institucional",
+      "abrangencia": "Secretaria de educação e escolas da rede",
+      "area": "",
+      "responsavel": "Coordenação de dados educacionais",
+      "startDate": null,
+      "horizonMonths": 24,
+      "quantidades": [
+        {
+          "rotulo": "Estudantes",
+          "valor": 36604000,
+          "origem": "matrículas do país no ensino primário e secundário (Banco Mundial, grau A)",
+          "nacional": true
+        },
+        {
+          "rotulo": "Professores",
+          "valor": 1719225,
+          "origem": "professores do primário (2024) e do secundário (2024) do país, UIS via Banco Mundial, grau A",
+          "nacional": true
+        },
+        {
+          "rotulo": "Escolas",
+          "valor": 91510,
+          "origem": "estudantes ÷ 400 por escola (estimativa de referência, grau C)",
+          "nacional": true
+        }
+      ]
+    },
+    "selections": [
+      {
+        "optionId": "protecao-de-dados-pessoais-e-privacidade",
+        "option": "Proteção de dados pessoais e privacidade",
+        "optionPt": "Proteção de dados pessoais e privacidade",
+        "categoryId": "g11",
+        "categoryN": "1.1",
+        "category": "Regulação e salvaguardas de direitos humanos",
+        "challengeId": "G21",
+        "challenge": "Direitos e inovação responsável",
+        "priorityId": "governar",
+        "priority": "Governando a IA na educação",
+        "active": true
+      }
+    ],
+    "optionPlans": {
+      "protecao-de-dados-pessoais-e-privacidade": {
+        "optionId": "protecao-de-dados-pessoais-e-privacidade",
+        "active": true,
+        "rotulo": "Proteção de dados pessoais e privacidade",
+        "finalidade": "Organizar regras, procedimentos e responsabilidades para o tratamento de dados educacionais relacionado ao uso de IA.",
+        "limites": "A adequação às normas aplicáveis depende do país e do contexto; o plano não declara conformidade jurídica. Diagnóstico amplo, inventário completo de sistemas e infraestrutura técnica de proteção não estão cobertos: exigiriam escopo, esforço e custo próprios.",
+        "abrangencia": "",
+        "exclusoes": "",
+        "execucao": "a_definir",
+        "atividades": [
+          "Delimitar os tratamentos de dados e as interfaces institucionais cobertos",
+          "Redigir a proposta de regras e orientações",
+          "Consultar as partes interessadas e tratar os comentários",
+          "Definir procedimentos, responsabilidades e forma de revisão",
+          "Registrar a validação institucional e as pendências para adoção"
+        ],
+        "deliverables": [
+          {
+            "id": "ENT-01",
+            "title": "Delimitação do tratamento de dados",
+            "description": "Delimitação do tratamento de dados e das interfaces institucionais cobertas pela iniciativa.",
+            "optionId": "protecao-de-dados-pessoais-e-privacidade",
+            "executor": "Jurídico",
+            "approver": "Gabinete",
+            "startMonth": 1,
+            "endMonth": 2,
+            "dependencyIds": [],
+            "acceptanceCriterion": "Unidades, fluxos prioritários e exclusões identificados.",
+            "evidence": "Documento de escopo.",
+            "confirmationStatus": "confirmed",
+            "origem": "catalogo",
+            "retirada": false,
+            "sugeridoInicio": 1,
+            "sugeridoFim": 2
+          },
+          {
+            "id": "ENT-02",
+            "title": "Proposta de regras e orientações",
+            "description": "Proposta de regras e orientações para os tratamentos de dados abrangidos.",
+            "optionId": "protecao-de-dados-pessoais-e-privacidade",
+            "executor": "Jurídico",
+            "approver": "Gabinete",
+            "startMonth": 2,
+            "endMonth": 6,
+            "dependencyIds": [
+              "ENT-01"
+            ],
+            "acceptanceCriterion": "Minuta revisada pela área competente, com os comentários tratados.",
+            "evidence": "Minuta versionada.",
+            "confirmationStatus": "confirmed",
+            "origem": "catalogo",
+            "retirada": false,
+            "sugeridoInicio": 2,
+            "sugeridoFim": 6
+          },
+          {
+            "id": "ENT-03",
+            "title": "Procedimentos e responsabilidades",
+            "description": "Procedimentos e responsabilidades para aplicar e acompanhar as regras.",
+            "optionId": "protecao-de-dados-pessoais-e-privacidade",
+            "executor": "Jurídico",
+            "approver": "Gabinete",
+            "startMonth": 5,
+            "endMonth": 8,
+            "dependencyIds": [
+              "ENT-02"
+            ],
+            "acceptanceCriterion": "Áreas responsáveis identificadas e forma de revisão definida.",
+            "evidence": "Procedimentos documentados.",
+            "confirmationStatus": "confirmed",
+            "origem": "catalogo",
+            "retirada": false,
+            "sugeridoInicio": 5,
+            "sugeridoFim": 8
+          },
+          {
+            "id": "ENT-04",
+            "title": "Registro de validação institucional",
+            "description": "Registro de validação institucional e pendências para adoção.",
+            "optionId": "protecao-de-dados-pessoais-e-privacidade",
+            "executor": "Jurídico",
+            "approver": "Gabinete",
+            "startMonth": 8,
+            "endMonth": 12,
+            "dependencyIds": [
+              "ENT-02",
+              "ENT-03"
+            ],
+            "acceptanceCriterion": "Decisão ou encaminhamento registrado, com pendências e responsáveis visíveis.",
+            "evidence": "Registro da decisão ou do encaminhamento.",
+            "confirmationStatus": "confirmed",
+            "origem": "catalogo",
+            "retirada": false,
+            "sugeridoInicio": 8,
+            "sugeridoFim": 12
+          }
+        ],
+        "dependencies": [
+          {
+            "id": "D1",
+            "optionId": "protecao-de-dados-pessoais-e-privacidade",
+            "texto": "Norma nacional de proteção de dados aplicável identificada",
+            "selecionada": false,
+            "situacao": "condicao"
+          },
+          {
+            "id": "D2",
+            "optionId": "protecao-de-dados-pessoais-e-privacidade",
+            "texto": "Área ou encarregado de proteção de dados designado na instituição",
+            "selecionada": false,
+            "situacao": "condicao"
+          },
+          {
+            "id": "D3",
+            "optionId": "protecao-de-dados-pessoais-e-privacidade",
+            "texto": "Supervisão do cumprimento das regras",
+            "opcaoRelacionada": "Supervisão regulatória",
+            "selecionada": false,
+            "situacao": "condicao"
+          }
+        ],
+        "risks": [
+          {
+            "id": "R1",
+            "optionId": "protecao-de-dados-pessoais-e-privacidade",
+            "descricao": "Minuta incompatível com a norma nacional de proteção de dados",
+            "causa": "mudança ou interpretação divergente da norma nacional",
+            "consequencia": "Retrabalho e atraso na validação.",
+            "mitigacao": "Revisão pela área jurídica competente antes da consulta.",
+            "prazo": "",
+            "responsavel": "",
+            "sugerido": "Jurídico",
+            "confirmationStatus": "pending",
+            "origem": "catalogo"
+          },
+          {
+            "id": "R2",
+            "optionId": "protecao-de-dados-pessoais-e-privacidade",
+            "descricao": "Pouca participação na consulta",
+            "causa": "calendário curto ou pouca divulgação",
+            "consequencia": "Regras com pouca aderência às escolas e aos sistemas.",
+            "mitigacao": "Calendário de consulta com redes e escolas e retorno das contribuições.",
+            "prazo": "",
+            "responsavel": "",
+            "sugerido": "Gestão de dados educacionais",
+            "confirmationStatus": "pending",
+            "origem": "catalogo"
+          },
+          {
+            "id": "R3",
+            "optionId": "protecao-de-dados-pessoais-e-privacidade",
+            "descricao": "Fluxos de dados não mapeados",
+            "causa": "sistemas sem documentação",
+            "consequencia": "Regras que deixam de cobrir tratamentos relevantes.",
+            "mitigacao": "Registrar exclusões na delimitação (ENT-01) e tratá-las como pendência.",
+            "prazo": "",
+            "responsavel": "",
+            "sugerido": "Gestão de dados educacionais",
+            "confirmationStatus": "pending",
+            "origem": "catalogo"
+          },
+          {
+            "id": "R4",
+            "optionId": "protecao-de-dados-pessoais-e-privacidade",
+            "descricao": "Procedimentos sem responsável depois do plano",
+            "causa": "continuidade não decidida",
+            "consequencia": "Regras aprovadas sem aplicação.",
+            "mitigacao": "Definir a área responsável e decidir a continuidade do encarregado antes do fim do plano.",
+            "prazo": "",
+            "responsavel": "",
+            "sugerido": "Proteção de dados",
+            "confirmationStatus": "pending",
+            "origem": "catalogo"
+          }
+        ],
+        "indicators": [
+          {
+            "id": "I1",
+            "optionId": "protecao-de-dados-pessoais-e-privacidade",
+            "nome": "Entregas concluídas no prazo",
+            "tipo": "execucao",
+            "inicial": "",
+            "alvo": "",
+            "prazo": "",
+            "fonte": "Registro de entregas do plano",
+            "responsavel": "",
+            "confirmationStatus": "pending",
+            "origem": "catalogo"
+          },
+          {
+            "id": "I2",
+            "optionId": "protecao-de-dados-pessoais-e-privacidade",
+            "nome": "Custo executado em relação ao estimado",
+            "tipo": "execucao",
+            "inicial": "",
+            "alvo": "",
+            "prazo": "",
+            "fonte": "Execução orçamentária",
+            "responsavel": "",
+            "confirmationStatus": "pending",
+            "origem": "catalogo"
+          },
+          {
+            "id": "I3",
+            "optionId": "protecao-de-dados-pessoais-e-privacidade",
+            "nome": "Unidades abrangidas com os procedimentos adotados",
+            "tipo": "resultado",
+            "inicial": "",
+            "alvo": "",
+            "prazo": "",
+            "fonte": "Registro da área de proteção de dados",
+            "responsavel": "",
+            "confirmationStatus": "pending",
+            "origem": "catalogo"
+          }
+        ]
+      }
+    },
+    "roles": [
+      {
+        "id": "protecao-de-dados-pessoais-e-privacidade:p0",
+        "optionId": "protecao-de-dados-pessoais-e-privacidade",
+        "roleId": "Coordenação",
+        "rotulo": "Coordenação",
+        "perfil": 1,
+        "faz": "Lidera o trabalho e acompanha a norma até a aprovação e a publicação, que costumam levar mais tempo que a redação.",
+        "quantity": 1,
+        "dedicationBp": 5000,
+        "startMonth": 1,
+        "durationMonths": 12,
+        "durationRule": "own",
+        "monthlyMinor": 1010667,
+        "salaryParameters": {
+          "baseMinor": 800059,
+          "baseCurrency": "BRL",
+          "baseUsd": 1431.93,
+          "ano": 2025,
+          "inflacaoFator": 1.044,
+          "premioPct": 0,
+          "encargosFator": 1.21,
+          "fonte": "HS - Pesquisa Nacional por Amostra de Domicílios Contínua",
+          "metodo": "pais"
+        },
+        "coveredBp": 0,
+        "continuityEligible": false,
+        "originType": "official_statistic",
+        "sourceIds": [
+          "ilostat",
+          "fmi-inflacao",
+          "ssa-encargos",
+          "gov-quenia",
+          "equipe-ref"
+        ],
+        "confirmationStatus": "pending",
+        "referenceYear": 2025,
+        "confidenceGrade": "A",
+        "costClass": "operation"
+      },
+      {
+        "id": "protecao-de-dados-pessoais-e-privacidade:p1",
+        "optionId": "protecao-de-dados-pessoais-e-privacidade",
+        "roleId": "Especialista em direito de proteção de dados",
+        "rotulo": "Especialista em direito de proteção de dados",
+        "perfil": 2,
+        "faz": "Redige as regras de coleta, uso, guarda e compartilhamento de dados.",
+        "quantity": 2,
+        "dedicationBp": 10000,
+        "startMonth": 1,
+        "durationMonths": 8,
+        "durationRule": "option",
+        "monthlyMinor": 1059390,
+        "salaryParameters": {
+          "baseMinor": 655179,
+          "baseCurrency": "BRL",
+          "baseUsd": 1172.63,
+          "ano": 2025,
+          "inflacaoFator": 1.044,
+          "premioPct": 28,
+          "encargosFator": 1.21,
+          "fonte": "HS - Pesquisa Nacional por Amostra de Domicílios Contínua",
+          "metodo": "pais"
+        },
+        "coveredBp": 0,
+        "continuityEligible": false,
+        "originType": "official_statistic",
+        "sourceIds": [
+          "ilostat",
+          "fmi-inflacao",
+          "ssa-encargos",
+          "premio",
+          "gov-quenia",
+          "equipe-ref"
+        ],
+        "confirmationStatus": "pending",
+        "referenceYear": 2025,
+        "confidenceGrade": "A",
+        "costClass": "operation"
+      },
+      {
+        "id": "protecao-de-dados-pessoais-e-privacidade:p2",
+        "optionId": "protecao-de-dados-pessoais-e-privacidade",
+        "roleId": "Especialista em dados educacionais",
+        "rotulo": "Especialista em dados educacionais",
+        "perfil": 2,
+        "faz": "Mapeia os dados que as ferramentas de IA usam e os fluxos entre sistemas.",
+        "quantity": 1,
+        "dedicationBp": 10000,
+        "startMonth": 1,
+        "durationMonths": 8,
+        "durationRule": "option",
+        "monthlyMinor": 1059390,
+        "salaryParameters": {
+          "baseMinor": 655179,
+          "baseCurrency": "BRL",
+          "baseUsd": 1172.63,
+          "ano": 2025,
+          "inflacaoFator": 1.044,
+          "premioPct": 28,
+          "encargosFator": 1.21,
+          "fonte": "HS - Pesquisa Nacional por Amostra de Domicílios Contínua",
+          "metodo": "pais"
+        },
+        "coveredBp": 0,
+        "continuityEligible": false,
+        "originType": "official_statistic",
+        "sourceIds": [
+          "ilostat",
+          "fmi-inflacao",
+          "ssa-encargos",
+          "premio",
+          "gov-quenia",
+          "equipe-ref"
+        ],
+        "confirmationStatus": "pending",
+        "referenceYear": 2025,
+        "confidenceGrade": "A",
+        "costClass": "operation"
+      },
+      {
+        "id": "protecao-de-dados-pessoais-e-privacidade:p3",
+        "optionId": "protecao-de-dados-pessoais-e-privacidade",
+        "roleId": "Encarregado de proteção de dados",
+        "rotulo": "Encarregado de proteção de dados",
+        "perfil": 2,
+        "faz": "Traz a prática de proteção de dados, define os procedimentos e continua respondendo por eles durante todo o plano.",
+        "quantity": 1,
+        "dedicationBp": 5000,
+        "startMonth": 1,
+        "durationMonths": 24,
+        "durationRule": "plan",
+        "monthlyMinor": 1059390,
+        "salaryParameters": {
+          "baseMinor": 655179,
+          "baseCurrency": "BRL",
+          "baseUsd": 1172.63,
+          "ano": 2025,
+          "inflacaoFator": 1.044,
+          "premioPct": 28,
+          "encargosFator": 1.21,
+          "fonte": "HS - Pesquisa Nacional por Amostra de Domicílios Contínua",
+          "metodo": "pais"
+        },
+        "coveredBp": 0,
+        "continuityEligible": true,
+        "originType": "official_statistic",
+        "sourceIds": [
+          "ilostat",
+          "fmi-inflacao",
+          "ssa-encargos",
+          "premio",
+          "gov-quenia",
+          "equipe-ref"
+        ],
+        "confirmationStatus": "pending",
+        "referenceYear": 2025,
+        "confidenceGrade": "A",
+        "costClass": "operation"
+      },
+      {
+        "id": "protecao-de-dados-pessoais-e-privacidade:p4",
+        "optionId": "protecao-de-dados-pessoais-e-privacidade",
+        "roleId": "Analista de consulta pública",
+        "rotulo": "Analista de consulta pública",
+        "perfil": 3,
+        "faz": "Organiza a consulta pública e sistematiza as contribuições.",
+        "quantity": 1,
+        "dedicationBp": 10000,
+        "startMonth": 1,
+        "durationMonths": 8,
+        "durationRule": "option",
+        "monthlyMinor": 547242,
+        "salaryParameters": {
+          "baseMinor": 433205,
+          "baseCurrency": "BRL",
+          "baseUsd": 775.34,
+          "ano": 2025,
+          "inflacaoFator": 1.044,
+          "premioPct": 0,
+          "encargosFator": 1.21,
+          "fonte": "HS - Pesquisa Nacional por Amostra de Domicílios Contínua",
+          "metodo": "pais"
+        },
+        "coveredBp": 0,
+        "continuityEligible": false,
+        "originType": "official_statistic",
+        "sourceIds": [
+          "ilostat",
+          "fmi-inflacao",
+          "ssa-encargos",
+          "gov-quenia",
+          "equipe-ref"
+        ],
+        "confirmationStatus": "pending",
+        "referenceYear": 2025,
+        "confidenceGrade": "A",
+        "costClass": "operation"
+      },
+      {
+        "id": "protecao-de-dados-pessoais-e-privacidade:p5",
+        "optionId": "protecao-de-dados-pessoais-e-privacidade",
+        "roleId": "Apoio administrativo",
+        "rotulo": "Apoio administrativo",
+        "perfil": 4,
+        "faz": "Agenda, atas, documentação e tramitação.",
+        "quantity": 1,
+        "dedicationBp": 5000,
+        "startMonth": 1,
+        "durationMonths": 8,
+        "durationRule": "option",
+        "monthlyMinor": 349012,
+        "salaryParameters": {
+          "baseMinor": 276283,
+          "baseCurrency": "BRL",
+          "baseUsd": 494.49,
+          "ano": 2025,
+          "inflacaoFator": 1.044,
+          "premioPct": 0,
+          "encargosFator": 1.21,
+          "fonte": "HS - Pesquisa Nacional por Amostra de Domicílios Contínua",
+          "metodo": "pais"
+        },
+        "coveredBp": 0,
+        "continuityEligible": false,
+        "originType": "official_statistic",
+        "sourceIds": [
+          "ilostat",
+          "fmi-inflacao",
+          "ssa-encargos",
+          "gov-quenia",
+          "equipe-ref"
+        ],
+        "confirmationStatus": "pending",
+        "referenceYear": 2025,
+        "confidenceGrade": "A",
+        "costClass": "operation"
+      }
+    ],
+    "purchases": [],
+    "lines": [],
+    "additions": [
+      {
+        "id": "viagens",
+        "type": "viagens",
+        "rotulo": "Viagens e atividades presenciais",
+        "enabled": true,
+        "rateBp": 2500,
+        "basis": [
+          "trabalho"
+        ],
+        "exclusions": [],
+        "coveredBp": 0,
+        "originType": "study_or_case",
+        "sourceIds": [
+          "ad-viagens"
+        ],
+        "confirmationStatus": "pending",
+        "confidenceGrade": "B"
+      },
+      {
+        "id": "overhead",
+        "type": "overhead",
+        "rotulo": "Overhead (custos indiretos)",
+        "enabled": true,
+        "rateBp": 1500,
+        "basis": [
+          "trabalho",
+          "viagens"
+        ],
+        "exclusions": [],
+        "coveredBp": 0,
+        "originType": "study_or_case",
+        "sourceIds": [
+          "ad-overhead"
+        ],
+        "confirmationStatus": "pending",
+        "confidenceGrade": "B"
+      },
+      {
+        "id": "taxa",
+        "type": "taxa",
+        "rotulo": "Taxa administrativa",
+        "enabled": true,
+        "rateBp": 700,
+        "basis": [
+          "diretos",
+          "viagens"
+        ],
+        "exclusions": [],
+        "coveredBp": 0,
+        "originType": "study_or_case",
+        "sourceIds": [
+          "ad-taxa"
+        ],
+        "confirmationStatus": "pending",
+        "confidenceGrade": "B"
+      }
+    ],
+    "decisionRequest": {
+      "texto": "",
+      "condicoes": "",
+      "informado": false
+    },
+    "approval": null,
+    "confirmations": {
+      "premissas": true,
+      "adicionais": true,
+      "rota": true
+    },
+    "continuity": {
+      "months": 12,
+      "confirmed": false
+    },
+    "reviewEveryMonths": 6,
+    "moedaValores": null,
+    "fontes": [
+      {
+        "id": "gov-quenia",
+        "titulo": "Orçamento do órgão de proteção de dados do Quênia, 2021–2025 (Open Budget Kenya)",
+        "url": "https://openbudget.or.ke/project/1122002100_The_Office_of_the_Data_Protection_Commi/2024",
+        "natureza": "caso_comparativo",
+        "limitacoes": "caso comparativo de outro país: serve para comparar a ordem de grandeza, não é origem de salário local"
+      },
+      {
+        "id": "ilostat",
+        "titulo": "ILOSTAT (OIT): salário médio mensal dos empregados por ocupação",
+        "url": "https://ilostat.ilo.org/data/",
+        "natureza": "salario",
+        "territorio": "Brasil",
+        "unidade": "salário mensal",
+        "transformacao": "atualizado pela inflação do FMI até o ano de referência; × encargos do país; × prêmio de especialista nos papéis de IA, dados e segurança"
+      },
+      {
+        "id": "fmi-inflacao",
+        "titulo": "FMI, World Economic Outlook: inflação anual ao consumidor (PCPIPCH)",
+        "url": "https://www.imf.org/external/datamapper/PCPIPCH@WEO",
+        "natureza": "inflacao"
+      },
+      {
+        "id": "ssa-encargos",
+        "titulo": "Social Security Programs Throughout the World (SSA e ISSA)",
+        "url": "https://www.ssa.gov/policy/docs/progdesc/ssptw/2018-2019/americas/guide.html",
+        "natureza": "encargos",
+        "ano": 2019
+      },
+      {
+        "id": "equipe-ref",
+        "titulo": "Equipe de referência da ferramenta (grau C)",
+        "url": null,
+        "natureza": "premissa",
+        "limitacoes": "convenção da ferramenta, a calibrar com a rede"
+      },
+      {
+        "id": "premio",
+        "titulo": "Lightcast, Beyond the Buzz (2025): vagas que pedem competências de IA pagam 28% a mais (1,3 bilhão de anúncios)",
+        "url": "https://lightcast.io/resources/research/beyond-the-buzz-developing-the-ai-skills-employers-actually-need",
+        "natureza": "premissa"
+      },
+      {
+        "id": "ad-viagens",
+        "titulo": "Fundo Global, Data Explorer: orçamentos por categoria de custo, ciclos 5 a 7 (custos relacionados a viagens, TRC)",
+        "url": "https://data.theglobalfund.org/financial-insights",
+        "natureza": "premissa",
+        "limitacoes": "No Fundo Global, os custos de viagem e de atividades presenciais (passagens, diárias, transporte, oficinas, reuniões técnicas, capacitações e supervisão) somam 24,7% do orçamento dos programas, sem contar a compra de produtos de saúde e a cadeia de suprimentos, no ciclo 7 (27,6% no ciclo 6 e 28,2% no ciclo 5). O padrão arredonda para 25%."
+      },
+      {
+        "id": "ad-overhead",
+        "titulo": "EUA, 2 CFR 200.414(f): custos indiretos de até 15% dos custos diretos sem taxa negociada (revisão de 2024)",
+        "url": "https://www.ecfr.gov/current/title-2/subtitle-A/chapter-II/part-200/subpart-E/subject-group-ECFRd93f2a98b1f6455/section-200.414",
+        "natureza": "premissa",
+        "limitacoes": "Cobre o que a instituição gasta para o trabalho existir e não dá para atribuir a uma opção: espaço, TI, RH, contabilidade, jurídico. Para comparar: a União Europeia usa 7% nas subvenções comuns e 25% no Horizon Europe."
+      },
+      {
+        "id": "ad-taxa",
+        "titulo": "Política do UNSDG para fundos conjuntos da ONU: custos indiretos de 7% dos custos de programa (relatório financeiro do UN Energy MPTF, 2025)",
+        "url": "https://mptf.undp.org/sites/default/files/documents/2026-05/2025_annual_financial_report-un_energy_mptf.pdf",
+        "natureza": "premissa",
+        "limitacoes": "Cobrada por quem administra o recurso (agência da ONU, fundação de apoio, fundo). Se não houver intermediário, use 0%. Para comparar: a UNESCO cobra em média 8%; fundações de apoio no Brasil podem cobrar até 15% (Decreto 9.283/2018)."
+      },
+      {
+        "id": "cambio",
+        "titulo": "ExchangeRate-API (open.er-api.com), taxas de referência com base em USD",
+        "url": null,
+        "natureza": "cambio",
+        "ano": "2026-12-28"
+      }
+    ],
+    "__sig": {
+      "premissas": "1p4ebjn",
+      "adicionais": "1f89fgw"
+    }
+  },
+  "caso": {
+    "app": "ai-education-procurement-tool",
+    "formato": 14,
+    "versao": 14,
+    "v10": true,
+    "salvo": "2026-12-28T01:28:21.136Z",
+    "exemplo": "novo",
+    "caso": {
+      "pais": "BRA",
+      "editados": {},
+      "titulo": "",
+      "situacao": "nova",
+      "problema": "",
+      "resultado": "",
+      "linhaBase": "nao",
+      "alternativa": "",
+      "linhaBaseProblemas": [],
+      "linhaBaseMedida": "",
+      "linhaBaseProblemaTxt": "",
+      "impactos": [],
+      "impactoOutro": "",
+      "testes": [],
+      "tarefas": [],
+      "tarefaOutra": "",
+      "usuarios": [],
+      "afetados": [],
+      "consequencias": [
+        "nenhuma"
+      ],
+      "frequencia": "semanal",
+      "nFerramentas": "",
+      "conheceFerramentas": "",
+      "ferramentas": [],
+      "tipoTec": "",
+      "pagamento": "",
+      "licenca": "",
+      "adaptacao": "",
+      "poc": {
+        "participantes": "",
+        "meses": ""
+      },
+      "piloto": {
+        "escolas": "",
+        "participantes": "",
+        "meses": ""
+      },
+      "internet": "",
+      "escolasInternet": "",
+      "modeloDisp": "",
+      "dispExistem": "",
+      "formados": [],
+      "formacaoTipo": [],
+      "formacaoFormato": "",
+      "formacaoHoras": "",
+      "formacaoEstimativa": false,
+      "formacaoPaga": "",
+      "suporteQuem": "",
+      "suporteNivel": "",
+      "acompanhamento": "",
+      "implantacao": {
+        "escolas": "",
+        "pessoas": ""
+      },
+      "arquitetura": "",
+      "elegiveis": "",
+      "expansao": "ano1",
+      "horizonte": 3,
+      "curva": "linear",
+      "ondas": [
+        {
+          "ano": "",
+          "pct": ""
+        },
+        {
+          "ano": "",
+          "pct": ""
+        },
+        {
+          "ano": "",
+          "pct": ""
+        },
+        {
+          "ano": "",
+          "pct": ""
+        }
+      ],
+      "reposicaoDisp": "nao",
+      "rotacaoFormacao": "",
+      "publico": [],
+      "altCustoEfeito": {
+        "custo": {
+          "min": "",
+          "provavel": "",
+          "max": ""
+        },
+        "efeito": {
+          "min": "",
+          "provavel": "",
+          "max": ""
+        }
+      },
+      "volumeResultado": {
+        "unidade": "",
+        "volume": "",
+        "periodo": "mes"
+      },
+      "instrumentoTeste": "",
+      "contestacaoExiste": "",
+      "momentoUso": "",
+      "treino": "",
+      "tempoJornada": "",
+      "apoioEscola": "",
+      "revisao": {
+        "taxaAlerta": "",
+        "minutos": ""
+      },
+      "estrategiaCompra": "",
+      "dotacao": "",
+      "verificacao": "",
+      "ajustes": {},
+      "degrau": 2,
+      "rel7": {
+        "versao": 1,
+        "contexto": {
+          "nome": "Plano de proteção de dados da rede demonstrativa",
+          "nivel": "institucional",
+          "abrangencia": "Secretaria de educação e escolas da rede",
+          "responsavel": "Coordenação de dados educacionais"
+        },
+        "congelado": null,
+        "opcoes": {
+          "protecao-de-dados-pessoais-e-privacidade": {
+            "papeis": {
+              "Especialista em direito de proteção de dados": {
+                "ded": 100
+              }
+            },
+            "entregas": [
+              {
+                "id": "ENT-01",
+                "origem": "catalogo",
+                "status": "confirmed",
+                "executor": "Jurídico",
+                "aceite": "Gabinete",
+                "inicio": 1,
+                "fim": 2
+              },
+              {
+                "id": "ENT-02",
+                "origem": "catalogo",
+                "status": "confirmed",
+                "executor": "Jurídico",
+                "aceite": "Gabinete",
+                "inicio": 2,
+                "fim": 6
+              },
+              {
+                "id": "ENT-03",
+                "origem": "catalogo",
+                "status": "confirmed",
+                "executor": "Jurídico",
+                "aceite": "Gabinete",
+                "inicio": 5,
+                "fim": 8
+              },
+              {
+                "id": "ENT-04",
+                "origem": "catalogo",
+                "status": "confirmed",
+                "executor": "Jurídico",
+                "aceite": "Gabinete",
+                "inicio": 8,
+                "fim": 12
+              }
+            ],
+            "dependencias": {
+              "D1": "condicao",
+              "D2": "condicao",
+              "D3": "condicao"
+            }
+          }
+        },
+        "confirmacoes": {
+          "adicionais": "1f89fgw",
+          "rota": "1f89fgw",
+          "premissas": "1p4ebjn"
+        }
+      }
+    },
+    "ctx": {
+      "prioridades": [
+        "governar"
+      ],
+      "problemas": [
+        "G21"
+      ],
+      "govOrcamento": {
+        "quantidades": {
+          "equipeFte": 2,
+          "servidores": 50,
+          "horasServidor": 20
+        },
+        "fases": {
+          "piloto": {
+            "on": true,
+            "meses": 4,
+            "alcance": 5
+          },
+          "implantacao": {
+            "on": true,
+            "meses": 12,
+            "alcance": 33
+          },
+          "expansao": {
+            "on": true,
+            "meses": 12,
+            "alcance": 100
+          }
+        },
+        "sugeridos": {
+          "quantidades.equipeFte": "2",
+          "quantidades.servidores": "50",
+          "quantidades.horasServidor": "20",
+          "fases.piloto": "{\"on\":true,\"meses\":4,\"alcance\":5}",
+          "fases.implantacao": "{\"on\":true,\"meses\":12,\"alcance\":33}",
+          "fases.expansao": "{\"on\":true,\"meses\":12,\"alcance\":100}"
+        },
+        "moeda": "BRL",
+        "categorias": [
+          "g11"
+        ],
+        "itens": {
+          "g11": {
+            "opcoes": [
+              "Proteção de dados pessoais e privacidade"
+            ]
+          }
+        }
+      },
+      "subs": [],
+      "problemaOutro": "",
+      "etapas": {}
+    },
+    "resp": {},
+    "respC": {
+      "prioridades": true,
+      "problemas": true,
+      "govOrcamento.moeda": true,
+      "govOrcamento": true,
+      "govOrcamento.categorias": true,
+      "govOrcamento.itens.g11.opcoes": true,
+      "govOrcamento.itens.g13.opcoes": true,
+      "govOrcamento.itens.g31.opcoes": true,
+      "govOrcamento.itens.g33.opcoes": true
+    },
+    "respDet": {},
+    "revisar": [],
+    "feitos": {},
+    "custo": {
+      "base": "caso",
+      "cfg": null,
+      "editado": false
+    },
+    "moeda": {
+      "cod": "BRL",
+      "taxa": "",
+      "taxaDe": "",
+      "doPais": "BRA"
+    },
+    "lang": "pt",
+    "origem": {
+      "nivel": "padrao",
+      "local": "padrao",
+      "situacao": "padrao",
+      "etapas": "padrao",
+      "grade": "padrao",
+      "publico": "padrao",
+      "prioridades": "informado",
+      "problemas": "informado",
+      "olhando": "padrao",
+      "problema": "padrao",
+      "impactos": "padrao",
+      "resultado": "padrao",
+      "linhaBase": "padrao",
+      "alternativa": "padrao",
+      "altCustoEfeito": "padrao",
+      "volumeResultado": "padrao",
+      "testes": "padrao",
+      "instrumentoTeste": "padrao",
+      "tarefas": "padrao",
+      "titulo": "padrao",
+      "usuarios": "padrao",
+      "afetados": "padrao",
+      "consequencias": "padrao",
+      "frequencia": "padrao",
+      "contestacaoExiste": "padrao",
+      "momentoUso": "padrao",
+      "nFerramentas": "padrao",
+      "conheceFerramentas": "padrao",
+      "ferramentas": "padrao",
+      "tipoTec": "padrao",
+      "pagamento": "padrao",
+      "licenca": "padrao",
+      "adaptacao": "padrao",
+      "piloto": "padrao",
+      "treino": "padrao",
+      "internet": "padrao",
+      "escolasInternet": "padrao",
+      "modeloDisp": "padrao",
+      "dispExistem": "padrao",
+      "formados": "padrao",
+      "formacaoTipo": "padrao",
+      "formacaoFormato": "padrao",
+      "formacaoHoras": "padrao",
+      "formacaoPaga": "padrao",
+      "tempoJornada": "padrao",
+      "suporteQuem": "padrao",
+      "suporteNivel": "padrao",
+      "acompanhamento": "padrao",
+      "apoioEscola": "padrao",
+      "revisao": "padrao",
+      "implantacao": "padrao",
+      "estrategiaCompra": "padrao",
+      "dotacao": "padrao",
+      "arquitetura": "padrao",
+      "verificacao": "padrao",
+      "elegiveis": "padrao",
+      "expansao": "padrao",
+      "horizonte": "padrao",
+      "curva": "padrao",
+      "ondas": "padrao",
+      "reposicaoDisp": "padrao",
+      "rotacaoFormacao": "padrao",
+      "piloto.escolas": "padrao",
+      "piloto.participantes": "padrao",
+      "piloto.meses": "padrao",
+      "poc.participantes": "padrao",
+      "poc.meses": "padrao",
+      "implantacao.escolas": "padrao",
+      "implantacao.pessoas": "padrao",
+      "g-comite": "padrao",
+      "g-politica": "padrao",
+      "g-legislacao": "padrao",
+      "g-dados": "padrao",
+      "g-etica": "padrao",
+      "g-compras": "padrao",
+      "govOrcamento.moeda": "informado",
+      "govOrcamento.categorias": "informado",
+      "govOrcamento.itens.g11.opcoes": "informado",
+      "govOrcamento.itens.g13.opcoes": "informado",
+      "govOrcamento.itens.g31.opcoes": "informado",
+      "govOrcamento.itens.g33.opcoes": "informado"
+    },
+    "sugestoes": {},
+    "modo": "essencial",
+    "capitulo": {
+      "atual": 3,
+      "pergunta": "gov-adicionais"
+    }
+  }
+}

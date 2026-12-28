@@ -1,0 +1,47 @@
+/* v022.1 · Modelo 7: etapas de preenchimento */
+.m7f-etapas { background: #fff; border-block-end: 1px solid var(--m7-linha); padding: 8px 16px; overflow-x: auto; }
+.m7f-etapas ol { display: flex; gap: 4px; list-style: none; margin: 0 auto; padding: 0; max-inline-size: 1200px; }
+.m7f-etapas a { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 6px; color: var(--m7-txt); text-decoration: none; font-size: 13px; white-space: nowrap; }
+.m7f-etapas a[aria-current="step"] { background: var(--m7-azul); color: #fff; }
+.m7f-etapas a:hover { background: var(--m7-azul-cl); }
+.m7f-etapas a[aria-current="step"]:hover { background: var(--m7-azul); }
+.m7f-n { display: inline-grid; place-items: center; inline-size: 20px; block-size: 20px; border-radius: 50%; border: 1px solid currentColor; font-size: 11px; }
+.m7f-pendn { background: var(--m7-pend-cl); color: var(--m7-pend); border-radius: 999px; padding: 0 6px; font-size: 11px; font-weight: 700; }
+.m7f h1 { font-family: 'Source Serif 4', Georgia, serif; color: var(--m7-ink); margin: 4px 0 12px; }
+.m7f h1:focus { outline: none; }
+.m7f h3 { margin: 20px 0 6px; color: var(--m7-ink); }
+.m7f h4 { margin: 16px 0 6px; color: var(--m7-ink); font-size: 15px; }
+.m7f-op { border-block-start: 2px solid var(--m7-azul); margin-block-start: 18px; padding-block-start: 6px; }
+.m7f-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 16px; margin-block-end: 8px; }
+.m7f-grade4 { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.m7f-campo { display: flex; flex-direction: column; gap: 3px; font-size: 14px; }
+.m7f-campo label { font-weight: 600; color: var(--m7-ink); font-size: 13px; }
+.m7f-campo input:not([type="checkbox"]), .m7f-campo select, .m7f-campo textarea { font: inherit; padding: 6px 8px; border: 1px solid #8a94a3; border-radius: 4px; background: #fff; min-inline-size: 0; }
+.m7f-campo input:focus-visible, .m7f-campo select:focus-visible, .m7f-campo textarea:focus-visible { outline: 3px solid #ffbf47; outline-offset: 1px; }
+.m7f-campo small { color: var(--m7-cinza); font-size: 12px; }
+.m7f-campo.erro input { border-color: #a62631; }
+.m7f-erro { color: #a62631 !important; font-weight: 600; }
+.m7f-tab .m7f-campo label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.m7f-tab td { min-inline-size: 90px; }
+.m7f-entrega { border: 1px solid var(--m7-linha); border-radius: 6px; padding: 10px 12px; margin-block-end: 8px; }
+.m7f-entrega.retirada { opacity: .65; border-style: dashed; }
+.m7f-entrega-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-block-end: 6px; }
+.m7f-estado { display: inline-flex; gap: 10px; align-items: center; }
+.m7f-mais { background: #fff; color: var(--m7-azul); border: 1px dashed var(--m7-azul); border-radius: 6px; padding: 6px 12px; font: inherit; font-weight: 600; cursor: pointer; }
+.m7f-deps { border: 0; padding: 0; margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
+.m7f-deps legend { font-weight: 600; font-size: 13px; margin-inline-end: 8px; float: left; }
+.m7f-check { display: flex; gap: 8px; align-items: flex-start; font-weight: 600; }
+.m7f-dimensoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-block-end: 8px; }
+.m7f-dimensoes > div { border: 1px solid var(--m7-linha); border-radius: 6px; padding: 10px 14px; display: flex; flex-direction: column; }
+.m7f-dimensoes span, .m7f-dimensoes small { color: var(--m7-cinza); font-size: 13px; }
+.m7f-dimensoes b { font-size: 20px; color: var(--m7-ink); }
+.m7f-pend { list-style: none; padding: 0; margin: 0; }
+.m7f-pend li { padding: 6px 0; border-block-end: 1px solid var(--m7-linha); }
+.m7f-pend li.erro .m7-chip { background: #fbe6e8; color: #a62631; }
+.m7f-pend li.pendencia .m7-chip { background: var(--m7-pend-cl); color: var(--m7-pend); }
+.m7f-pag { display: flex; justify-content: space-between; margin-block-start: 24px; padding-block-start: 12px; border-block-start: 1px solid var(--m7-linha); }
+.m7f-pag a, .m7f-botao { color: var(--m7-azul); font-weight: 600; }
+.m7f-botao { display: inline-block; background: var(--m7-azul); color: #fff !important; padding: 8px 16px; border-radius: 6px; text-decoration: none; }
+.m7f caption { text-align: start; font-weight: 600; padding: 6px 0; color: var(--m7-ink); }
+.m7f-tab td { min-inline-size: 70px; } .m7f-tab input { max-inline-size: 84px; }
+.m7-barra > button { flex: 0 0 auto; }

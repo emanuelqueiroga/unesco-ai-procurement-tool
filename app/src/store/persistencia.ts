@@ -36,9 +36,17 @@ export function carregar(st: StorageLike | null = storagePadrao(), chaveV14: str
   return null;
 }
 
+/** v022.1 (Modelo 7, DAT-01): situação do último salvamento, para a interface dizer se salvou ou não. */
+export interface SituacaoSalvo { ok: boolean | null; em: number }
+let situacaoSalvo: SituacaoSalvo = { ok: null, em: 0 };
+const ouvintesSalvo = new Set<(s: SituacaoSalvo) => void>();
+export const lerSituacaoSalvo = () => situacaoSalvo;
+export function ouvirSalvamento(fn: (s: SituacaoSalvo) => void): () => void { ouvintesSalvo.add(fn); return () => { ouvintesSalvo.delete(fn); }; }
+function marcarSalvo(ok: boolean) { situacaoSalvo = { ok, em: Date.now() }; ouvintesSalvo.forEach(f => f(situacaoSalvo)); }
+
 export function salvar(estado: Estado14, st: StorageLike | null = storagePadrao(), chaveV14: string = CHAVE): boolean {
-  if (!st) return false;
-  try { st.setItem(chaveV14, JSON.stringify(soEstado(estado))); return true; } catch (e) { return false; }
+  if (!st) { marcarSalvo(false); return false; }
+  try { st.setItem(chaveV14, JSON.stringify(soEstado(estado))); marcarSalvo(true); return true; } catch (e) { marcarSalvo(false); return false; }
 }
 
 /** Liga o store ao storage: carrega o caso guardado e grava a cada mudança de estado (com um pequeno atraso).
