@@ -173,3 +173,7 @@
   .m7-nav .m7-modo { display: none; }
   .m7-tela [id^="m7-"] { scroll-margin-block-start: 8px; }
 }
+
+/* texto justificado (pedido do Emanuel) */
+.m7-doc p, .m7-doc li { text-align: justify; hyphens: auto; }
+.m7-doc [dir='rtl'] p, .m7-doc:lang(zh) p { text-align: start; }

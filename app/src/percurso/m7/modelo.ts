@@ -5,6 +5,7 @@ import { t } from '../textos';
 import type { PlanInput, Resultado, CostLine, Situation, OptionPlan, Deliverable, ValidationIssue } from './tipos';
 import { somar } from './motor';
 import { dataExibicao } from './deEstado';
+import { resumoExecutivo } from './resumo';
 
 export type Grafico =
   | { g: 'barras'; itens: { rotulo: string; valor: number; txt: string; forte?: boolean; sub?: string }[] }
@@ -79,76 +80,12 @@ export function modeloDe(inp: PlanInput, res: Resultado, F: Fmt): ReportModel {
       out.push(j > k + 1 ? cs[k] + '–' + cs[j] : j === k + 1 ? cs[k] + ', ' + cs[j] : cs[k]); k = j + 1; }
     return out.join(', '); };
 
-  // ======================================================= camada 1: síntese para decisão
-  const s1: Secao[] = [];
+  // ======================================================= camada 1: painel e resumo executivo
   const caminho: Bloco = { k: 'grafico', gr: { g: 'caminho', passos: sel.length === 1
     ? [{ rotulo: t('Prioridade'), nome: sel[0].priority }, { rotulo: t('Desafio'), nome: sel[0].challenge }, { rotulo: t('Categoria'), nome: sel[0].categoryN + ' ' + sel[0].category }, { rotulo: t('Opção'), nome: sel[0].option }]
     : [{ rotulo: t('Prioridade'), nome: sel[0]?.priority || '' }, { rotulo: t('Desafios'), nome: nDes }, { rotulo: t('Opções'), nome: nOpc }] } };
-  const proposta = sel.length === 1
-    ? t('Considera-se a opção “{o}”, da categoria {n} {c}, para {f}.', { o: sel[0].option, n: sel[0].categoryN, c: sel[0].category, f: minuscula(ops[0]?.finalidade || t('finalidade a definir')) })
-    : t('Consideram-se {o} em {d}: {lista}.', { o: nOpc, d: nDes, lista: sel.map(s => s.option).join('; ') });
-  const abr = inp.context.abrangencia.trim() ? t('Abrangência: {a}.', { a: semPonto(inp.context.abrangencia) }) : t('Abrangência a definir.');
-  s1.push({ id: 'proposta', titulo: t('Proposta'), revisar: 'opcoes', blocos: [{ k: 'p', txt: proposta, forte: true }, { k: 'p', txt: t('Para: {r}.', { r: semPonto(rede) }) + ' ' + abr }, ...(ops[0]?.limites && sel.length === 1 ? [{ k: 'p', txt: ops[0].limites, nota: true } as Bloco] : [])] });
-
-  const conf = todasEnts.filter(d => d.confirmationStatus === 'confirmed').length;
-  s1.push({ id: 'entregas', titulo: t('Resultado e entregas'), revisar: 'entregas', blocos: todasEnts.length ? [
-    { k: 'lista', itens: todasEnts.map(d => ({ txt: d.title, chip: estadoEnt(d), chipTipo: d.confirmationStatus === 'confirmed' ? 'ok' : 'pend' })) },
-    { k: 'p', nota: true, txt: conf === todasEnts.length ? t('Todas as entregas foram confirmadas pela rede.') : conf ? t('{c} de {n} entregas confirmadas; as demais são propostas que a rede precisa validar.', { c: conf, n: todasEnts.length }) : t('As entregas são propostas e ainda precisam ser confirmadas pela rede.') },
-  ] : [{ k: 'aviso', tipo: 'pend', txt: t('Entregas a definir.') }] });
-
-  const ganttEnt = todasEnts.map(d => ({ rotulo: d.id + ' ' + d.title, de: (d.startMonth as number) || d.sugeridoInicio || 0, ate: (d.endMonth as number) || d.sugeridoFim || 0, tipo: 'entrega' as const, pendente: d.confirmationStatus !== 'confirmed' })).filter(x => x.de && x.ate);
-  const excl = ops.map(o => o.exclusoes).filter(Boolean);
-  s1.push({ id: 'prazo', titulo: t('Prazo e abrangência'), revisar: 'execucao', blocos: [{ k: 'duas', esq: [
-    { k: 'kv', itens: [[t('Horizonte'), horizonteTxt], [t('Nível'), inp.context.nivel ? t(NIVEIS[inp.context.nivel]) : ADEF()], [t('Abrangência'), inp.context.abrangencia || ADEF()], ...(excl.length ? [[t('Exclusões'), excl.join('; ')] as [string, string]] : [])] },
-    ...(ganttEnt.some(g => g.pendente) ? [{ k: 'p', nota: true, txt: t('Prazos tracejados são sugestões ainda não confirmadas.') } as Bloco] : []),
-  ], dir: ganttEnt.length ? [{ k: 'grafico', gr: { g: 'gantt', meses: H, linhas: ganttEnt } }] : [] }] });
-
-  const anos = T.porAno.map(a => ({ rotulo: t('Ano {n}', { n: a.ano }), sub: inp.context.startDate ? faixa(inp, a.de, a.ate) : t('meses {a} a {b}', { a: a.de, b: a.ate }), valor: a.econ, txt: F.m(a.econ) }));
-  const semPreco = pend.map(l => l.rotulo);
-  const custoTxt = [
-    t('{r} de {v} em {m}.', { r: rotCusto, v: F.m(T.econ), m: mesesTxt }),
-    t('{d} correspondem às opções e {a} aos adicionais considerados.', { d: F.m(T.direto), a: F.m(T.adicionais) }),
-    T.coberto > 0 ? t('Recurso novo estimado: {n}; {c} já cobertos por recursos existentes.', { n: F.m(T.novo), c: F.m(T.coberto) }) : t('No cenário-base, todo o valor exige recurso novo.'),
-    t('Média de {x} no período; os desembolsos podem variar entre os meses.', { x: F.m(T.mediaMensal) }),
-  ];
-  s1.push({ id: 'custo', titulo: t('Custo e recursos'), revisar: 'recursos', blocos: [
-    { k: 'numeros', itens: [{ rotulo: rotCusto, valor: F.m(T.econ), sub: mesesTxt }, { rotulo: t('Recurso novo estimado'), valor: F.m(T.novo) }, { rotulo: t('Média no período'), valor: F.m(T.mediaMensal), sub: t('por mês') }] },
-    { k: 'duas', esq: [{ k: 'p', txt: custoTxt.join(' ') }, { k: 'p', nota: true, txt: t('Estimativa baseada em referências e premissas descritas na memória de cálculo.') },
-      ...(semPreco.length ? [{ k: 'aviso', tipo: 'pend', txt: t('Valor pendente; não incluído no total conhecido: {x}.', { x: semPreco.join('; ') }) } as Bloco] : [])],
-      dir: [{ k: 'grafico', titulo: t('Custo por ano'), gr: { g: 'colunas', itens: anos } }, { k: 'grafico', gr: { g: 'pilha', partes: [{ rotulo: t('Opções'), valor: T.direto, txt: F.m(T.direto) }, { rotulo: t('Adicionais'), valor: T.adicionais, txt: F.m(T.adicionais) }] } }] },
-  ] });
-
-  // incertezas: até três, as de maior relevância para a próxima decisão, com impacto só quando calculável
-  const inc: { txt: string; v?: number }[] = [];
-  if (pend.length) inc.push({ txt: t('{n} componente(s) sem valor: o total conhecido é parcial.', { n: pend.length }) });
-  const sal = cen('salarios');
-  if (!inp.confirmations.premissas && sal) inc.push({ txt: t('Equipe, prazos e salários ainda não confirmados: custos salariais 10% maiores somariam {v}.', { v: F.m(sal.diferenca) }), v: sal.diferenca });
-  const tz = cen('taxa_zero');
-  if (!inp.confirmations.adicionais) inc.push({ txt: tz ? t('Rota de execução a confirmar: sem intermediário, a taxa administrativa ({v}) não existiria.', { v: F.m(-tz.diferenca) }) : t('Percentuais dos custos adicionais a confirmar.'), v: tz ? -tz.diferenca : undefined });
   const condicoes = ops.flatMap(o => o.dependencies.filter(d => d.situacao === 'condicao'));
-  if (todasEnts.length && conf < todasEnts.length) inc.push({ txt: t('{n} de {t} entregas ainda são propostas: áreas responsáveis e prazos a confirmar.', { n: todasEnts.length - conf, t: todasEnts.length }) });
-  if (condicoes.length) inc.push({ txt: t('Condições externas assumidas para o planejamento: {x}.', { x: condicoes.map(d => semPonto(d.texto) + (d.responsavel ? ' (' + semPonto(d.responsavel) + (d.quando ? ', ' + semPonto(d.quando) : '') + ')' : '')).join('; ') }) });
-  if (!todasEnts.length) inc.push({ txt: t('Entregas a definir.') });
-  if (!res.continuidade.semBase && !inp.continuity.confirmed) inc.push({ txt: t('Continuidade depois do plano a decidir (cenário de {v} por {m} meses).', { v: F.m(res.continuidade.total), m: res.continuidade.meses }) });
-  const inc3 = inc.slice(0, 3);
-  // AJ-19: gráfico de variação (cenários), com o sinal de cada mudança no total
-  const varia = [sal ? { rotulo: t('Salários +10%'), d: sal.diferenca } : null, tz ? { rotulo: t('Taxa administrativa zero'), d: tz.diferenca } : null].filter(Boolean) as { rotulo: string; d: number }[];
-  s1.push({ id: 'incertezas', titulo: t('Principais incertezas'), revisar: 'revisao', blocos: [{ k: 'duas', esq: [{ k: 'lista', itens: inc3.map(x => ({ txt: x.txt })) }],
-    dir: varia.length ? [{ k: 'grafico', titulo: t('Variação no total em cenários hipotéticos'), gr: { g: 'barras', itens: varia.map((x, i) => ({ rotulo: x.rotulo, valor: Math.abs(x.d), txt: (x.d >= 0 ? '+' : '−') + F.m(Math.abs(x.d)), forte: i === 0 })) } }] : [] }] });
-
-  const pedido = inp.decisionRequest.informado ? inp.decisionRequest.texto : t('Validar escopo e premissas para concluir o planejamento.');
-  const passos: string[][] = [];
-  if (!inp.confirmations.premissas || !inp.confirmations.adicionais) passos.push([t('Validar entregas, prazos, composição da equipe e bases dos adicionais'), area(inp.context.responsavel), t('Agora')]);
-  if (todasEnts.some(d => d.confirmationStatus !== 'confirmed')) passos.push([t('Confirmar entregas e áreas executoras e de aceite'), area(inp.context.responsavel), t('Antes de concluir o planejamento')]);
-  for (const d of condicoes) passos.push([t('Acompanhar a condição: {x}', { x: semPonto(d.texto) }), d.responsavel ? semPonto(d.responsavel) : t('Área responsável a designar'), d.quando ? semPonto(d.quando) : t('a definir')]);
-  passos.push([t('Comparar custo e entregas com o plano'), area(inp.context.responsavel), t('A cada {n} meses', { n: inp.reviewEveryMonths })]);
-  if (!res.continuidade.semBase) passos.push([t('Decidir sobre a continuidade dos componentes que permanecem'), area(inp.context.responsavel), t('Antes do mês {m}', { m: H })]);
-  s1.push({ id: 'decisao', titulo: t('Decisão e próximos passos'), revisar: 'revisao', blocos: [
-    { k: 'aviso', tipo: 'info', txt: t('Pedido: {p}', { p: pedido }) + (inp.decisionRequest.condicoes ? ' ' + t('Condições: {c}', { c: inp.decisionRequest.condicoes }) : '') },
-    ...(inp.approval ? [{ k: 'p', nota: true, txt: t('Aprovação registrada pelo usuário em {d} ({e}; origem: {o}).', { d: inp.approval.data || '—', e: inp.approval.escopo || '—', o: inp.approval.origem || '—' }) } as Bloco] : []),
-    { k: 'tabela', cab: [t('Ação'), t('Área responsável'), t('Quando')], linhas: passos },
-  ] });
-  s1.push({ id: 'aprofundar', titulo: t('Aprofundamento'), blocos: [{ k: 'links', itens: [...sel.map(s => ({ txt: t('Ficha da opção: {o}', { o: s.option }), href: L2('op-' + s.optionId) })), { txt: t('Memória de cálculo'), href: '#m7-memoria' }] }] });
+  const s1: Secao[] = resumoExecutivo(inp, res, { F, H, faixa: (de, ate) => faixa(inp, de, ate), horizonteTxt, area, semPonto, minuscula, NIVEIS, EXECUCAO });
 
   // ======================================================= camada 2: execução e orçamento
   const s2: Secao[] = [];
@@ -312,7 +249,7 @@ export function modeloDe(inp: PlanInput, res: Resultado, F: Fmt): ReportModel {
     subtitulo: [inp.context.rede, inp.context.paisNome].filter(Boolean).join(' · ') + (inp.context.rede || inp.context.paisNome ? ' · ' : '') + t('revisão {r}', { r: inp.revision }) + ' · ' + dataG,
     identificacao: [[t('Plano'), titulo], [t('Situação'), sitR], [t('Gerado em'), dataExibicao(inp.geradoEm, inp.fuso, true) + (inp.fuso ? ' (' + inp.fuso + ')' : '')], [t('Aplicação'), inp.versions.app], [t('Motor de cálculo'), inp.versions.motor], [t('Catálogo de opções'), inp.versions.catalogo], [t('Conteúdo do relatório'), inp.versions.conteudo], [t('Revisão do plano'), String(inp.revision)]],
     camadas: [
-      { id: 'sintese', n: 1, titulo: t('Síntese para decisão'), desc: t('O que se propõe, o que será entregue, quanto custa, o que ainda falta e o que se pede.'), secoes: s1 },
+      { id: 'sintese', n: 1, titulo: t('Resumo executivo'), desc: t('Painel de indicadores, justificativa, alternativas, custos, riscos e recomendação.'), secoes: s1 },
       { id: 'execucao', n: 2, titulo: t('Execução e orçamento'), desc: t('Fichas das opções, cronograma, orçamento no tempo, adicionais e plano de ação.'), secoes: s2 },
       { id: 'memoria', n: 3, titulo: t('Memória de cálculo'), desc: t('Cada linha de custo, suas bases, fontes, sensibilidade e reconciliação.'), secoes: s3 },
     ],

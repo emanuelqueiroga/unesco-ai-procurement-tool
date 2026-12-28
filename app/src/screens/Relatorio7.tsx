@@ -179,7 +179,7 @@ export function PaginaRelatorio7() {
       <label className="m7-modelo">{t('Modelo')} <select value="v7" onChange={e => { window.location.hash = href.plano(('relatorio-' + e.target.value) as any); }}>
         {['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7'].map(v => <option key={v} value={v}>{t('Modelo {n}', { n: v.slice(1) })}</option>)}</select></label>
       {!vazio ? <details className="m7-menu"><summary>{gerando ? t('Gerando…') : t('Exportar')}</summary><div role="group" aria-label={t('Exportar')}>
-        {([['completo', t('Relatório completo (PDF)')], ['sintese', t('Síntese para decisão (PDF)')], ['execucao', t('Execução e orçamento (PDF)')], ['memoria', t('Memória de cálculo (PDF)')]] as [QualPdf, string][]).map(([k, r]) =>
+        {([['completo', t('Relatório completo (PDF)')], ['sintese', t('Resumo executivo (PDF)')], ['execucao', t('Execução e orçamento (PDF)')], ['memoria', t('Memória de cálculo (PDF)')]] as [QualPdf, string][]).map(([k, r]) =>
           <button key={k} type="button" onClick={() => exportar(k)} disabled={!!gerando} aria-busy={gerando === k}>{r}</button>)}
         <button type="button" onClick={() => baixarTexto(m.arquivo + '.json', jsonM7(m, s))}>{t('JSON do caso')}</button>
         <label className="m7-importar">{t('Importar JSON')}<input ref={arq} type="file" accept="application/json,.json" onChange={e => importar(e.target.files?.[0])} /></label>

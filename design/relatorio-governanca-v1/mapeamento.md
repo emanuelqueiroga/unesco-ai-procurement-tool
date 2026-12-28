@@ -107,3 +107,13 @@ node tests/e2e/m7-aceite.cjs
 Testes: unitários 929 aprovados (46 arquivos), incluindo 9 de `m7-superficies`; roteiro `tests/e2e/m7-aceite.cjs` com 16 verificações aprovadas em pt, ar e zh.
 
 Limitações conhecidas: zoom de 200% não testado; CA-39 não simulado; ajustes salvos pelo Modelo 7 antes desta rodada não são migrados; o editor original da equipe continua existindo ao lado do editor único (os dois gravam o mesmo dado); nota técnica e planilha da metodologia fora do repositório não foram atualizadas; textos digitados pelo usuário (nomes, responsáveis) não são traduzidos.
+
+## Resumo executivo (proposta "Resumo executivo: estrutura e requisitos funcionais")
+
+A camada 1 deixou de ser a "Síntese para decisão" e passou a ser o resumo executivo, em `percurso/m7/resumo.ts`, com a mesma fonte de dados das camadas 2 e 3. Textos justificados na tela e no PDF (árabe e chinês ficam alinhados ao início).
+
+- Painel executivo antes da narrativa: investimento, duração, beneficiários, custo por beneficiário, maturidade tecnológica, entregáveis, risco global, recomendação e prontidão em cinco dimensões.
+- Seções: identificação; contexto e justificativa; objeto e objetivos; escopo; beneficiários; estratégia de procurement; alternativas e value for money (plano proposto, execução direta, plano sem continuidade e não fazer, com TCO em 3 e 5 anos); viabilidade (critérios explícitos e o que falta); estimativa financeira (composição, CapEx/OpEx, recorrente, TCO, disponibilidade, déficit, contingência); cronograma; equipe e governança; riscos (matriz P × I, condições impeditivas, requisitos legais); resultados; sustentabilidade; elementos específicos de IA; recomendação executiva (quatro níveis por regras fixas, justificativa, decisões sujeitas à aprovação e próximos passos).
+- Campos novos: probabilidade e impacto de cada risco (etapa 5; o cadastro sugere valores, marcados como sugestão) e recurso disponível com a fonte (etapa 6).
+- O que não existe nos dados aparece como lacuna (por exemplo, TRL, modalidade de compra, contingência), nunca como número inventado. A comparação de desenvolvimento próprio, solução comercial, aberta ou híbrida não se aplica às opções sem tecnologia.
+- Testes: `tests/unit/m7-resumo.test.ts` (7); roteiro e2e com a verificação do resumo (17 verificações em pt, en, ar e zh). O resumo tem 8 páginas em português e 6 em chinês, acima das 3 a 5 da proposta.

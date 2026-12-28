@@ -61,8 +61,11 @@ const K = 'protecao-de-dados-pessoais-e-privacidade';
   for (const id of ['ENT-02', 'ENT-03', 'ENT-04']) { await p.locator('#m7f-ent-' + id + ' button:has-text("Confirmar")').click(); await p.waitForTimeout(150); }
   for (const d of ['D1', 'D2', 'D3']) { await txt('dpr-' + K + d, 'Jurídico'); await txt('dpq-' + K + d, 'Até o mês 3'); }
   for (const i of ['I1', 'I2', 'I3']) { await txt('in-i-' + i, '0'); await txt('in-a-' + i, '100%'); await txt('in-p-' + i, 'Mês 24'); await txt('in-r-' + i, 'Coordenação'); }
+  for (const [r, pp, ii] of [['R1', 2, 4], ['R2', 3, 2], ['R3', 3, 3], ['R4', 3, 4]]) { await txt('rk-pr-' + r, String(pp)); await txt('rk-im-' + r, String(ii)); await txt('rk-r-' + r, 'Jurídico'); }
   await go('#/m7/revisao'); conf('AJ-03 tudo definido: completo para revisão', (await sit()) === 'Completo para revisão', await sit());
   await p.reload(); await p.waitForTimeout(1200); conf('CA-03 persiste após recarregar', (await sit()) === 'Completo para revisão');
+  // resumo executivo: painel com recomendação por regras e prontidão; sem a "síntese" antiga
+  await go('#/plano/relatorio-v7'); { const c = await corpo(); conf('Resumo executivo: painel, alternativas, riscos e recomendação', ['Painel executivo', 'Análise de alternativas e value for money', 'Riscos e conformidade', 'Prosseguir com condicionantes', 'TCO em 3 anos'].every(x => c.includes(x)) && !c.includes('Síntese para decisão')); }
   // CA-04: revisar a partir da camada 2 e voltar ao bloco
   await go('#/plano/relatorio-v7'); await p.click('#m7-adicionais a.m7-revisar'); await p.waitForTimeout(700);
   const urlRev = p.url().split('#')[1]; await p.click('.m7-barra button'); await p.waitForTimeout(900);
@@ -84,7 +87,7 @@ const K = 'protecao-de-dados-pessoais-e-privacidade';
     for (const [i, q] of ['completo', 'sintese', 'execucao', 'memoria'].entries()) { await p.evaluate(() => { document.querySelector('.m7-menu').open = true; }); await p.waitForTimeout(150);
       const [dd] = await Promise.all([p.waitForEvent('download', { timeout: 90000 }), p.click('.m7-menu > div button >> nth=' + i)]); await dd.saveAs(process.env.PDFS + '/relatorio7-' + q + '.pdf'); }
     require('fs').copyFileSync('m7-caso.json', process.env.PDFS + '/relatorio7-caso.json');
-    await p.goto(U + '#/plano/relatorio-v7'); await p.waitForTimeout(1200); await p.screenshot({ path: process.env.PDFS + '/tela-capa.png' });
+    await p.evaluate(() => { document.querySelector('.m7-menu').open = false; }); await p.goto(U + '#/plano/relatorio-v7'); await p.waitForTimeout(1200); await p.screenshot({ path: process.env.PDFS + '/tela-capa.png' });
     for (const id of ['m7-sintese', 'm7-ficha', 'm7-memoria']) { await p.goto(U + '#/plano/relatorio-v7'); await p.waitForTimeout(900);
       await p.evaluate(i => document.getElementById(i)?.scrollIntoView(), id); await p.waitForTimeout(400); await p.screenshot({ path: process.env.PDFS + '/tela-' + id + '.png' }); }
   }

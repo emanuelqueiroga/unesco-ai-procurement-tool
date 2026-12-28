@@ -242,6 +242,8 @@ function EtapaExecucao({ inp, foco }: { inp: PlanInput; foco?: string }) {
             <Texto id={'rk-m-' + rk.id} rotulo={t('Mitigação')} valor={rk.mitigacao} onChange={v => gr('mitigacao', v)} />
             <Texto id={'rk-p-' + rk.id} rotulo={t('Prazo de ação')} valor={rk.prazo} onChange={v => gr('prazo', v)} />
             <Texto id={'rk-r-' + rk.id} rotulo={t('Responsável')} valor={rk.responsavel} onChange={v => gr('responsavel', v)} ph={rk.sugerido ? t('sugerida: {a}', { a: rk.sugerido }) : ''} />
+            <Numero id={'rk-pr-' + rk.id} rotulo={t('Probabilidade (1 a 5)')} inteiro min={1} max={5} valor={rk.probabilidade} onChange={v => gr('probabilidade', v)} dica={rk.piSugerido ? t('sugestão: {v}', { v: rk.piSugerido[0] }) : undefined} />
+            <Numero id={'rk-im-' + rk.id} rotulo={t('Impacto (1 a 5)')} inteiro min={1} max={5} valor={rk.impacto} onChange={v => gr('impacto', v)} dica={rk.piSugerido ? t('sugestão: {v}', { v: rk.piSugerido[1] }) : undefined} />
           </div></div>; })}</> : null}
         {op.indicators.length ? <><h4>{t('Indicadores')}</h4><p className="m7-nota">{t('Acompanhamento da execução (entregas, prazo e custo) é diferente de resultado substantivo, como a adoção dos procedimentos.')} {t('Defina cada indicador ou registre a dispensa com o motivo.')}</p>
           {op.indicators.map(ind => { const gi = (k: string, v: any) => set(r => { const o = opSalva(r, x.optionId); o.indicadores = o.indicadores || []; let z = o.indicadores.find(y => y.id === ind.id); if (!z) { z = { id: ind.id }; o.indicadores.push(z); } (z as any)[k] = v; });
@@ -284,6 +286,10 @@ function EtapaRecursos({ inp }: { inp: PlanInput }) {
         <td><Numero id={'rc-' + r.id} rotulo={t('Coberto')} min={0} max={100} valor={typeof r.coveredBp === 'number' ? r.coveredBp / 100 : null} onChange={v => gravarPapel(x.categoryId, chave, r.roleId, 'coberto', v)} /></td>
         <td><input type="checkbox" aria-label={t('Continua depois do plano?') + ' ' + r.rotulo} checked={r.continuityEligible} onChange={e => set(z => { const o = opSalva(z, x.optionId); o.papeis = o.papeis || {}; o.papeis[r.roleId] = { ...(o.papeis[r.roleId] || {}), continua: e.target.checked }; })} /></td></tr>)}</tbody></table></div>; })}
     <h3>{t('Continuidade')}</h3>
+    <h3>{t('Disponibilidade orçamentária')}</h3>
+    <p className="m7-nota">{t('Valor já identificado para financiar o plano, na moeda do plano. O resumo executivo compara com o recurso novo e mostra o déficit de financiamento. Vazio = disponibilidade não informada.')}</p>
+    <div className="m7f-grade"><Numero id="or-d" rotulo={t('Recurso disponível ({m})', { m: inp.currency.code })} min={0} valor={rel.orcamento?.disponivel ?? null} onChange={v => set(r => { r.orcamento = { ...(r.orcamento || {}), disponivel: v }; })} />
+      <Texto id="or-f" rotulo={t('Fonte do recurso')} valor={rel.orcamento?.fonte || ''} onChange={v => set(r => { r.orcamento = { ...(r.orcamento || {}), fonte: v }; })} ph={t('por exemplo: orçamento da secretaria, cooperação, empréstimo')} /></div>
     <div className="m7f-grade"><Numero id="ct-m" rotulo={t('Meses do cenário de continuidade')} inteiro min={1} max={60} valor={rel.continuidade?.meses ?? 12} onChange={v => set(r => { r.continuidade = { ...(r.continuidade || {}), meses: v ?? 12 }; })} />
       <Campo id="ct-c" rotulo={t('Continuidade confirmada pela rede?')}><input id="ct-c" type="checkbox" checked={!!rel.continuidade?.confirmada} onChange={e => set(r => { r.continuidade = { ...(r.continuidade || {}), confirmada: e.target.checked }; })} /></Campo></div>
     <p>{res.continuidade.semBase ? t('Continuidade financeira a definir.') : t('Cenário: {v} por {m} meses ({s}).', { v: F.m(res.continuidade.total), m: res.continuidade.meses, s: inp.continuity.confirmed ? t('confirmado') : t('hipótese') })}</p>

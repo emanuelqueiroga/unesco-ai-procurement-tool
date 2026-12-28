@@ -43,6 +43,8 @@ export interface Rel7 {
   /** moeda em que os custos mensais informados foram digitados (FL-12) */
   moedaValores?: string | null;
   revisao_plano?: number;
+  /** recurso já identificado para o plano, na moeda do plano (resumo executivo) */
+  orcamento?: { disponivel?: number | null; fonte?: string };
   /** cenário congelado por importação de JSON (EXP-05): vale até a pessoa atualizar as referências */
   congelado?: PlanInput | null;
 }
@@ -165,8 +167,9 @@ export function planInputDe(s: Estado14, agora = new Date()): PlanInput {
           return { situacao: (o.situacao ?? (dsel(dp.opcaoRelacionada) ? 'resolvida' : 'pendente')) as Dependencia['situacao'], responsavel: o.responsavel || '', quando: o.quando || '' }; })() })),
       risks: [...cat.riscos.map(r => { const sv = (salvo.riscos || []).find(x => x.id === r.id) || {};
         return { id: r.id, optionId, descricao: t(r.descricao), causa: t(r.causa), consequencia: t(r.consequencia), mitigacao: sv.mitigacao ?? t(r.mitigacao), prazo: sv.prazo ?? '', responsavel: sv.responsavel ?? '', sugerido: t(r.area),
+          probabilidade: ehN(sv.probabilidade) ? sv.probabilidade : null, impacto: ehN(sv.impacto) ? sv.impacto : null, piSugerido: r.pi,
           confirmationStatus: sv.confirmationStatus === 'confirmed' ? 'confirmed' : 'pending', origem: 'catalogo' } as Risco; }),
-        ...(salvo.riscos || []).filter(x => x.origem === 'usuario').map(x => ({ id: x.id!, optionId, descricao: x.descricao || '', consequencia: x.consequencia || '', mitigacao: x.mitigacao || '', prazo: x.prazo || '', responsavel: x.responsavel || '', confirmationStatus: x.confirmationStatus === 'confirmed' ? 'confirmed' : 'pending', origem: 'usuario' } as Risco))],
+        ...(salvo.riscos || []).filter(x => x.origem === 'usuario').map(x => ({ id: x.id!, optionId, descricao: x.descricao || '', consequencia: x.consequencia || '', mitigacao: x.mitigacao || '', prazo: x.prazo || '', responsavel: x.responsavel || '', probabilidade: ehN(x.probabilidade) ? x.probabilidade : null, impacto: ehN(x.impacto) ? x.impacto : null, confirmationStatus: x.confirmationStatus === 'confirmed' ? 'confirmed' : 'pending', origem: 'usuario' } as Risco))],
       indicators: cat.indicadores.map(i => { const sv = (salvo.indicadores || []).find(x => x.id === i.id) || {};
         return { id: i.id, optionId, nome: t(i.nome), tipo: i.tipo, inicial: sv.inicial ?? '', alvo: sv.alvo ?? '', prazo: sv.prazo ?? '', fonte: sv.fonte ?? t(i.fonte), responsavel: sv.responsavel ?? '', dispensa: sv.dispensa ?? '', confirmationStatus: sv.confirmationStatus === 'confirmed' ? 'confirmed' : 'pending', origem: 'catalogo' } as Indicador; }),
     };
@@ -215,6 +218,7 @@ export function planInputDe(s: Estado14, agora = new Date()): PlanInput {
     continuity: { months: ehN(rel.continuidade?.meses) && rel.continuidade!.meses! > 0 ? rel.continuidade!.meses! : 12, confirmed: !!rel.continuidade?.confirmada },
     reviewEveryMonths: ehN(rel.revisao) && rel.revisao > 0 ? rel.revisao : 6,
     moedaValores: rel.moedaValores && rel.moedaValores !== moeda ? rel.moedaValores : null,
+    orcamento: { disponivelMinor: ehN(rel.orcamento?.disponivel) ? Math.round(rel.orcamento!.disponivel! * 100) : null, fonte: (rel.orcamento?.fonte || '').trim() },
     fontes,
   };
   (input as any).__sig = { premissas: premissasSig, adicionais: adicionaisSig };

@@ -120,14 +120,27 @@ function desenhar(doc: any, m: ReportModel, qual: QualPdf, logos: { uri: string;
   function bloco(b: Bloco, x: number, w: number, dry: boolean, larga: boolean): number {
     if (!dry && b.k !== 'tabela' && b.k !== 'duas') { const s0 = y, h = bloco(b, x, w, true, larga); y = s0; if (h < AREA * 0.6) cabe(h); }
     const y0 = y;
-    const linhaTxt = (ls: string[], size: number, st: 'normal' | 'bold', cor: RGB, recuo = 0, fam = 'helvetica') => { for (const l of ls) { if (!dry) { cabe(LH(size)); fonte(size, st, cor, fam); doc.text(l, x + recuo, y + size); } y += LH(size); } };
+    // texto justificado: todas as linhas do parágrafo, menos a última, ocupam a largura inteira (árabe e chinês ficam como estão)
+    const justificar = !/^(ar|zh)/.test(String(m.input.locale || ''));
+    const linhaTxt = (ls: string[], size: number, st: 'normal' | 'bold', cor: RGB, recuo = 0, fam = 'helvetica') => { ls.forEach((l, i) => { if (!dry) { cabe(LH(size)); fonte(size, st, cor, fam);
+      const pal = l.trim().split(/ +/);
+      if (justificar && i < ls.length - 1 && pal.length > 1) { const larg = w - recuo, soma = pal.reduce((a, p) => a + doc.getTextWidth(p), 0), esp = (larg - soma) / (pal.length - 1);
+        if (esp < doc.getTextWidth(' ') * 3) { let xx = x + recuo; for (const p of pal) { doc.text(p, xx, y + size); xx += doc.getTextWidth(p) + esp; } } else doc.text(l, x + recuo, y + size);
+      } else doc.text(l, x + recuo, y + size); } y += LH(size); }); };
     switch (b.k) {
       case 'p': { const sz = b.nota ? NOTA : b.forte ? 12.5 : CORPO, fam = b.forte ? serifa : 'helvetica'; linhaTxt(quebra(b.txt, sz, w, 'normal', fam), sz, 'normal', b.nota ? CINZA : b.forte ? AZUL : TXT, 0, fam); y += 5; break; }
       case 'lista': for (const it of b.itens) { const s = it.txt + (it.chip ? ' — ' + it.chip : ''); const ls = quebra(s, CORPO, w - 14); if (!dry) { cabe(LH(CORPO)); fonte(CORPO, 'bold', AZUL); doc.text('•', x, y + CORPO); } linhaTxt(ls, CORPO, 'normal', it.chipTipo === 'pend' ? [92, 58, 0] : TXT, 14); } y += 4; break;
       case 'kv': kvSimples(b.itens, x, w, dry); y += 5; break;
       case 'numeros': {
-        const n = b.itens.length, g = 10, bw = (w - g * (n - 1)) / n, h = 58;
-        if (!dry) b.itens.forEach((it, i) => { const bx = x + i * (bw + g); doc.setDrawColor(...LINHA); doc.roundedRect(bx, y, bw, h, 4, 4, 'S'); fonte(NOTA, 'normal', CINZA); doc.text(P(it.rotulo), bx + 9, y + 15); fonte(16, 'bold', INK); doc.text(P(it.valor), bx + 9, y + 37); if (it.sub) { fonte(NOTA, 'normal', CINZA); doc.text(P(it.sub), bx + 9, y + 51); } });
+        // valores longos encolhem até caber; rótulos e notas quebram dentro da caixa
+        const n = b.itens.length, g = 10, bw = (w - g * (n - 1)) / n, iw = bw - 16;
+        const subs = b.itens.map(it => (it.sub ? quebra(it.sub, NOTA - 0.5, iw).slice(0, 2) : []));
+        const h = 46 + Math.max(0, ...subs.map(z => z.length)) * 10;
+        if (!dry) b.itens.forEach((it, i) => { const bx = x + i * (bw + g); doc.setDrawColor(...LINHA); doc.roundedRect(bx, y, bw, h, 4, 4, 'S');
+          fonte(NOTA, 'normal', CINZA); doc.text(quebra(it.rotulo, NOTA, iw)[0] || '', bx + 8, y + 14);
+          let sz = 16; fonte(sz, 'bold', INK); while (sz > 9 && doc.getTextWidth(P(it.valor)) > iw) { sz -= 1; fonte(sz, 'bold', INK); }
+          doc.text(P(it.valor), bx + 8, y + 34);
+          subs[i].forEach((l, k) => { fonte(NOTA - 0.5, 'normal', CINZA); doc.text(l, bx + 8, y + 47 + k * 10); }); });
         y += h + 10; break;
       }
       case 'aviso': {
@@ -220,7 +233,7 @@ function desenhar(doc: any, m: ReportModel, qual: QualPdf, logos: { uri: string;
       return ch + 28;
     }
     // gantt
-    const rw = Math.min(170, w * 0.36), tw = w - rw - 4, rh = 15, Mx = gr.meses;
+    const rw = Math.min(w > 400 ? 230 : 170, w * 0.4), tw = w - rw - 4, rh = 15, Mx = gr.meses;
     if (!dry) { fonte(NOTA - 0.5, 'normal', CINZA); for (let i = 0; i < Mx; i++) if (i === 0 || (i + 1) % 6 === 0) doc.text(String(i + 1), x + rw + 4 + (i + 0.5) * tw / Mx, y + 7, { align: 'center' }); }
     gr.linhas.forEach((l, i) => { if (dry) return; const ly = y + 12 + i * rh;
       fonte(NOTA, 'normal', TXT); const r = quebra(l.rotulo, NOTA, rw - 6)[0] || ''; doc.text(r, x, ly + 9);

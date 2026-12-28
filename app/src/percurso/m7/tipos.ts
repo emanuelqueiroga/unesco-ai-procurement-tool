@@ -53,7 +53,8 @@ export interface Deliverable {
   startMonth: Num; endMonth: Num; dependencyIds: string[]; acceptanceCriterion: string; evidence: string;
   confirmationStatus: ConfirmationStatus; origem: 'catalogo' | 'usuario'; retirada?: boolean; sugeridoInicio?: number; sugeridoFim?: number;
 }
-export interface Risco { id: string; optionId: string; descricao: string; causa?: string; sugerido?: string; consequencia: string; mitigacao: string; prazo: string; responsavel: string; confirmationStatus: ConfirmationStatus; origem: 'catalogo' | 'usuario' }
+export interface Risco { id: string; optionId: string; descricao: string; causa?: string; sugerido?: string; consequencia: string; mitigacao: string; prazo: string; responsavel: string;
+  /** probabilidade e impacto de 1 a 5 (resumo executivo); piSugerido = sugestão do cadastro, a confirmar */ probabilidade: number | null; impacto: number | null; piSugerido?: [number, number]; confirmationStatus: ConfirmationStatus; origem: 'catalogo' | 'usuario' }
 export interface Indicador { id: string; optionId: string; nome: string; tipo: 'execucao' | 'resultado'; inicial: string; alvo: string; prazo: string; fonte: string; responsavel: string; /** dispensa explícita, com motivo (AJ-03) */ dispensa?: string; confirmationStatus: ConfirmationStatus; origem: 'catalogo' | 'usuario' }
 export interface Dependencia { id: string; optionId: string; texto: string; situacao: 'pendente' | 'resolvida' | 'condicao'; opcaoRelacionada?: string; selecionada?: boolean; /** condição assumida: quem acompanha e quando se resolve (AJ-03) */ responsavel?: string; quando?: string }
 
@@ -83,6 +84,8 @@ export interface PlanInput {
   reviewEveryMonths: number;
   /** FL-12/CA-07: moeda em que os valores informados foram digitados, quando difere da atual */
   moedaValores?: string | null;
+  /** recurso orçamentário já identificado para o plano (resumo executivo): disponibilidade e déficit */
+  orcamento?: { disponivelMinor: number | null; fonte: string };
   fontes: Fonte[];
 }
 export interface Fonte { id: string; titulo: string; url: string | null; natureza: 'preco' | 'salario' | 'caso_comparativo' | 'premissa' | 'cambio' | 'encargos' | 'inflacao'; territorio?: string; ano?: string | number | null; consulta?: string | null; unidade?: string; transformacao?: string; limitacoes?: string }
