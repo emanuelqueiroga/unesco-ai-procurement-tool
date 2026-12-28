@@ -1266,5 +1266,9 @@
  "Um plano com um desafio: {d}.": "A plan with one challenge: {d}.",
  "Todo o plano em {meses} meses, de uma vez.": "The whole plan over {meses} months, at once.",
  "Começar pelo maior desafio": "Start with the largest challenge",
- "Só {desafio}, o maior custo. Os demais desafios ficam para nova decisão.": "Only {desafio}, the largest cost. The other challenges wait for a new decision."
+ "Só {desafio}, o maior custo. Os demais desafios ficam para nova decisão.": "Only {desafio}, the largest cost. The other challenges wait for a new decision.",
+ "Outros componentes": "Other components",
+ "{q} × {d}% do tempo × {m} meses": "{q} × {d}% of time × {m} months",
+ "O custo equivale a {v} por escola em todo o período.": "The cost amounts to {v} per school over the whole period.",
+ "menos de {v}": "less than {v}"
 }

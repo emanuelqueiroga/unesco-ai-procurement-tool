@@ -24,6 +24,39 @@ type Vars = Record<string, string>;
 /* ------------------------------------------------------------------ utilidades */
 /** preenche os marcadores depois da tradução; marcador sem valor fica visível (os testes recusam) */
 export function preencher(txt: string, v: Vars): string { return t(txt).replace(/\{([\w.]+)\}/g, (m, k) => (k in v ? v[k] : m)); }
+/** custo por unidade (por estudante, professor, escola): uma regra só em todo o relatório. Abaixo de R$ 100, com
+ * centavos; a partir de R$ 100, sem centavos; abaixo de um centavo, null (quem chama troca a medida ou diz "menos de"). */
+export function porUnidade(v: number, F: Fmt): string | null {
+  if (!(v > 0)) return F.m(0);
+  if (v < 0.01) return null;
+  return v < 100 ? F.m(Math.round(v * 100) / 100) : (F.m0 || F.m)(Math.round(v));
+}
+const menosDeUmCentavo = (F: Fmt) => preencher(ROT.menosDe, { v: F.m(0.01) });
+/** valor em dinheiro de um texto já formatado pelo motor ("R$ 1.008.010,84", "$1,008,010.84"); null se não for dinheiro */
+export function lerMoeda(txt: string): number | null {
+  const x = String(txt || '').replace(/[^\d.,-]/g, ''); if (!/\d/.test(x)) return null;
+  const m = /[.,](\d{2})$/.exec(x), inteiro = (m ? x.slice(0, -3) : x).replace(/[.,]/g, '');
+  const v = Number(inteiro + (m ? '.' + m[1] : '')); return Number.isFinite(v) ? v : null;
+}
+/** linhas do exemplo "como o custo é calculado": cada parte do custo, de modo que a soma seja o total da opção.
+ * Formação: as partes do curso. Equipe: cada papel e os demais componentes da conta (curadoria, catálogo…).
+ * O que a conta não detalha entra numa linha "Outros componentes", para a soma sempre fechar. */
+function linhasExemplo(o: OpcaoFato, F: Fmt): string[][] {
+  const tot = o.total || 0, linhas: string[][] = []; let soma = 0;
+  const add = (rot: string, txt: string, v: number) => { linhas.push([rot, txt, F.m(v)]); soma = Math.round((soma + v) * 100) / 100; };
+  if (o.formacao) for (const p of o.formacao.partes) add(t(p.rotulo), '', p.valor);
+  else {
+    for (const p of o.equipe) add(t(p.papel), preencher(FIN.papelTexto, { q: F.n(p.qtd), d: F.n(Math.round(p.dedicacao * 100)), m: F.n(p.meses) }), p.custo);
+    // componentes da conta marcados pela classe, menos o agregado da equipe já detalhado acima
+    const comps = o.conta.filter(c => /\((OpEx|CapEx|uso)\)\s*$/i.test(c.rotulo) && !(o.equipe.length && /^Equipe de referência|^Reference team/i.test(c.rotulo)))
+      .map(c => ({ c, v: lerMoeda(c.valor) })).filter(x => x.v !== null) as { c: OpcaoFato['conta'][number]; v: number }[];
+    const somaC = comps.reduce((n, x) => n + x.v, 0);
+    if (comps.length && Math.abs(soma + somaC - tot) < 0.02) for (const x of comps) add(x.c.rotulo.replace(/\s*\((OpEx|CapEx|uso)\)\s*$/i, ''), x.c.texto, x.v);
+  }
+  const resto = Math.round((tot - soma) * 100) / 100;
+  if (Math.abs(resto) >= 0.01) add(t(FIN.outrosComponentes), '', resto);
+  return linhas;
+}
 /** a primeira variante que o motor consegue preencher por inteiro (a última serve de reserva) */
 function primeira(l: string[], v: Vars): string { for (const x of l) { const r = preencher(x, v); if (!/\{[\w.]+\}/.test(r)) return r; } return l.length ? preencherOu(l[l.length - 1], v, t(ROT.aDefinir)) : ''; }
 /** preenche; se sobrar marcador (valor que o motor não tem, como horas de um curso sem preço), usa a alternativa */
@@ -68,13 +101,13 @@ function varsDesafio(d: IdDesafio, f: Fatos, F: Fmt): Vars & { unidade?: string;
   if (d === 'A11') {
     const prof = f.escala.professores.v, cur = f.opcoes.find(o => o.id === ID.curso)?.formacao, form = f.opcoes.find(o => o.id === ID.formadores)?.formacao;
     const pessoas = cur?.pessoas ?? prof;
-    if (pessoas) { v.professores = F.n(pessoas); v.professoresCurto = F.nc(pessoas); v.porProfessor = F.m(Math.round(tot / pessoas * 100) / 100); v.unidade = t('professor'); v.porUnidade = v.porProfessor; }
+    if (pessoas) { v.professores = F.n(pessoas); v.professoresCurto = F.nc(pessoas); v.porProfessor = porUnidade(tot / pessoas, F) ?? menosDeUmCentavo(F); v.unidade = t('professor'); v.porUnidade = v.porProfessor; }
     if (cur) Object.assign(v, { horas: F.n(cur.horas), horasPres: F.n(cur.horasPresenciais), horasOnline: F.n(cur.horas - cur.horasPresenciais), dias: F.n(cur.dias) });
     if (form) Object.assign(v, { formadores: F.n(form.pessoas), horasFormadores: F.n(form.horas) });
     if (f.fases.length > 1) { const p = f.fases[0]; v.profPiloto = F.nc(p.pessoas || 0); }
   }
-  if (d === 'A12' && f.escala.estudantes.v) { const e = f.escala.estudantes.v; Object.assign(v, { estudantes: F.n(e), porEstudante: F.m(Math.round(tot / e * 100) / 100), unidade: t('estudante') }); v.porUnidade = v.porEstudante; }
-  if (d === 'A16' && f.escala.escolas.v) { const e = f.escala.escolas.v; Object.assign(v, { escolas: F.n(e), porEscola: F.m(Math.round(tot / e * 100) / 100), unidade: t('escola') }); v.porUnidade = v.porEscola; }
+  if (d === 'A12' && f.escala.estudantes.v) { const e = f.escala.estudantes.v; Object.assign(v, { estudantes: F.n(e), porEstudante: porUnidade(tot / e, F) ?? menosDeUmCentavo(F), unidade: t('estudante') }); v.porUnidade = v.porEstudante; }
+  if (d === 'A16' && f.escala.escolas.v) { const e = f.escala.escolas.v; Object.assign(v, { escolas: F.n(e), porEscola: porUnidade(tot / e, F) ?? menosDeUmCentavo(F), unidade: t('escola') }); v.porUnidade = v.porEscola; }
   return v;
 }
 
@@ -279,7 +312,9 @@ class Montador {
     if (f.fases.length) linhasQ.push([t(RES.educacao), ...f.fases.map(x => F.m(x.valor)), F.m(f.porFrente.letramento)]);
     if (gov.length) linhasQ.push([preencher(RES.govMeses, { meses: String(f.mesesGov) }), ...f.fases.map(() => ''), F.m(f.porFrente.governanca)]);
     const quanto: Bloco[] = [{ k: 'tabela', num: true, cab: [t(RES.tabQuanto[0]), ...f.fases.map(x => t(x.nome)), t(RES.tabQuanto[1])], linhas: linhasQ, total: [t(RES.total), ...f.fases.map(() => ''), F.m(tot)] }];
-    if (f.escala.estudantes.v) quanto.push({ k: 'p', txt: preencher(RES.porEstudante, { v: F.m(Math.round(tot / f.escala.estudantes.v * 100) / 100) }) });
+    // custo por estudante; abaixo de um centavo, a medida passa a ser por escola (a mesma regra das finanças)
+    if (f.escala.estudantes.v && tot > 0) { const pe = porUnidade(tot / f.escala.estudantes.v, F), pesc = f.escala.escolas.v ? porUnidade(tot / f.escala.escolas.v, F) : null;
+      quanto.push({ k: 'p', txt: pe !== null ? preencher(RES.porEstudante, { v: pe }) : pesc !== null ? preencher(RES.porEscola, { v: pesc }) : preencher(RES.porEstudante, { v: menosDeUmCentavo(F) }) }); }
     quanto.push(...this.fraseB('F3', v), ...this.fraseB('F4', v, true), ...this.fraseB('F5', v));
     sec('quanto', RES.quanto, quanto);
     sec('riscosOpcoes', RES.riscosOpcoes, [{ k: 'tabela', cab: RES.riscosTab.map(x => t(x)), larg: ['42%', '58%'], linhas: RES.riscos.map(l => l.map(x => t(x))) }, { k: 'opcoes', itens: opc }]);
@@ -320,9 +355,10 @@ class Montador {
     // para ter uma medida
     const k4: { valor: string; txt: string }[] = [];
     const prof = f.opcoes.find(o => o.id === ID.curso)?.formacao?.pessoas || f.escala.professores.v;
-    if (f.desafios.includes('A11') && prof) k4.push({ valor: (F.m0 || F.m)((f.porDesafio.A11 || 0) / prof), txt: t(FIN.porProf) });
-    if (f.escala.estudantes.v) k4.push({ valor: (F.m0 || F.m)(tot / f.escala.estudantes.v), txt: t(FIN.porEst) });
-    if (f.escala.escolas.v && k4.length < 3) k4.push({ valor: (F.m0 || F.m)(tot / f.escala.escolas.v), txt: t(FIN.porEscola) });
+    if (f.desafios.includes('A11') && prof) k4.push({ valor: porUnidade((f.porDesafio.A11 || 0) / prof, F) ?? menosDeUmCentavo(F), txt: t(FIN.porProf) });
+    const pe = f.escala.estudantes.v ? porUnidade(tot / f.escala.estudantes.v, F) : null, pesc = f.escala.escolas.v ? porUnidade(tot / f.escala.escolas.v, F) : null;
+    if (pe !== null && tot > 0) k4.push({ valor: pe, txt: t(FIN.porEst) });
+    if (pesc !== null && tot > 0 && (k4.length < 3 || pe === null)) k4.push({ valor: pesc, txt: t(FIN.porEscola) });
     const maiorOp = f.opcoes.filter(o => o.total).sort((a, b) => (b.total || 0) - (a.total || 0))[0];
     if (maiorOp && tot) k4.push({ valor: F.pct(Math.round((maiorOp.total || 0) / tot * 100)), txt: preencher(FIN.maiorOpcao, { o: minuscula(t(maiorOp.rotulo)) }) });
     sec('medida', FIN.medida, [{ k: 'k4', itens: k4.slice(0, 4) }]);
@@ -334,8 +370,9 @@ class Montador {
     const contaB: Bloco[] = [{ k: 'p', txt: t(FIN.logicaTxt) }];
     for (const o of exemplos) {
       contaB.push({ k: 'rotulo', txt: preencher(FIN.exemplo, { o: t(o.rotulo) }) });
-      if (o.equipe.length && !o.formacao) contaB.push({ k: 'tabela', num: true, cab: FIN.tabEquipe.map(x => t(x)), linhas: o.equipe.map(p => [t(p.papel), F.n(p.qtd), F.pct(Math.round(p.dedicacao * 100)), F.n(p.meses), F.m(p.custo)]), total: [t(RES.total), '', '', '', F.m(o.total || 0)] }, { k: 'nota', txt: t(FIN.notaEquipe) });
-      else contaB.push({ k: 'tabela', cab: FIN.tabConta.map(x => t(x)), larg: ['24%', '58%', '18%'], linhas: o.conta.filter(c => c.valor && /\d/.test(c.valor)).map(c => [c.rotulo, c.texto, c.valor]) });
+      const ex = linhasExemplo(o, F);
+      contaB.push({ k: 'tabela', cab: FIN.tabConta.map(x => t(x)), larg: ['30%', '50%', '20%'], linhas: ex, total: [t(RES.total), '', F.m(o.total || 0)] });
+      if (o.equipe.length) contaB.push({ k: 'nota', txt: t(FIN.notaEquipe) });
     }
     sec('conta', FIN.logica, contaB, FIN.chamadaConta);
     // tipos de custo

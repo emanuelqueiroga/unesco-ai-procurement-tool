@@ -123,3 +123,6 @@
 @media (max-width: 640px) { .rp9-sobre { padding: 20px 16px; } .rp9-sobre-duas { grid-template-columns: 1fr; } }
 .rp9-sobre .rp-tabela { font-size: 14px; }
 .rp9-sobre h1 + p { margin-block: 0 8px; }
+/* P4.1: cada par do 5W2H fica num div com display: contents; o espaço e a linha vão direto no dt e no dd */
+.q5 dt, .q5 dd { padding: 1.9mm 0; border-block-end: 1px solid var(--rp-linha); }
+.q5 dt { padding-inline-end: 3mm; }

@@ -41,7 +41,8 @@ describe('relatório dinâmico · capítulo de professores', () => {
     const { cap, total } = modelo(); const t = texto(cap);
     expect(t).toContain(new Intl.NumberFormat(L, { style: 'currency', currency: 'BRL' }).format(total));
     const brl = (v: number) => new Intl.NumberFormat(L, { style: 'currency', currency: 'BRL' }).format(v);
-    expect(t).toContain(brl(Math.round(total / 1719225 * 100) / 100));
+    // regra única do custo por unidade (P1.6): a partir de R$ 100, sem centavos
+    expect(t).toContain(new Intl.NumberFormat(L, { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(Math.round(total / 1719225)));
     expect(t).toContain('Passar de 15 para 14 horas presenciais');
   });
   it('demonstração: ausências em destaque são mentoria e atualização; a decisão do piloto aparece (há avaliação)', () => {
