@@ -9,7 +9,7 @@ import { chaveOpcao, type LinhaOpcao } from '../custosV017';
 import { professoresPais, estudantesLit, escolasLit, valorParametroLit, PARAM_LIT, escalaLit } from '../letramentoV23';
 import { custoFormacao, FORMACAO_GOV } from '../formacaoGov';
 import { alterarLit } from '../letramento';
-import { ORDEM, ID } from './regras';
+import { ORDEM, ID, DEPENDENCIAS } from './regras';
 import { SENS, PARTES } from './conteudo/rotulos';
 import { TIPO_OPCAO } from '../roteiroGov';
 import type { Fatos, Frente, IdDesafio, OpcaoFato, Valor, Grau, Rel9, FaseFato } from './tipos';
@@ -137,7 +137,8 @@ export function fatos(s: Estado14): Fatos {
   const novo = (fn: (e: Estado14) => Estado14, a: Partial<Ajustes> = {}) => comAjustes(a, () => totalDe(fn(s)));
   const lit = (c: string, v: unknown) => (e: Estado14): Estado14 => ({ ...e, ctx: { ...e.ctx, letramento: alterarLit((e.ctx as any).letramento, c, v) } as any });
   const sensibilidade: Fatos['sensibilidade'] = [];
-  const poe = (id: string, rotulo: string, v: number, vars?: Record<string, number>) => { const d = cent(v - tot); if (Math.abs(d) > tot * 0.0005) sensibilidade.push({ id, rotulo, delta: d, total: v, vars }); };
+  // incerteza: um valor de referência que pode estar errado (salários); escolha: algo que o gestor decide (P1.3)
+  const poe = (id: string, rotulo: string, v: number, vars?: Record<string, number>) => { const d = cent(v - tot); if (Math.abs(d) > tot * 0.0005) sensibilidade.push({ id, rotulo, delta: d, total: v, vars, tipo: /^salarios/.test(id) ? 'incerteza' : 'escolha' }); };
   const curso = opcoes.find(o => o.id === ID.curso);
   let formato: Fatos['formato'] = null;
   if (curso?.formacao) {
@@ -155,6 +156,17 @@ export function fatos(s: Estado14): Fatos {
   poe('sem-taxa', SENS.semTaxa, novo(e => e, { semTaxa: true }));
   for (const k of [0.8, 1.2]) poe('salarios-' + k, k < 1 ? SENS.salMenos : SENS.salMais, novo(e => e, { salario: k }));
   sensibilidade.sort((a, b) => a.delta - b.delta);
+  // escolhas para caber no orçamento: retirar uma opção de que nenhuma outra escolhida depende (recalculado pelo motor,
+  // com os custos adicionais). Pré-requisitos nunca entram nesta lista.
+  const comCusto = opcoes.filter(o => !o.semCusto && (o.total || 0) > 0), ids = new Set(opcoes.map(o => o.id));
+  const preReq = new Set(DEPENDENCIAS.filter(d => d.depois.some(x => ids.has(x)) && ids.has(d.antes)).map(d => d.antes));
+  const cortes: Fatos['cortes'] = [];
+  if (comCusto.length > 1) for (const o of comCusto) if (!preReq.has(o.id)) { const v = novo(e => e, { linha: { frente: o.frente, rotulo: o.rotulo, fator: 0 } }); cortes.push({ id: o.id, rotulo: o.rotulo, delta: cent(v - tot), total: v }); }
+  cortes.sort((a, b) => a.delta - b.delta);
+  // começar pelo que destrava o resto (P1.4): só os pré-requisitos escolhidos, com os custos adicionais deles
+  const destrava = comCusto.filter(o => preReq.has(o.id));
+  const primeiroPasso: Fatos['primeiroPasso'] = destrava.length && destrava.length < comCusto.length
+    ? { opcoes: destrava.map(o => o.id), total: novo(e => e, { linhas: comCusto.filter(o => !preReq.has(o.id)).map(o => ({ frente: o.frente, rotulo: o.rotulo, fator: 0 })) }) } : null;
 
   // dinheiro novo: a cobertura que a governança já registra e a parte já paga informada para a educação sobre IA (rel9)
   const rel9a = ((s.caso as any)?.rel9 || {}) as Rel9;
@@ -176,7 +188,7 @@ export function fatos(s: Estado14): Fatos {
     disponivel: typeof rel9.disponivel === 'number' ? rel9.disponivel : typeof rel7?.orcamento?.disponivel === 'number' ? rel7.orcamento.disponivel : null,
     fonteRecurso: String(rel9.fonteRecurso || rel7?.orcamento?.fonte || ''), adicionaisDet,
     escala: { professores: valorDe(professoresPais(s as any)), estudantes: valorDe(estudantesLit(s as any)), escolas: valorDe(escolasLit(s as any)) },
-    sensibilidade, formato, capex: soma('capex'), opex: soma('opex'), uso: soma('uso'), respostas: rel9,
+    sensibilidade, cortes, primeiroPasso, formato, capex: soma('capex'), opex: soma('opex'), uso: soma('uso'), respostas: rel9,
     rel7: { inicio: String(rel7?.contexto?.inicio || ''), responsavel: String(rel7?.contexto?.responsavel || ''), disponivel: typeof rel7?.orcamento?.disponivel === 'number' ? rel7.orcamento.disponivel : null },
   };
 }

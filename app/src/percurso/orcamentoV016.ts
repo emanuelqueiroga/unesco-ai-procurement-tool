@@ -291,8 +291,8 @@ function pessoasDoPlano(s: Estado, sel: { c: CategoriaV16; marcadas: string[]; c
 /** Orçamento da frente (v017): soma das opções escolhidas, por fase. */
 /** v022.1 (sensibilidade): multiplica o custo de uma opção quando `comAjustes` pede (CapEx, OpEx, uso, fases e pessoas). */
 function ajustarLinha(f: FrenteEstimativa, l: LinhaOpcao): LinhaOpcao {
-  const a = AJUSTES.linha;
-  if (!a || a.frente !== f || a.rotulo !== l.rotulo || l.total === null) return l;
+  const a = AJUSTES.linha && AJUSTES.linha.frente === f && AJUSTES.linha.rotulo === l.rotulo ? AJUSTES.linha : (AJUSTES.linhas || []).find(x => x.frente === f && x.rotulo === l.rotulo);
+  if (!a || l.total === null) return l;
   const k = a.fator, m = (v: number | null | undefined) => typeof v === 'number' ? centavos(v * k) : v;
   const porFase: Record<string, number> = {}; for (const [id, v] of Object.entries(l.porFase || {})) porFase[id] = centavos((v as number) * k);
   return { ...l, total: m(l.total) as number, capex: m(l.capex) as any, opex: m(l.opex) as any, uso: m(l.uso) as any, pessoas: m(l.pessoas) as any, pessoasCapex: m(l.pessoasCapex) as any, porFase };

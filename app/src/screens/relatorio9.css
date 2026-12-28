@@ -126,3 +126,5 @@
 /* P4.1: cada par do 5W2H fica num div com display: contents; o espaço e a linha vão direto no dt e no dd */
 .q5 dt, .q5 dd { padding: 1.9mm 0; border-block-end: 1px solid var(--rp-linha); }
 .q5 dt { padding-inline-end: 3mm; }
+/* P1.3: no gráfico do que muda o valor, as incertezas (salários de referência) em itálico e cinza */
+.rp8-torn li.is-incerteza > span:first-child { font-style: italic; color: var(--rp-cinza); }

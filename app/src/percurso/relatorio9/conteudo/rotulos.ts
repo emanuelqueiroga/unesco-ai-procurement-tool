@@ -80,9 +80,9 @@ export const RES = {
   quantoTxt: '{total}. {f2}', tabQuanto: ['Dimensão', 'Total'], educacao: 'Educação sobre IA', govMeses: 'Governança ({meses} meses)', total: 'Total',
   porEstudante: 'O custo equivale a {v} por estudante em todo o período.', porEscola: 'O custo equivale a {v} por escola em todo o período.',
   k4Total: 'Custo total, em {meses} meses', k4Piloto: 'Governança e piloto', k4Novo: 'Dinheiro novo', k4NovoFalta: 'Não apurado', k4NovoTxt: 'Falta informar o que já é pago hoje', k4Prof: 'Professores formados ao final', k4Desafios: 'Desafios no plano',
-  decisaoPedida: 'Decisão pedida.', decisaoTxt: 'Definir até onde autorizar agora: {opcoes}.', ou: 'ou',
+  decisaoPedida: 'Decisão pedida.', decisaoTxt: 'Definir até onde autorizar agora: {opcoes}.', ou: 'ou', decisaoUma: 'Aprovar {o} por {v}.', oPlano: 'o plano', condCoord: 'Condição: nomear a coordenação antes do início.',
   opcoes: { tudo: ['Autorizar tudo', 'Todo o plano em {meses} meses. Assume a ampliação antes dos resultados.'], tudoSemFases: ['Autorizar tudo', 'Todo o plano em {meses} meses, de uma vez.'], govPiloto: ['Governança e piloto', 'Regras e evidência antes de ampliar. Exige nova decisão no mês {m}.'],
-    formato: ['Rever o formato', 'Mesmo alcance com {para}% presencial, em vez de {de}%.'], piloto: ['Só o piloto', 'Testar antes de ampliar. Exige nova decisão no mês {m}.'], desafio: ['Autorizar por desafio', 'Cada desafio é aprovado separadamente.'], desafioMaior: ['Começar pelo maior desafio', 'Só {desafio}, o maior custo. Os demais desafios ficam para nova decisão.'] } as Record<string, [string, string]>,
+    formato: ['Rever o formato', 'Mesmo alcance com {para}% presencial, em vez de {de}%.'], piloto: ['Só o piloto', 'Testar antes de ampliar. Exige nova decisão no mês {m}.'], desafio: ['Autorizar por desafio', 'Cada desafio é aprovado separadamente.'], destrava: ['Começar pelo que destrava o resto', 'Primeiro {lista}, com a coordenação nomeada. Inclui os custos adicionais dessas opções; o restante fica para nova decisão.'] } as Record<string, [string, string]>,
   riscosTab: ['Risco principal', 'Como o plano responde'],
   riscos: [['O valor real ser diferente do estimado', 'Cotar os maiores itens antes de aprovar e medir o custo real no início'], ['Fazer as entregas sem mudar a prática', 'Acompanhar depois das entregas e medir resultados, não só presença'], ['Ampliar cedo demais', 'Critérios escritos para passar de uma fase a outra']],
 };
@@ -103,7 +103,7 @@ export const FIN = {
   taxaTxt: 'A taxa administrativa paga quem administra o recurso, como um organismo internacional ou uma fundação. A escolha de quem executa vale {taxa}.',
   novo: 'Custo total não é o mesmo que dinheiro novo', novoTxt: 'O custo total mede todo o esforço, inclusive o de servidores que já recebem salário. O dinheiro novo é só o que precisa entrar no orçamento.',
   tempo: 'As horas dos participantes em formação, que valem cerca de {tempo} em salários, estão fora do total.',
-  muda: 'O que muda o valor', mudaNota: 'Mudança no total quando só uma premissa é alterada (a ferramenta recalcula o plano inteiro)',
+  muda: 'O que muda o valor', mudaNota: 'Mudança no total quando só uma premissa é alterada (a ferramenta recalcula o plano inteiro)', mudaTipos: 'Em itálico, incertezas do cálculo: valores de referência que podem estar acima ou abaixo do real. Não são escolhas do gestor. Os demais são escolhas possíveis.',
   confiar: 'Quanto confiar em cada número', tabGraus: ['Grau', 'O que significa', 'Exemplo no plano'],
   graus: [['A', 'Dado oficial do país', 'Número de professores e salário médio'], ['B', 'Fonte com aproximação', 'Preços de referência ajustados ao país'], ['C', 'Estimativa da ferramenta, sem fonte externa', 'Horas de curso e tamanho das equipes']],
   perguntas5: 'Cinco perguntas para fazer antes de aprovar',
@@ -112,5 +112,5 @@ export const FIN = {
 
 /** rótulos que o motor do relatório (fatos.ts) usa na sensibilidade e nas partes do curso; traduzidos ao montar */
 export const SENS = { online: 'Formação toda online', presencial: 'Presencial de {a}% para {b}%', horas: '{a} para {b} horas por professor', menosProf: 'Formar 20% menos professores', maisProf: 'Formar 20% mais professores',
-  semTaxa: 'Execução pelo próprio órgão, sem taxa', salMenos: 'Salários 20% menores', salMais: 'Salários 20% maiores' };
+  semTaxa: 'Execução pelo próprio órgão, sem taxa', salMenos: 'Se os salários de referência estiverem 20% abaixo', salMais: 'Se os salários de referência estiverem 20% acima', retirar: 'Retirar {o}' };
 export const PARTES = { criacao: 'Criação do curso', instrutores: 'Instrutores', sala: 'Sala, café e almoço', deslocamento: 'Deslocamento dos instrutores', coordenacao: 'Coordenação, material e certificado' };

@@ -55,3 +55,40 @@ describe('ajustes do relatório dinâmico · prioridade 1', () => {
     }
   });
 });
+
+describe('ajustes do relatório dinâmico · prioridade 1, lote 2', () => {
+  const comRecursoCurto = (c: any) => { c.caso.rel9 = { versao: 1, disponivel: 1000000 }; };
+  it('P1.3: com recurso insuficiente, nenhuma recomendação cita salário; as reduções são escolhas do gestor', () => {
+    for (const base of [gov, nada]) {
+      const { m } = rel(comRecursoCurto, base as any);
+      const recs = texto(m.capitulos).match(/As maiores reduções possíveis[^"]*/g) || [];
+      expect(recs.length).toBeGreaterThan(0);
+      for (const r of recs) expect(r).not.toMatch(/[Ss]alário/);
+    }
+  });
+  it('P1.3: o gráfico continua com salários, marcados como incerteza e com o aviso', () => {
+    const muda = sec(rel().m, 'financas', 'muda')!;
+    const tor = muda.blocos.find(b => b.k === 'tornado') as any;
+    expect(tor.itens.filter((x: any) => x.incerteza).map((x: any) => x.rotulo)).toEqual(['Se os salários de referência estiverem 20% abaixo', 'Se os salários de referência estiverem 20% acima']);
+    expect(texto(muda)).toContain('incertezas do cálculo');
+  });
+  it('P1.4: começar pelo que destrava o resto, nunca pelo mais caro; valor com custos adicionais, recalculado pelo motor', () => {
+    const { m, f, r } = rel();
+    const opc = (sec(m, 'resumo', 'riscosOpcoes')!.blocos.find(b => b.k === 'opcoes') as any).itens;
+    expect(opc.map((o: any) => o.titulo)).toEqual(['Autorizar tudo', 'Começar pelo que destrava o resto']);
+    expect(f.primeiroPasso!.opcoes.sort()).toEqual([ID.equipe, ID.guia, ID.dadosPessoais, ID.inventario].sort());
+    // nenhuma opção do primeiro passo depende de outra que ficou de fora dele
+    for (const d of r.deps) if (d.depois.some(x => f.primeiroPasso!.opcoes.includes(x))) expect(f.primeiroPasso!.opcoes).toContain(d.antes);
+    // custo direto dos pré-requisitos < valor (que inclui custos adicionais) < total
+    const direto = f.opcoes.filter(o => f.primeiroPasso!.opcoes.includes(o.id)).reduce((n, o) => n + (o.total || 0), 0);
+    expect(f.primeiroPasso!.total).toBeGreaterThan(direto); expect(f.primeiroPasso!.total).toBeLessThan(f.total!);
+  });
+  it('P1.4: plano só de nuvem não sugere começar pela nuvem; plano de uma opção pede a aprovação dela com a condição', () => {
+    const nuvem = rel(soNuvem);
+    expect(texto(sec(nuvem.m, 'resumo', 'riscosOpcoes'))).not.toContain('destrava');
+    const um = rel(soPolitica);
+    const dec = texto(sec(um.m, 'resumo', 'abertura'));
+    expect(dec).toContain('Aprovar políticas de uso de IA por professores e estudantes por R$');
+    expect(dec).toContain('nomear a coordenação');
+  });
+});

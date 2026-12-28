@@ -1270,5 +1270,14 @@
  "Outros componentes": "Other components",
  "{q} × {d}% do tempo × {m} meses": "{q} × {d}% of time × {m} months",
  "O custo equivale a {v} por escola em todo o período.": "The cost amounts to {v} per school over the whole period.",
- "menos de {v}": "less than {v}"
+ "menos de {v}": "less than {v}",
+ "Se os salários de referência estiverem 20% abaixo": "If reference salaries are 20% lower",
+ "Se os salários de referência estiverem 20% acima": "If reference salaries are 20% higher",
+ "Retirar {o}": "Remove {o}",
+ "Aprovar {o} por {v}.": "Approve {o} for {v}.",
+ "o plano": "the plan",
+ "Condição: nomear a coordenação antes do início.": "Condition: appoint the coordination before the start.",
+ "Começar pelo que destrava o resto": "Start with what unlocks the rest",
+ "Primeiro {lista}, com a coordenação nomeada. Inclui os custos adicionais dessas opções; o restante fica para nova decisão.": "First {lista}, with the coordination appointed. Includes the additional costs of these options; the rest waits for a new decision.",
+ "Em itálico, incertezas do cálculo: valores de referência que podem estar acima ou abaixo do real. Não são escolhas do gestor. Os demais são escolhas possíveis.": "In italics, uncertainties in the calculation: reference values that may be above or below the real ones. They are not management choices. The others are possible choices."
 }

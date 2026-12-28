@@ -49,7 +49,11 @@ export interface Fatos {
   /** custos adicionais com o percentual que a conta usa */
   adicionaisDet: { chave: string; frente: Frente; total: number; pct: number | null; porFase?: Record<string, number> }[];
   escala: { professores: Valor; estudantes: Valor; escolas: Valor };
-  sensibilidade: { id: string; rotulo: string; delta: number; total: number; vars?: Record<string, number> }[];
+  sensibilidade: { id: string; rotulo: string; delta: number; total: number; vars?: Record<string, number>; tipo: 'incerteza' | 'escolha' }[];
+  /** retirar uma opção que não é pré-requisito: quanto o total cai (recalculado pelo motor) */
+  cortes: { id: string; rotulo: string; delta: number; total: number }[];
+  /** só os pré-requisitos escolhidos, com os custos adicionais deles; nulo se não houver ou se forem todas as opções */
+  primeiroPasso: { opcoes: string[]; total: number } | null;
   /** alternativas de formato da formação de professores, recalculadas pelo motor (F6 e "formar toda a rede online") */
   formato: { diaMalUsado: { resto: number; horasPara: number; total: number; economia: number } | null; online: { total: number; economia: number } | null } | null;
   capex: number; opex: number; uso: number;
@@ -131,7 +135,7 @@ export type Bloco =
   | { k: 'ficha'; titulo: string; itens: { rot: string; txt: string; largo?: boolean }[] }
   | { k: 'setas'; itens: string[] }
   | { k: 'gantt'; meses: number; linhas: { rotulo: string; de: number; ate: number; forte?: boolean; marco?: string }[] }
-  | { k: 'tornado'; itens: { rotulo: string; delta: number; txt: string; forte?: boolean }[] }
+  | { k: 'tornado'; itens: { rotulo: string; delta: number; txt: string; forte?: boolean; incerteza?: boolean }[] }
   | { k: 'opcoes'; itens: { titulo: string; valor: string; txt: string }[] };
 export interface SecaoModelo { id: string; n: string; titulo: string; chamada: string; blocos: Bloco[] }
 export interface CapituloModelo { id: string; n: number | null; /** sem faixa de abertura com número (sumário executivo) */ simples?: boolean; kicker: string; titulo: string; perguntas: string[]; secoes: SecaoModelo[]; estado: Estado }

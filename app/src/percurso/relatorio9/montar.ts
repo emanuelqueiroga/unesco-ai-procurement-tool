@@ -6,7 +6,7 @@ import type { Fatos, Regras, ConteudoDesafio, ConteudoPais, ConteudoOpcao, Condi
 import { ID, ORDEM as ORDEM_D, PILOTO_MINIMO } from './regras';
 import { frase } from './frases';
 import { FONTES } from './conteudo/fontes';
-import { ROT, MODULOS_CURSO, BLOCOS, RES, FIN, OBJETIVO } from './conteudo/rotulos';
+import { ROT, MODULOS_CURSO, BLOCOS, RES, FIN, OBJETIVO, SENS } from './conteudo/rotulos';
 import { CTX, IMP, ANX } from './conteudo/capitulos';
 import { DESAFIOS_GOV_V016, DESAFIOS_LIT_V023 } from '../../domain/catalogo_v016.js';
 import { frase as fraseX, type Extra } from './frases';
@@ -244,7 +244,9 @@ class Montador {
   vComuns(): Vars {
     const f = this.f, F = this.o.F, x = this.extra(), m = this.maiorDesafio(), tot = f.total || 0;
     const meses = Math.max(f.mesesGov, f.mesesLit), dis = f.disponivel;
-    const reducoes = f.sensibilidade.filter(z => z.delta < 0).slice(0, 3).map(z => this.rotuloSens(z) + ' (' + F.mc(-z.delta) + ')');
+    // P1.3: só escolhas do gestor (execução sem taxa, formato, escala, retirar uma opção que não é pré-requisito); nunca salários
+    const reducoes = [...f.sensibilidade.filter(z => z.tipo === 'escolha' && z.delta < 0).map(z => ({ r: this.rotuloSens(z), d: z.delta })),
+      ...f.cortes.map(c => ({ r: preencher(SENS.retirar, { o: minuscula(t(c.rotulo)) }), d: c.delta }))].sort((a, b) => a.d - b.d).slice(0, 3).map(x => x.r + ' (' + F.mc(-x.d) + ')');
     return { total: F.m(tot), totalC: F.mc(tot), totalL: (F.ml || F.mc)(tot), meses: String(meses), n: String(f.faltam), desafio: m ? nomeDesafio(m) : '', pct: F.pct(Math.round(x.maiorPct * 100)), nd: String(x.nDesafios),
       x: x.ano2 !== null && x.ano1 ? F.n(Math.round(x.ano2 / x.ano1 * 10) / 10) : '', novo: f.novo !== null ? F.m(f.novo) : '', coberto: F.m(f.coberto),
       falta: dis !== null ? F.m(Math.max(0, tot - dis)) : '', reducoes: listaFrase(reducoes), escolas: F.n(f.escala.escolas.v || 0), oficial: x.escolasOficial !== null ? F.n(x.escolasOficial) : '' };
@@ -284,7 +286,10 @@ class Montador {
     k4.push(f.novo !== null ? { valor: F.mc(f.novo), txt: t(RES.k4Novo) } : { valor: t(RES.k4NovoFalta), txt: t(RES.k4NovoTxt), falta: true });
     if (f.desafios.includes('A11') && f.escala.professores.v) k4.push({ valor: F.nc(f.escala.professores.v), txt: t(RES.k4Prof) }); else k4.push({ valor: String(f.desafios.length), txt: t(RES.k4Desafios) });
     const opc = this.opcoesDecisao();
-    const decTxt = preencher(RES.decisaoTxt, { opcoes: opc.map(o => o.titulo.toLocaleLowerCase()).join(', ' + t(RES.ou) + ' ') });
+    // uma opção só (ou nada a separar): pedir a aprovação dela, com a condição da coordenação
+    const comC = f.opcoes.filter(o => !o.semCusto && (o.total || 0) > 0);
+    const decTxt = opc.length > 1 ? preencher(RES.decisaoTxt, { opcoes: opc.map(o => o.titulo.toLocaleLowerCase()).join(', ' + t(RES.ou) + ' ') })
+      : preencher(RES.decisaoUma, { o: comC.length === 1 ? minuscula(t(comC[0].rotulo)) : t(RES.oPlano), v: F.m(tot) }) + (f.coordenacao ? '' : ' ' + t(RES.condCoord));
     const abertura: Bloco[] = [{ k: 'rascunho', txt: t(ROT.rascunho) }, { k: 'q5', itens: ROT.q5.map(([p, en], i) => ({ p: t(p), en, txt: q[i] || t(ROT.aDefinir), refs: i === 0 ? (pq as any).refs : undefined })) }, { k: 'k4', itens: k4.slice(0, 4) },
       { k: 'dec', titulo: t(RES.decisaoPedida), txt: decTxt }];
     sec('abertura', '', abertura);
@@ -333,9 +338,9 @@ class Montador {
     const cur = f.opcoes.find(o => o.id === ID.curso)?.formacao, red = f.sensibilidade.find(x => x.id === 'presencial-10');
     if (cur && red && red.delta < 0) mk('formato', red.total, { de: F.n(cur.presencial), para: F.n(cur.presencial - 10) });
     if (piloto && !gov) mk('piloto', piloto.valor, { m: String(piloto.ate) });
-    // sem piloto: começar pelo maior desafio, com o custo dele (o resto fica para nova decisão)
-    const md = this.maiorDesafio();
-    if (!piloto && f.desafios.length > 1 && md) mk('desafioMaior', f.porDesafio[md] || 0, { desafio: nomeDesafio(md) });
+    // P1.4: sem piloto, começar pelo que destrava o resto (os pré-requisitos escolhidos), com os custos adicionais deles,
+    // como em "Autorizar tudo"; a nomeação da coordenação entra como condição sem custo
+    if (!piloto && f.primeiroPasso) mk('destrava', f.primeiroPasso.total, { lista: listaFrase(f.primeiroPasso.opcoes.map(id => minuscula(t(f.opcoes.find(o => o.id === id)!.rotulo)))) });
     return out.slice(0, 3);
   }
 
@@ -390,7 +395,8 @@ class Montador {
     sec('novo', FIN.novo, [{ k: 'p', txt: t(FIN.novoTxt) }, ...this.fraseB('F4', v, true), ...this.fraseB('F5', v), ...(tempo ? [{ k: 'p', txt: preencher(FIN.tempo, { tempo: F.mc(tempo) }) } as Bloco] : [])]);
     // o que muda o valor (até sete, só acima de 0,05% do total)
     const sens = f.sensibilidade.slice().sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).slice(0, 7).sort((a, b) => a.delta - b.delta);
-    sec('muda', FIN.muda, sens.length ? [{ k: 'nota', txt: t(FIN.mudaNota) }, { k: 'tornado', itens: sens.map(z => ({ rotulo: this.rotuloSens(z), delta: z.delta, txt: (z.delta > 0 ? '+' : '−') + F.mc(Math.abs(z.delta)), forte: /online|presencial/.test(z.id) })) }] : [], FIN.chamadaAnalise);
+    sec('muda', FIN.muda, sens.length ? [{ k: 'nota', txt: t(FIN.mudaNota) }, { k: 'tornado', itens: sens.map(z => ({ rotulo: this.rotuloSens(z), delta: z.delta, txt: (z.delta > 0 ? '+' : '−') + F.mc(Math.abs(z.delta)), forte: /online|presencial/.test(z.id), incerteza: z.tipo === 'incerteza' })) },
+      ...(sens.some(z => z.tipo === 'incerteza') ? [{ k: 'nota', txt: t(FIN.mudaTipos) } as Bloco] : [])] : [], FIN.chamadaAnalise);
     sec('confiar', FIN.confiar, [{ k: 'tabela', cab: FIN.tabGraus.map(x => t(x)), larg: ['10%', '42%', '48%'], linhas: FIN.graus.map(l => l.map(x => t(x))) }, ...this.fraseB('F8', v)]);
     const fim = String(Math.max(f.mesesGov, f.mesesLit));
     sec('perguntas', FIN.perguntas5, [{ k: 'passos', itens: FIN.p5.filter((x, i) => i !== 3 || Number(fim) > 12).map(x => ({ acao: preencher(x, { fim }), detalhe: '', produto: '' })) }]);
