@@ -1832,5 +1832,9 @@
  "A infraestrutura técnica de proteção não está no escopo (ver limites); as regras indicam quem responde por incidentes com dados.": "L’infrastructure technique de protection est hors périmètre (voir les limites) ; les règles indiquent qui répond des incidents liés aux données.",
  "Sem sistema de IA a avaliar: a aceitação é feita pelos critérios de cada entrega.": "Aucun système d’IA à évaluer : la réception suit les critères de chaque livrable.",
  "Os documentos produzidos ficam com a instituição; a continuidade depende de decidir quem mantém os procedimentos depois do plano.": "Les documents produits restent à l’institution ; la continuité dépend de la décision sur qui maintient les procédures après le plan.",
- "O objetivo estratégico é acompanhado por: {x}.": "L’objectif stratégique est suivi par : {x}."
+ "O objetivo estratégico é acompanhado por: {x}.": "L’objectif stratégique est suivi par : {x}.",
+ "Escolha o desafio de letramento em IA para professores para ver este capítulo.": "Choisissez le défi de littératie en IA des enseignants pour voir ce chapitre.",
+ "Imprimir ou salvar em PDF": "Imprimer ou enregistrer en PDF",
+ "O relatório está em português até a tradução ser revisada.": "Le rapport est en portugais jusqu’à la révision de la traduction.",
+ "Relatório dinâmico em construção: por enquanto, só o capítulo de letramento em IA para professores.": "Rapport dynamique en construction : pour l’instant, seul le chapitre sur la littératie en IA des enseignants."
 }

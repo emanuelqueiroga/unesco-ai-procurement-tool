@@ -699,7 +699,7 @@ export function PaginaRelatorio({ versao }: { versao: VersaoRelatorio }) {
   return <div className="rp-tela" ref={tela}>
     <div className="rp-barra-acoes" role="toolbar" aria-label={t('Relatório')}>
       <a href={href.plano()}><span aria-hidden="true">←</span> {t('Voltar ao plano')}</a>
-      <span className="rp-versoes">{(['v1', 'v2', 'v3', 'v4', 'v7'] as const).map(v => <a key={v} href={href.plano(('relatorio-' + v) as any)} aria-current={v === versao ? 'page' : undefined}>{t('Modelo {n}', { n: v.slice(1) })}</a>)}</span>
+      <span className="rp-versoes">{(['v1', 'v2', 'v3', 'v4', 'v7', 'v9'] as const).map(v => <a key={v} href={href.plano(('relatorio-' + v) as any)} aria-current={v === versao ? 'page' : undefined}>{t('Modelo {n}', { n: v.slice(1) })}</a>)}</span>
       <button type="button" onClick={baixar} disabled={!!gerando} aria-live="polite">{gerando ? t('Gerando o PDF… {n} de {t}', { n: gerando[0], t: gerando[1] }) : t('Baixar PDF')}</button>
     </div>
     {versao === 'v1' ? <V1 r={r} f={fz} F={Fz} /> : versao === 'v2' ? <V2 r={r} f={fz} F={Fz} /> : versao === 'v3' ? <V3 r={r} f={fz} F={Fz} /> : <V4 r={r} f={fz} F={Fz} />}

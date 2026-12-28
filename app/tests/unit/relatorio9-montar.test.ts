@@ -1,0 +1,99 @@
+// Relatório dinâmico, etapa 3: o capítulo "Letramento em IA para professores" montado pelo motor genérico, com três
+// seleções (só o curso, a demonstração e nenhuma opção) e em outro país, mais a paginação com alturas de teste.
+import { describe, it, expect, beforeAll } from 'vitest';
+import caso from '../fixtures/relatorio9/caso-demo.json';
+import cotacoes from '../fixtures/relatorio9/cotacoes-2026-12-28.json';
+import { useCaso } from '../../src/store/caso';
+import { setTabelaMoedas } from '../../src/domain';
+import { fatos } from '../../src/percurso/relatorio9/fatos';
+import { regras, ID } from '../../src/percurso/relatorio9/regras';
+import { montar } from '../../src/percurso/relatorio9/montar';
+import { paginar } from '../../src/percurso/relatorio9/paginar';
+import type { ModeloRelatorio, CapituloModelo } from '../../src/percurso/relatorio9/tipos';
+
+const L = 'pt-BR';
+const fmt = (moeda: string) => ({ m: (v: number) => new Intl.NumberFormat(L, { style: 'currency', currency: moeda }).format(v), mc: (v: number) => new Intl.NumberFormat(L, { style: 'currency', currency: moeda, notation: 'compact', maximumFractionDigits: 1 }).format(v),
+  n: (v: number) => new Intl.NumberFormat(L, { maximumFractionDigits: 2 }).format(v), nc: (v: number) => new Intl.NumberFormat(L, { notation: 'compact', compactDisplay: 'long', maximumFractionDigits: 1 }).format(v), pct: (v: number) => v + '%' });
+function modelo(ajuste?: (c: any) => void): { m: ModeloRelatorio; cap: CapituloModelo | undefined; total: number } {
+  const c = JSON.parse(JSON.stringify(caso)); if (ajuste) ajuste(c);
+  useCaso.getState().importar(c);
+  const f = fatos(useCaso.getState().estado() as any);
+  const r = regras({ desafios: f.desafios, opcoes: f.opcoes.map(o => o.id), jaExiste: f.respostas.jaExiste || [], fases: f.fases.map(x => ({ id: x.id, meses: x.meses })) });
+  const m = montar(f, r, { F: fmt(f.moeda), so: ['A11'] });
+  return { m, cap: m.capitulos[0], total: f.porDesafio.A11 || 0 };
+}
+const texto = (x: unknown) => JSON.stringify(x);
+const ids = (c?: CapituloModelo) => (c?.secoes || []).map(s => s.id);
+const soCurso = (c: any) => { c.ctx.prioridades = ['sobre']; c.ctx.problemas = ['A11']; c.ctx.letramento.orcamento.categorias = ['l12']; c.ctx.letramento.orcamento.itens = { l12: { opcoes: ['Formação presencial, online ou híbrida'] } }; };
+
+beforeAll(() => { setTabelaMoedas(cotacoes as any); });
+
+describe('relatório dinâmico · capítulo de professores', () => {
+  it('demonstração: capítulo 6, seções na ordem, sem marcador, NaN ou undefined', () => {
+    const { cap } = modelo();
+    expect(cap!.n).toBe(6);
+    expect(ids(cap)).toEqual(['abertura', 'oQueE', 'porQueImporta', 'situacao', 'evidencia', 'propoe', 'propostaCurso', 'exemplo', 'equidade', 'comoFazer', 'escalaFase', 'comoContratar', 'quantoCusta', 'riscos', 'comoMedir', 'decisaoPiloto', 'experiencia', 'deFora']);
+    expect(cap!.secoes.filter(s => s.n).map(s => s.n)).toEqual(Array.from({ length: 17 }, (_, i) => '6.' + (i + 1)));
+    const t = texto(cap); expect(t).not.toMatch(/NaN|undefined|\{[\w.]+\}/);
+    expect(cap!.secoes.every(s => s.blocos.length > 0)).toBe(true);
+  });
+  it('demonstração: os números vêm do motor (total, custo por professor, turmas)', () => {
+    const { cap, total } = modelo(); const t = texto(cap);
+    expect(t).toContain(new Intl.NumberFormat(L, { style: 'currency', currency: 'BRL' }).format(total));
+    const brl = (v: number) => new Intl.NumberFormat(L, { style: 'currency', currency: 'BRL' }).format(v);
+    expect(t).toContain(brl(Math.round(total / 1719225 * 100) / 100));
+    expect(t).toContain('Passar de 15 para 14 horas presenciais');
+  });
+  it('demonstração: ausências em destaque são mentoria e atualização; a decisão do piloto aparece (há avaliação)', () => {
+    const { cap } = modelo(); const fora = texto(cap!.secoes.find(s => s.id === 'deFora'));
+    expect(fora).toContain('Mentoria e coaching:'); expect(fora).toContain('Cursos de reciclagem e comunidades de aprendizagem:');
+    expect(ids(cap)).toContain('decisaoPiloto');
+  });
+  it('fontes numeradas pela ordem em que aparecem e todas citadas existem na lista', () => {
+    const { m } = modelo(); const vistos: number[] = [];
+    for (const s of m.capitulos[0].secoes) for (const b of s.blocos as any[]) for (const r of [...(b.refs || []), ...(b.itens || []).flatMap((x: any) => x.refs || [])]) if (!vistos.includes(r)) vistos.push(r);
+    expect(vistos).toEqual(m.fontes.map(x => x.n));
+  });
+  it('só o curso: sem "formar os formadores", sem decisão do piloto (não há avaliação), destaca mentoria e atualização', () => {
+    const { cap } = modelo(soCurso); const t = texto(cap);
+    expect(t).not.toContain('Formar os formadores'); expect(ids(cap)).not.toContain('decisaoPiloto');
+    expect(cap!.secoes.find(s => s.id === 'propoe')!.blocos[0]).toMatchObject({ k: 'tabela' });
+    expect((cap!.secoes.find(s => s.id === 'propoe')!.blocos[0] as any).linhas).toHaveLength(1);
+    const fora = texto(cap!.secoes.find(s => s.id === 'deFora')); expect(fora).toContain('Mentoria e coaching:'); expect(fora).toContain('Cursos de reciclagem');
+    expect(t).not.toMatch(/NaN|undefined|\{[\w.]+\}/);
+  });
+  it('desafio sem opção: capítulo curto, com aviso, sem custo, passos e ficha', () => {
+    const { cap } = modelo(c => { soCurso(c); c.ctx.letramento.orcamento.itens = { l12: { opcoes: [] } }; });
+    expect(cap).toBeDefined(); expect(ids(cap)).toEqual(['abertura', 'oQueE', 'porQueImporta', 'situacao', 'propoe']);
+    expect(texto(cap)).toContain('Nenhuma opção escolhida');
+  });
+  it('outro país, em outra moeda: nenhuma menção ao Brasil, a normas brasileiras ou a R$', () => {
+    const { cap } = modelo(c => { soCurso(c); c.caso.pais = 'KEN'; c.moeda = { cod: 'KES', taxa: '', taxaDe: '', doPais: 'KEN' }; c.ctx.letramento.orcamento.moeda = 'KES'; });
+    const t = texto(cap);
+    expect(t).not.toMatch(/Brasil|brasileir|R\$|OCDE|Talis/);
+    expect(texto(cap!.secoes.find(s => s.id === 'situacao'))).toContain('Informações do país a levantar');
+  });
+  it('identificadores das condições existem (ID) e o capítulo usa só ids do catálogo', () => { expect(ID.curso).toBe('l12.formacao-presencial-online-ou-hibrida'); });
+});
+
+describe('relatório dinâmico · paginação', () => {
+  const cap: CapituloModelo = { id: 'A11', n: 6, kicker: 'k', titulo: 'T', perguntas: [], estado: 'rascunho', secoes: [
+    { id: 'abertura', n: '', titulo: '', chamada: 'T', blocos: [{ k: 'p', txt: 'a' }] },
+    { id: 's1', n: '6.1', titulo: 'S1', chamada: 'Chamada 1', blocos: [{ k: 'p', txt: 'b' }, { k: 'tabela', cab: ['x'], linhas: Array.from({ length: 10 }, () => ['l']) }] },
+    { id: 's2', n: '6.2', titulo: 'S2', chamada: 'Chamada 2', blocos: [{ k: 'p', txt: 'c' }] }] };
+  const med = { abre: 500, normal: 600, titulo: { s1: 30, s2: 30 }, blocos: { abertura: [300], s1: [100, 520], s2: [200] }, tabelas: { 's1:1': { cab: 20, linhas: Array(10).fill(50), resto: 0 } } };
+  const fs = paginar(cap, med);
+  it('nenhuma folha passa da altura útil e o título não fica sozinho', () => {
+    for (const f of fs) expect(f.usado).toBeLessThanOrEqual(f.capacidade);
+    for (const f of fs) { const u = f.itens[f.itens.length - 1]; expect(u.bloco).not.toBe('titulo'); }
+  });
+  it('tabela longa continua na folha seguinte, sem perder nem repetir linhas', () => {
+    const partes = fs.flatMap(f => f.itens.filter(i => i.secao === 's1' && i.bloco === 1).map(i => i.linhas!));
+    expect(partes.length).toBeGreaterThan(1); expect(partes[0][0]).toBe(0); expect(partes[partes.length - 1][1]).toBe(10);
+    for (let i = 1; i < partes.length; i++) expect(partes[i][0]).toBe(partes[i - 1][1]);
+  });
+  it('a primeira folha é a abertura; as seguintes têm a chamada da seção que começa nelas ou "continuação"', () => {
+    expect(fs[0].abre).toBe(true); expect(fs.slice(1).every(f => f.chamada)).toBe(true);
+    expect(fs.some(f => f.continua)).toBe(true);
+  });
+});

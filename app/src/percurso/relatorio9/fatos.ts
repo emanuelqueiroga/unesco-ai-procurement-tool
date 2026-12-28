@@ -1,0 +1,158 @@
+// Relatório dinâmico: fatos(estado) reúne seleção, custos, prazos e respostas, só por leitura do motor de cálculo
+// (orcamentoV16). Não produz texto de tela. O que o caso não traz fica nulo, nunca suposto.
+import type { Estado14 } from '../../store/tipos';
+import { CATEGORIAS } from '../../domain/catalogo_v016.js';
+import { temGovernanca, temLetramento, nomePais, paisDoCaso, getTabelaMoedas, lerNumero } from '../../domain';
+import { orcamentoV16, taxaV16 } from '../orcamentoV016';
+import { comAjustes, type Ajustes } from '../ajustes';
+import { chaveOpcao, type LinhaOpcao } from '../custosV017';
+import { professoresPais, estudantesLit, escolasLit, valorParametroLit, PARAM_LIT, escalaLit } from '../letramentoV23';
+import { custoFormacao, FORMACAO_GOV } from '../formacaoGov';
+import { alterarLit } from '../letramento';
+import { ORDEM, ID } from './regras';
+import type { Fatos, Frente, IdDesafio, OpcaoFato, Valor, Grau, Rel9, FaseFato } from './tipos';
+
+type Orc = ReturnType<typeof orcamentoV16>;
+const cent = (v: number) => Math.round(v * 100) / 100;
+const custoDe = (s: Estado14, f: Frente): Orc | null => ((f === 'governanca' ? temGovernanca(s.ctx) : temLetramento(s.ctx)) ? orcamentoV16(s as any, f) : null);
+const conhecido = (o: Orc | null) => (o ? cent(o.informado + o.estimado) : 0);
+const totalDe = (s: Estado14) => cent(conhecido(custoDe(s, 'governanca')) + conhecido(custoDe(s, 'letramento')));
+const desafioDaCategoria = (f: Frente, id: string): IdDesafio => ((CATEGORIAS as any)[f].find((c: any) => c.id === id)?.desafio || '') as IdDesafio;
+const FORMACOES = { [ID.curso]: 'professores', [ID.formadores]: 'formadores' } as Record<string, 'professores' | 'formadores'>;
+export const CAMPO_PRESENCIAL = 'orcamento.itens.l12.custos.' + chaveOpcao('Formação presencial, online ou híbrida') + '.q.presencial';
+
+/** O pior grau citado na conta da opção (C, B ou A); nulo quando a conta não cita grau. */
+function grauDe(l: LinhaOpcao): Grau {
+  const txt = [l.memoria, ...(l.conta?.partes || []).map(p => p.texto), ...((l as any).entradas || []).map((e: any) => e.dica || '')].join(' ');
+  const g = new Set([...String(txt).matchAll(/grau ([ABC])/g)].map(m => m[1]));
+  return g.has('C') ? 'C' : g.has('B') ? 'B' : g.has('A') ? 'A' : null;
+}
+function valorDe(r: { v: number | null; origem: string }): Valor {
+  const o = String(r.origem || '');
+  const grau = (/grau ([ABC])/.exec(o)?.[1] || null) as Grau;
+  return { v: r.v, origem: /informad/.test(o) ? 'informado' : grau === 'C' ? 'referencia' : 'pais', grau: /informad/.test(o) ? null : grau, fonte: o };
+}
+/** número de uma entrada do motor: o valor informado ou a sugestão (texto no formato do idioma) */
+function entrada(l: LinhaOpcao, id: string): number | null {
+  const e = ((l as any).entradas || []).find((x: any) => x.id === id); if (!e) return null;
+  if (typeof e.valor === 'number') return e.valor;
+  const n = Number(lerNumero(String(e.sugestao ?? ''))); return Number.isFinite(n) ? n : null;
+}
+
+export function fatos(s: Estado14): Fatos {
+  const orc: Record<Frente, Orc | null> = { governanca: custoDe(s, 'governanca'), letramento: custoDe(s, 'letramento') };
+  const frentes = (['governanca', 'letramento'] as Frente[]).filter(f => orc[f]);
+  const moeda = orc[frentes[0]]?.moeda || (s.moeda as any)?.cod || 'USD';
+  const taxa = taxaV16(moeda, s as any);
+  const mesesF: Record<Frente, number> = { governanca: orc.governanca?.fases.reduce((n, x) => n + x.meses, 0) || 0, letramento: orc.letramento?.fases.reduce((n, x) => n + x.meses, 0) || 0 };
+  const meses = Math.max(mesesF.governanca, mesesF.letramento);
+  const desafios = ORDEM.filter(d => ((s.ctx as any).problemas || []).includes(d));
+
+  // opções escolhidas, com a conta do motor
+  const opcoes: OpcaoFato[] = [], adicionais: Fatos['adicionais'] = [], escolhidas = new Set<string>();
+  for (const f of frentes) for (const i of orc[f]!.itens) {
+    if (i.id === 'adicionais') { for (const l of i.linhas) if ((l.total || 0) > 0) adicionais.push({ chave: l.chave, frente: f, total: cent(l.total as number) }); continue; }
+    for (const l of i.linhas) {
+      const id = i.id + '.' + chaveOpcao(l.rotulo); escolhidas.add(id);
+      const time = l.time || [];
+      const fontes = new Map<string, string>();
+      for (const p of l.conta?.partes || []) for (const q of p.fontes || []) if (q.url) fontes.set(q.titulo, q.url);
+      const op: OpcaoFato = { id, desafio: desafioDaCategoria(f, i.id), categoria: i.id, frente: f, rotulo: l.rotulo, total: l.total === null ? null : cent(l.total), porFase: l.porFase || {},
+        equipe: time.map(p => ({ papel: p.papel, qtd: p.qtd, dedicacao: p.dedicacao, meses: (p as any).mesesDentro || p.meses || 0, custo: p.custo || 0 })),
+        meses: f === 'letramento' ? mesesF.letramento : time.length ? Math.max(...time.map(p => (p as any).mesesDentro || p.meses || 0)) : mesesF.governanca || null,
+        capex: cent((l.capex as number) || 0), opex: cent((l.opex as number) || 0), uso: cent((l.uso as number) || 0), grau: grauDe(l),
+        conta: (l.conta?.partes || []).map(p => ({ rotulo: p.rotulo, valor: p.valor, texto: p.texto })), fontes: [...fontes.entries()].map(([titulo, url]) => ({ titulo, url })) };
+      // formação por componentes: os números da conta, pelo próprio motor (custoFormacao)
+      const qual = FORMACOES[id];
+      if (qual && l.total !== null && orc.letramento) {
+        const n = entrada(l, 'pessoas'), h = entrada(l, 'horas'), p = entrada(l, 'presencial');
+        if (n && h && p !== null) {
+          const fasesCalc = orc.letramento.fases.map(x => ({ id: x.id, nome: x.nome, meses: x.meses, alcance: x.alcance })) as any;
+          const r = custoFormacao(s as any, n, h, p / 100, fasesCalc, taxa, moeda, v => String(v), v => String(v));
+          const val = (k: number) => Number(r.partes[k]?.valor);
+          const hp = h * p / 100;
+          op.formacao = { pessoas: n, horas: h, presencial: p, horasPresenciais: hp, dias: hp > 0 ? Math.ceil(hp / FORMACAO_GOV.horasDia) : 0, turmas: Math.max(1, Math.ceil(n / FORMACAO_GOV.turma)),
+            partes: [{ rotulo: 'Criação do curso', valor: val(1), classe: 'capex' }, { rotulo: 'Instrutores', valor: val(2), classe: 'opex' }, { rotulo: 'Sala, café e almoço', valor: val(3), classe: 'opex' },
+              { rotulo: 'Deslocamento dos instrutores', valor: val(4), classe: 'opex' }, { rotulo: 'Coordenação, material e certificado', valor: val(5), classe: 'opex' }] };
+        }
+      }
+      opcoes.push(op);
+    }
+  }
+  // categoria l11: parâmetros da escala, sem valor próprio
+  const litItens = (s.ctx as any).letramento?.orcamento?.itens || {};
+  if (orc.letramento) for (const rot of (litItens.l11?.opcoes || []) as string[]) {
+    const id = 'l11.' + chaveOpcao(rot); if (escolhidas.has(id)) continue; escolhidas.add(id);
+    opcoes.push({ id, desafio: 'A11', categoria: 'l11', frente: 'letramento', rotulo: rot, total: null, porFase: {}, equipe: [], meses: null, capex: 0, opex: 0, uso: 0, grau: null, conta: [], fontes: [], semCusto: 'parametro' });
+  }
+  const naoEscolhidas = (['governanca', 'letramento'] as Frente[]).flatMap(f => (CATEGORIAS as any)[f].filter((c: any) => desafios.includes(c.desafio)).flatMap((c: any) => c.opcoes.map((o: string) => c.id + '.' + chaveOpcao(o)))).filter((x: string) => !escolhidas.has(x));
+
+  const tot = cent(conhecido(orc.governanca) + conhecido(orc.letramento));
+  const faltam = frentes.reduce((n, f) => n + (orc[f]!.faltam || 0), 0);
+  const porDesafio: Partial<Record<IdDesafio, number>> = {};
+  for (const d of desafios) porDesafio[d] = cent(opcoes.filter(o => o.desafio === d).reduce((n, o) => n + (o.total || 0), 0));
+
+  // fases da educação sobre IA: meses corridos e pessoas alcançadas em cada uma
+  const prof = valorParametroLit(s as any, PARAM_LIT.professores).v || null;
+  let m0 = 0, alcAnt = 0;
+  const fases: FaseFato[] = (orc.letramento?.fases || []).map(x => { const de = m0 + 1; m0 += x.meses; const pessoas = prof === null ? null : Math.round(prof * Math.max(0, x.alcance - alcAnt) / 100); alcAnt = Math.max(alcAnt, x.alcance);
+    return { id: x.id, nome: x.nome, de, ate: m0, meses: x.meses, alcance: x.alcance, valor: cent(x.informado + x.estimado), pessoas }; });
+
+  // gasto por ano: governança pelos meses de cada papel (o resto, igual no plano); educação sobre IA igual dentro da fase
+  const mesG = Array(meses).fill(0) as number[], mesL = Array(meses).fill(0) as number[];
+  if (orc.governanca) {
+    const H = mesesF.governanca, pes = Array(H).fill(0) as number[], dir = Array(H).fill(0) as number[];
+    for (const i of orc.governanca.itens) if (i.id !== 'adicionais') for (const l of i.linhas) {
+      if (l.total === null) continue;
+      const mm = Array(H).fill(0) as number[]; let soma = 0;
+      for (const p of l.time || []) { const n = (p as any).mesesDentro || p.meses || H, a = ((p as any).inicio || 1) - 1; for (let k = a; k < Math.min(H, a + n); k++) mm[k] += (p.custo || 0) / n; soma += p.custo || 0; }
+      for (let k = 0; k < H; k++) mm[k] += (l.total - soma) / H;
+      const parte = l.total ? ((l as any).pessoas ?? l.total) / l.total : 0;
+      for (let k = 0; k < H; k++) { dir[k] += mm[k]; pes[k] += mm[k] * parte; }
+    }
+    const sp = pes.reduce((a, b) => a + b, 0) || 1, ls = orc.governanca.itens.find(i => i.id === 'adicionais')?.linhas.filter(l => (l.total || 0) > 0) || [];
+    const v = (c: string) => ls.filter(l => l.chave === c).reduce((n, l) => n + (l.total || 0), 0), outros = ls.filter(l => !['viagens', 'overhead', 'taxa'].includes(l.chave)).reduce((n, l) => n + (l.total || 0), 0);
+    const base = dir.map((x, k) => x + v('viagens') * pes[k] / sp), sb = base.reduce((a, b) => a + b, 0) || 1;
+    for (let k = 0; k < H; k++) mesG[k] = base[k] + v('overhead') * pes[k] / sp + v('taxa') * base[k] / sb + outros / H;
+  }
+  for (const x of fases) for (let k = x.de - 1; k < x.ate; k++) mesL[k] += x.valor / x.meses;
+  const porAno = Array.from({ length: Math.ceil(meses / 12) }, (_, i) => { const a = i * 12, b = Math.min(meses, a + 12); return { de: a + 1, ate: b, valor: cent([...mesG.slice(a, b), ...mesL.slice(a, b)].reduce((n, x) => n + x, 0)) }; });
+  // fecha ao centavo com o total (a distribuição mensal arredonda)
+  if (porAno.length) { const dif = cent(tot - porAno.reduce((n, x) => n + x.valor, 0)); porAno[porAno.length - 1].valor = cent(porAno[porAno.length - 1].valor + dif); }
+
+  // sensibilidade: recalcula o plano inteiro mudando uma premissa por vez (o motor, nunca regra de três)
+  const novo = (fn: (e: Estado14) => Estado14, a: Partial<Ajustes> = {}) => comAjustes(a, () => totalDe(fn(s)));
+  const lit = (c: string, v: unknown) => (e: Estado14): Estado14 => ({ ...e, ctx: { ...e.ctx, letramento: alterarLit((e.ctx as any).letramento, c, v) } as any });
+  const sensibilidade: Fatos['sensibilidade'] = [];
+  const poe = (id: string, rotulo: string, v: number) => { const d = cent(v - tot); if (Math.abs(d) > tot * 0.0005) sensibilidade.push({ id, rotulo, delta: d, total: v }); };
+  const curso = opcoes.find(o => o.id === ID.curso);
+  let formato: Fatos['formato'] = null;
+  if (curso?.formacao) {
+    const fo = curso.formacao, cheios = Math.floor(fo.horasPresenciais / FORMACAO_GOV.horasDia), resto = cent(fo.horasPresenciais - FORMACAO_GOV.horasDia * cheios);
+    let diaMalUsado: NonNullable<Fatos['formato']>['diaMalUsado'] = null;
+    if (resto > 0 && resto <= 2 && cheios >= 1) { const para = FORMACAO_GOV.horasDia * cheios, v = novo(lit(CAMPO_PRESENCIAL, para / fo.horas * 100)); diaMalUsado = { resto, horasPara: para, total: v, economia: cent(tot - v) }; }
+    const online = fo.presencial > 0 ? (v => ({ total: v, economia: cent(tot - v) }))(novo(lit(CAMPO_PRESENCIAL, 0))) : null;
+    formato = { diaMalUsado, online };
+    if (fo.presencial > 0) poe('online', 'Formação toda online', online!.total);
+    if (fo.presencial > 10) poe('presencial-10', 'Presencial de {a}% para {b}%', novo(lit(CAMPO_PRESENCIAL, fo.presencial - 10)));
+    const h = valorParametroLit(s as any, PARAM_LIT.horas).v || 30;
+    for (const k of [0.8, 1.2]) poe('horas-' + k, '{a} para {b} horas por professor', novo(lit('publicos.A11.horas', { valor: h * k })));
+  }
+  if (prof && orc.letramento) for (const k of [0.8, 1.2]) poe('professores-' + k, k < 1 ? 'Formar 20% menos professores' : 'Formar 20% mais professores', novo(lit('publicos.A11.participantes', { valor: Math.round(prof * k) })));
+  poe('sem-taxa', 'Execução pelo próprio órgão, sem taxa', novo(e => e, { semTaxa: true }));
+  for (const k of [0.8, 1.2]) poe('salarios-' + k, k < 1 ? 'Salários 20% menores' : 'Salários 20% maiores', novo(e => e, { salario: k }));
+  sensibilidade.sort((a, b) => a.delta - b.delta);
+
+  const rel9 = ((s.caso as any)?.rel9 && (s.caso as any).rel9.versao === 1 ? (s.caso as any).rel9 : { versao: 1 }) as Rel9;
+  const rel7 = (s.caso as any)?.rel7 || {};
+  const soma = (k: 'capex' | 'opex' | 'uso') => cent(frentes.reduce((n, f) => n + ((orc[f] as any)[k] || 0), 0));
+  const tab = getTabelaMoedas() as any;
+  void escalaLit;
+  return {
+    pais: { iso: String((s.caso as any)?.pais || ''), nome: (s.caso as any)?.pais ? nomePais(paisDoCaso(s.caso)) : '' }, moeda, cambio: { valor: taxa, data: String(tab?.data || '') },
+    desafios, opcoes, naoEscolhidas, total: frentes.length ? tot : null, faltam, porDesafio, adicionais, fases, mesesGov: mesesF.governanca, mesesLit: mesesF.letramento, porAno,
+    escala: { professores: valorDe(professoresPais(s as any)), estudantes: valorDe(estudantesLit(s as any)), escolas: valorDe(escolasLit(s as any)) },
+    sensibilidade, formato, capex: soma('capex'), opex: soma('opex'), uso: soma('uso'), respostas: rel9,
+    rel7: { inicio: String(rel7?.contexto?.inicio || ''), responsavel: String(rel7?.contexto?.responsavel || ''), disponivel: typeof rel7?.orcamento?.disponivel === 'number' ? rel7.orcamento.disponivel : null },
+  };
+}

@@ -21,6 +21,7 @@ import { SummaryPlano } from './screens/Summary';
 import { PaginaDecisao } from './screens/Decisao';
 import { PaginaRelatorio, type VersaoRelatorio } from './screens/Relatorio';
 import { PaginaRelatorio7 } from './screens/Relatorio7';
+import { PaginaRelatorio9 } from './screens/Relatorio9';
 import { Planejamento7, ETAPAS7, type Etapa7 } from './screens/Planejamento7';
 import { temDecisao } from './percurso/decisao';
 import { Shell } from './screens/Shell';
@@ -54,6 +55,8 @@ export function App() {
     // v022.1 (Modelo 7): relatório de governança em três camadas e as etapas complementares dele
     if (rota.tipo === 'm7') return <Planejamento7 etapa={(ETAPAS7.includes(rota.etapa as Etapa7) ? rota.etapa : 'contexto') as Etapa7} foco={rota.foco} volta={rota.volta} />;
     if (rota.tipo === 'plano' && rota.pagina === 'relatorio-v7') return <PaginaRelatorio7 />;
+    // v022.2.2 (Modelo 9): relatório dinâmico
+    if (rota.tipo === 'plano' && rota.pagina === 'relatorio-v9') return <PaginaRelatorio9 />;
     if (rota.tipo === 'salarios') return <Salarios pais={rota.pais} />;
     if (rota.tipo === 'esforcos') return <Esforcos chave={rota.chave} />;
     if (rota.tipo === 'metodologia') return rota.parte === 'educacao' ? <MetodologiaEducacao foco={rota.foco} /> : <Metodologia />;

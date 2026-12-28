@@ -1832,5 +1832,9 @@
  "A infraestrutura técnica de proteção não está no escopo (ver limites); as regras indicam quem responde por incidentes com dados.": "Technical protection infrastructure is out of scope (see limits); the rules state who is responsible for data incidents.",
  "Sem sistema de IA a avaliar: a aceitação é feita pelos critérios de cada entrega.": "No AI system to evaluate: acceptance follows the criteria of each deliverable.",
  "Os documentos produzidos ficam com a instituição; a continuidade depende de decidir quem mantém os procedimentos depois do plano.": "The documents produced remain with the institution; continuity depends on deciding who maintains the procedures after the plan.",
- "O objetivo estratégico é acompanhado por: {x}.": "The strategic objective is tracked by: {x}."
+ "O objetivo estratégico é acompanhado por: {x}.": "The strategic objective is tracked by: {x}.",
+ "Escolha o desafio de letramento em IA para professores para ver este capítulo.": "Choose the AI literacy for teachers challenge to see this chapter.",
+ "Imprimir ou salvar em PDF": "Print or save as PDF",
+ "O relatório está em português até a tradução ser revisada.": "The report is in Portuguese until the translation is reviewed.",
+ "Relatório dinâmico em construção: por enquanto, só o capítulo de letramento em IA para professores.": "Dynamic report under construction: for now, only the chapter on AI literacy for teachers."
 }

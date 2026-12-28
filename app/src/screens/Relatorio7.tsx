@@ -177,7 +177,7 @@ export function PaginaRelatorio7() {
     <div className="m7-barra2" role="toolbar" aria-label={t('Relatório')}>
       <a href={href.plano()}><span aria-hidden="true">←</span> {t('Voltar ao plano')}</a>
       <label className="m7-modelo">{t('Modelo')} <select value="v7" onChange={e => { window.location.hash = href.plano(('relatorio-' + e.target.value) as any); }}>
-        {['v1', 'v2', 'v3', 'v4', 'v7'].map(v => <option key={v} value={v}>{t('Modelo {n}', { n: v.slice(1) })}</option>)}</select></label>
+        {['v1', 'v2', 'v3', 'v4', 'v7', 'v9'].map(v => <option key={v} value={v}>{t('Modelo {n}', { n: v.slice(1) })}</option>)}</select></label>
       {!vazio ? <details className="m7-menu"><summary>{gerando ? t('Gerando…') : t('Exportar')}</summary><div role="group" aria-label={t('Exportar')}>
         {([['completo', t('Relatório completo (PDF)')], ['sintese', t('Resumo executivo (PDF)')], ['execucao', t('Execução e orçamento (PDF)')], ['memoria', t('Memória de cálculo (PDF)')]] as [QualPdf, string][]).map(([k, r]) =>
           <button key={k} type="button" onClick={() => exportar(k)} disabled={!!gerando} aria-busy={gerando === k}>{r}</button>)}
