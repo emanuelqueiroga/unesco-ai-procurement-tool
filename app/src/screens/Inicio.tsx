@@ -40,7 +40,7 @@ export function Inicio() {
           <h1 id="inicio-titulo">{comDestaque(t('Planeje a IA na educação a partir do [seu] contexto.'))}</h1>
           <p className="v3-lead">{t('Descreva sua rede, defina prioridades e explore os recursos e custos do seu plano.')}</p>
           </div>
-          {comCaso ? <Alert kind="info" title={titulo}>{t('{r} de {n} perguntas essenciais respondidas.', { r: telasAtivas(s).length - faltam.length, n: telasAtivas(s).length })}</Alert> : null}
+          {comCaso ? <Alert kind="info" title={titulo}>{t('{r} de {n} perguntas essenciais respondidas.', { r: telasAtivas(s).length - faltam.length, n: telasAtivas(s).length })}{' '}{t('Isso conta só as perguntas do percurso; o que falta no planejamento aparece na revisão do relatório de governança.')}</Alert> : null}
           {erro ? <Alert kind="atencao" title={erro} /> : null}
           <div className="v3-botoes">
           <div className="v3-acoes">

@@ -66,7 +66,7 @@ const LegendaEstimado = ({ a }: { a: AltSum }) => a.estimado > 0
 /** Teste com leigos: a parte do total que se repete todo ano. */
 function Recorrente({ v }: { v: Valores }) {
   const p = v.total > 0 ? Math.round((v.x + v.u) / v.total * 100) : 0;
-  return v.total > 0 ? <p className="sm-recorrente">{t('{p}% do total é operação e custo de utilidades: despesas que se repetem e precisam estar no orçamento corrente, não só no investimento inicial.', { p })}</p> : null;
+  return v.total > 0 ? <p className="sm-recorrente">{t('{p}% do total é operação e custo de utilidades: despesas correntes durante o plano; só continuam depois dele com decisão própria.', { p })}</p> : null;
 }
 /** Teste com leigos: onde está a maior parte do custo (ou da diferença entre com IA e sem IA). */
 function Destaques({ titulo, itens, moeda, rotuloPct }: { titulo: string; itens: Destaque[]; moeda: string; rotuloPct: string }) {

@@ -282,7 +282,12 @@ function operacional(inp: PlanInput, H: number, issues: ValidationIssue[]) {
     const op = inp.optionPlans[s.optionId]; if (!op) continue;
     const ents = op.deliverables.filter(d => !d.retirada);
     const conf = ents.filter(d => d.confirmationStatus === 'confirmed');
-    if (!conf.length) issues.push(issue('TXT-08', 'pendencia', 'optionPlans.' + s.optionId + '.deliverables', t('{x}: nenhuma entrega confirmada.', { x: s.option }), t('Confirme ao menos uma entrega na etapa 4.'), ['sintese', 'execucao']));
+    // AJ-03: toda entrega que continua ativa precisa estar confirmada e completa; a proposta mantida é pendência
+    if (!ents.length) issues.push(issue('TXT-08', 'pendencia', 'optionPlans.' + s.optionId + '.deliverables', t('{x}: entregas a definir.', { x: s.option }), t('Inclua e confirme as entregas na etapa 4.'), ['sintese', 'execucao']));
+    for (const d of ents.filter(d => d.confirmationStatus !== 'confirmed')) issues.push(issue('TXT-08', 'pendencia', 'deliverables.' + d.id, t('Entrega "{x}" ainda é uma proposta.', { x: d.title }), t('Confirme ou retire a entrega na etapa 4.'), ['sintese', 'execucao']));
+    // AJ-03: indicadores definidos ou dispensados com motivo
+    for (const ind of op.indicators) if (!(ind.dispensa || '').trim() && (!ind.inicial.trim() || !ind.alvo.trim() || !ind.prazo.trim() || !ind.responsavel.trim()))
+      issues.push(issue('EXE-02', 'pendencia', 'indicators.' + ind.id, t('Indicador "{x}" sem valor inicial, alvo, prazo ou responsável.', { x: ind.nome }), t('Defina o indicador ou registre a dispensa com o motivo na etapa 5.'), ['execucao']));
     for (const d of conf) {
       const falt: string[] = [];
       if (!d.description.trim()) falt.push(t('descrição')); if (!d.executor.trim()) falt.push(t('área executora')); if (!d.approver.trim()) falt.push(t('área de aceite'));
@@ -297,6 +302,8 @@ function operacional(inp: PlanInput, H: number, issues: ValidationIssue[]) {
     const mapa = new Map(ents.map(d => [d.id, d])), est = new Map<string, number>();
     const ciclo = (id: string): boolean => { if (est.get(id) === 1) return true; if (est.get(id) === 2) return false; est.set(id, 1); const r = (mapa.get(id)?.dependencyIds || []).some(x => mapa.has(x) && ciclo(x)); est.set(id, 2); return r; };
     for (const d of ents) if (ciclo(d.id)) { issues.push(issue('VAL-05', 'erro', 'deliverables.' + d.id, t('As dependências das entregas de {x} formam um ciclo.', { x: s.option }), t('Retire uma das dependências.'), ['execucao'])); break; }
+    for (const dp of op.dependencies.filter(x => x.situacao === 'condicao' && (!(x.responsavel || '').trim() || !(x.quando || '').trim())))
+      issues.push(issue('OPT-03', 'pendencia', 'dependencies.' + dp.id, t('Condição assumida sem responsável ou momento de resolução: {x}.', { x: dp.texto }), t('Indique quem acompanha a condição e quando ela se resolve (etapa 5).'), ['sintese', 'execucao']));
     for (const dp of op.dependencies.filter(x => x.situacao === 'pendente')) issues.push(issue('OPT-03', 'pendencia', 'dependencies.' + dp.id, t('Dependência a resolver: {x}.', { x: dp.texto }), t('Marque como resolvida ou assuma como condição.'), ['execucao']));
   }
 }

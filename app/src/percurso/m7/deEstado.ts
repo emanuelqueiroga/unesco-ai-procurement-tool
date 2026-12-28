@@ -14,20 +14,20 @@ import { classeDaOpcao } from '../desafio2Gov';
 import { taxaMoeda } from '../estimativasOrcamento';
 import { estudantesLit, escolasLit, professoresPais } from '../letramentoV23';
 import { CATEGORIAS, DESAFIOS_GOV_V016, NOMES_V016 } from '../../domain/catalogo_v016.js';
-import { nomePais, paisDoCaso } from '../../domain';
+import { nomePais, paisDoCaso, LOC } from '../../domain';
 import { TESTE } from '../canal';
 import { cadastroDe, CATALOGO_M7_VERSAO } from './catalogo';
+import { fxRatesDe as fxCompras, type CompraSalva } from './compras';
 import { SCHEMA_M7, MOTOR_M7, CONTEUDO_M7, type PlanInput, type RoleAllocation, type GenericLine, type AdditionalCost, type OptionPlan, type Deliverable, type Risco, type Indicador, type Dependencia, type Fonte, type PurchasedComponent, type Selection, type Context } from './tipos';
 
 export const REL7_VERSAO = 1;
 type Status = 'confirmed' | 'pending';
 export interface EntregaSalva { id: string; titulo?: string; descricao?: string; executor?: string; aceite?: string; inicio?: number | null; fim?: number | null; deps?: string[]; criterio?: string; evidencia?: string; status?: Status; retirada?: boolean; origem?: 'catalogo' | 'usuario' }
-export interface CompraSalva { id: string; rotulo: string; categoria?: string; qtd?: number | null; unidade?: string; preco?: number | null; moeda?: string; periodo?: 'once' | 'month' | 'year'; inicio?: number | null; meses?: number | null; classe?: 'investment' | 'operation' | 'measured_consumption'; coberto?: number | null; continua?: boolean; justificativa?: string; status?: Status }
+export type { CompraSalva } from './compras';
 export interface OpcaoSalva {
   finalidade?: string; abrangencia?: string; exclusoes?: string; execucao?: OptionPlan['execucao'];
-  entregas?: EntregaSalva[]; riscos?: Partial<Risco>[]; indicadores?: Partial<Indicador>[]; dependencias?: Record<string, Dependencia['situacao']>;
+  entregas?: EntregaSalva[]; riscos?: Partial<Risco>[]; indicadores?: Partial<Indicador>[]; dependencias?: Record<string, Dependencia['situacao'] | { situacao: Dependencia['situacao']; responsavel?: string; quando?: string }>;
   papeis?: Record<string, { ded?: number | null; inicio?: number | null; coberto?: number | null; pessoa?: string; continua?: boolean }>;
-  compras?: CompraSalva[];
 }
 export interface Rel7 {
   versao: number;
@@ -95,7 +95,10 @@ export function planInputDe(s: Estado14, agora = new Date()): PlanInput {
   const fator = fatorEncargos(iso), premio = premioEspecialista(s as any);
   const fontes: Fonte[] = [];
   const fonte = (f: Fonte) => { if (!fontes.some(x => x.id === f.id)) fontes.push(f); return f.id; };
-  const opcoes = opcoesDoCaso(o);
+  // AJ-02: uma opção só está ativa com a prioridade, o desafio, a categoria e a própria opção ativos (os desafios e as
+  // categorias já são filtrados por orcamentoV16; aqui, a prioridade). Respostas inativas ficam guardadas, fora do cálculo.
+  const govAtiva = Array.isArray((s.ctx as any).prioridades) && (s.ctx as any).prioridades.includes('governar');
+  const opcoes = govAtiva ? opcoesDoCaso(o) : [];
   const selections: Selection[] = [], roles: RoleAllocation[] = [], lines: GenericLine[] = [], purchases: PurchasedComponent[] = [], optionPlans: Record<string, OptionPlan> = {};
   const desafio = (id: string) => (DESAFIOS_GOV_V016 as any[]).find(d => d.id === id);
   const ilo = () => fonte({ id: 'ilostat', titulo: t('ILOSTAT (OIT): salário médio mensal dos empregados por ocupação'), url: URL_ILOSTAT, natureza: 'salario', territorio: iso ? nomePais(paisDoCaso(s.caso)) : '', unidade: t('salário mensal'), transformacao: t('atualizado pela inflação do FMI até o ano de referência; × encargos do país; × prêmio de especialista nos papéis de IA, dados e segurança') });
@@ -107,7 +110,7 @@ export function planInputDe(s: Estado14, agora = new Date()): PlanInput {
     if (l.tipo === 'time' && l.time) {
       const fonteEq = l.esforco?.base ? fonte({ id: 'gov-' + l.esforco.base, titulo: t(FONTES_GOV[l.esforco.base].titulo), url: FONTES_GOV[l.esforco.base].url, natureza: 'caso_comparativo', limitacoes: t('caso comparativo de outro país: serve para comparar a ordem de grandeza, não é origem de salário local') }) : null;
       l.time.forEach((p, i) => {
-        const ov = salvo.papeis?.[p.papel] || {};
+        const ov = salvo.papeis?.[p.extra || p.papel] || {};
         const sal = p.daRef ? salarioDoPais(iso, p.perfil, moeda, taxa) : null, esp = PAPEIS_ESPECIALISTA.has(p.papel);
         const regra: RoleAllocation['durationRule'] = p.mesesInformado ? 'informed' : p.prazo === 'plano' || l.continua ? 'plan' : typeof p.prazo === 'number' ? 'own' : 'option';
         const sources = p.daRef ? [p.viaPais ? ilo() : fonte({ id: 'ilostat-mediana', titulo: t('ILOSTAT: mediana mundial por perfil (sem dado do país)'), url: URL_ILOSTAT, natureza: 'salario', limitacoes: t('valor de reserva: não representa o salário local') })] : [];
@@ -118,12 +121,12 @@ export function planInputDe(s: Estado14, agora = new Date()): PlanInput {
         sources.push(fonte({ id: 'equipe-ref', titulo: t('Equipe de referência da ferramenta (grau C)'), url: null, natureza: 'premissa', limitacoes: t('convenção da ferramenta, a calibrar com a rede') }));
         roles.push({
           id: optionId + ':' + (p.extra || 'p' + i), optionId, roleId: p.extra || p.papel, rotulo: p.extra ? p.papel : t(p.papel), perfil: p.perfil, faz: p.faz ? t(p.faz) : '',
-          quantity: p.qtd, dedicationBp: ehN(ov.ded) ? bp(ov.ded) : Math.round(p.dedicacao * 10000), startMonth: ehN(ov.inicio) ? ov.inicio : 1,
+          quantity: p.qtd, dedicationBp: Math.round(p.dedicacao * 10000), startMonth: p.inicio ?? 1,
           durationMonths: p.meses ?? null, durationRule: regra, monthlyMinor: minor(p.unit),
           salaryParameters: p.daRef ? { baseMinor: sal ? minor(sal.base) : (taxa === null ? null : minor(MEDIANA_MUNDIAL[p.perfil] * taxa)), baseCurrency: sal?.viaLCU ? moeda : 'USD', baseUsd: sal?.usd ?? MEDIANA_MUNDIAL[p.perfil], ano: sal?.ano ?? null,
             inflacaoFator: sal?.inflacao ? sal.inflacao.fator : null, premioPct: esp ? premio.pct : 0, encargosFator: sal ? fator : null, fonte: sal?.fonte || '', metodo: sal ? (sal.metodo === 'd' ? 'pais' : 'mediana_regiao') : 'mediana_mundial' }
             : { baseMinor: minor(p.unit), metodo: 'informado' },
-          coveredBp: ehN(ov.coberto) ? bp(ov.coberto) : p.existente ? 10000 : 0,
+          coveredBp: Math.round((p.coberto ?? (p.existente ? 100 : 0)) * 100),
           continuityEligible: ov.continua ?? (p.prazo === 'plano' || !!l.continua), personId: ov.pessoa || undefined,
           originType: p.daRef ? (p.viaPais ? 'official_statistic' : 'fallback') : 'user', sourceIds: sources, confirmationStatus: p.daRef ? 'pending' : 'confirmed',
           referenceYear: sal?.ano ?? null, confidenceGrade: p.daRef ? (sal ? (sal.metodo === 'd' ? 'A' : 'B') : 'B') : null,
@@ -145,7 +148,9 @@ export function planInputDe(s: Estado14, agora = new Date()): PlanInput {
       }
     }
     // compras e serviços acrescentados no Modelo 7 (FL-04)
-    for (const c of salvo.compras || []) purchases.push({ id: optionId + ':c:' + c.id, optionId, rotulo: c.rotulo || t('Item sem nome'), category: c.categoria || 'servico', quantity: c.qtd ?? null, unit: c.unidade || '',
+    // v022.1 (AJ-01): as compras ficam no orçamento da ferramenta, a mesma fonte do plano principal
+    const custosOp = ((s.ctx as any).govOrcamento?.itens?.[op.cat.id]?.custos?.[chaveOpcao(op.rotulo)]) || {};
+    for (const c of (custosOp.compras || []) as CompraSalva[]) purchases.push({ id: optionId + ':c:' + c.id, optionId, rotulo: c.rotulo || t('Item sem nome'), category: c.categoria || 'servico', quantity: c.qtd ?? null, unit: c.unidade || '',
       unitPriceMinor: c.preco === undefined ? null : c.preco === null ? null : minor(c.preco), originalCurrency: c.moeda || moeda, pricePeriod: c.periodo || 'once', startMonth: c.inicio ?? 1, durationMonths: c.periodo === 'once' ? 1 : (c.meses ?? null),
       costClass: c.classe || 'operation', coveredBp: ehN(c.coberto) ? bp(c.coberto) : 0, continuityEligible: !!c.continua, justificativaZero: c.justificativa || undefined,
       originType: 'user', sourceIds: [], confirmationStatus: c.status === 'confirmed' ? 'confirmed' : 'pending' });
@@ -156,13 +161,14 @@ export function planInputDe(s: Estado14, agora = new Date()): PlanInput {
       execucao: salvo.execucao || 'a_definir', atividades: cat.atividades.map(a => t(a)),
       deliverables: entregasDe(op.rotulo, optionId, salvo),
       dependencies: cat.dependencias.map(dp => ({ id: dp.id, optionId, texto: t(dp.texto), opcaoRelacionada: dp.opcaoRelacionada ? t(dp.opcaoRelacionada) : undefined, selecionada: dsel(dp.opcaoRelacionada),
-        situacao: salvo.dependencias?.[dp.id] ?? (dsel(dp.opcaoRelacionada) ? 'resolvida' : 'pendente') })),
+        ...(() => { const v = salvo.dependencias?.[dp.id]; const o = typeof v === 'string' ? { situacao: v } : v || {} as any;
+          return { situacao: (o.situacao ?? (dsel(dp.opcaoRelacionada) ? 'resolvida' : 'pendente')) as Dependencia['situacao'], responsavel: o.responsavel || '', quando: o.quando || '' }; })() })),
       risks: [...cat.riscos.map(r => { const sv = (salvo.riscos || []).find(x => x.id === r.id) || {};
         return { id: r.id, optionId, descricao: t(r.descricao), causa: t(r.causa), consequencia: t(r.consequencia), mitigacao: sv.mitigacao ?? t(r.mitigacao), prazo: sv.prazo ?? '', responsavel: sv.responsavel ?? '', sugerido: t(r.area),
           confirmationStatus: sv.confirmationStatus === 'confirmed' ? 'confirmed' : 'pending', origem: 'catalogo' } as Risco; }),
         ...(salvo.riscos || []).filter(x => x.origem === 'usuario').map(x => ({ id: x.id!, optionId, descricao: x.descricao || '', consequencia: x.consequencia || '', mitigacao: x.mitigacao || '', prazo: x.prazo || '', responsavel: x.responsavel || '', confirmationStatus: x.confirmationStatus === 'confirmed' ? 'confirmed' : 'pending', origem: 'usuario' } as Risco))],
       indicators: cat.indicadores.map(i => { const sv = (salvo.indicadores || []).find(x => x.id === i.id) || {};
-        return { id: i.id, optionId, nome: t(i.nome), tipo: i.tipo, inicial: sv.inicial ?? '', alvo: sv.alvo ?? '', prazo: sv.prazo ?? '', fonte: sv.fonte ?? t(i.fonte), responsavel: sv.responsavel ?? '', confirmationStatus: sv.confirmationStatus === 'confirmed' ? 'confirmed' : 'pending', origem: 'catalogo' } as Indicador; }),
+        return { id: i.id, optionId, nome: t(i.nome), tipo: i.tipo, inicial: sv.inicial ?? '', alvo: sv.alvo ?? '', prazo: sv.prazo ?? '', fonte: sv.fonte ?? t(i.fonte), responsavel: sv.responsavel ?? '', dispensa: sv.dispensa ?? '', confirmationStatus: sv.confirmationStatus === 'confirmed' ? 'confirmed' : 'pending', origem: 'catalogo' } as Indicador; }),
     };
   }
   // formação de pessoas (custos adicionais da ferramenta): entra como um item comum, fora das bases percentuais
@@ -178,7 +184,7 @@ export function planInputDe(s: Estado14, agora = new Date()): PlanInput {
     const informado = ehN(sa[a.chave]) && (sa[a.chave] as number) >= 0, fid = fonte({ id: 'ad-' + a.chave, titulo: t(a.fonte.titulo), url: a.fonte.url, natureza: 'premissa', limitacoes: t(a.nota) });
     const respondeu = sa[PERGUNTAS_ADICIONAIS[a.chave].campo] !== undefined;
     return { id: a.chave, type: a.chave, rotulo: t(a.rotulo), enabled: !naoSeAplica(a.chave, sa), rateBp: Math.round((informado ? sa[a.chave] as number : a.padrao) * 100), basis: bases[a.chave], exclusions: [],
-      coveredBp: ehN(rel.adicionais?.[a.chave]?.coberto) ? bp(rel.adicionais![a.chave]!.coberto) : 0,
+      coveredBp: ehN(sa.cobertura?.[a.chave]) ? bp(sa.cobertura![a.chave]) : 0,
       originType: informado ? 'user' : 'study_or_case', sourceIds: informado ? [] : [fid], confirmationStatus: informado && respondeu ? 'confirmed' : 'pending', confidenceGrade: informado ? null : 'B' };
   });
   if (conv) fonte({ id: 'cambio', titulo: conv.manual ? t('Taxa informada no caso') : conv.fonte, url: null, natureza: 'cambio', ano: conv.data || null });
@@ -199,9 +205,9 @@ export function planInputDe(s: Estado14, agora = new Date()): PlanInput {
   const premissasSig = assinatura(roles.map(r => [r.id, r.quantity, r.dedicationBp, r.startMonth, r.durationMonths, r.monthlyMinor, r.coveredBp]).concat(purchases.map(p => [p.id, p.quantity, p.unitPriceMinor, p.durationMonths] as any)));
   const adicionaisSig = assinatura(additions.map(a => [a.id, a.enabled, a.rateBp, a.coveredBp]));
   const input: PlanInput = {
-    schemaVersion: SCHEMA_M7, planId: 'gov-' + assinatura([iso, local, (s.caso as any)?.titulo]), revision: rel.revisao_plano || 1, locale: String(s.lang || 'pt'), geradoEm: agora.toISOString(),
+    schemaVersion: SCHEMA_M7, planId: 'gov-' + assinatura([iso, local, (s.caso as any)?.titulo]), revision: rel.revisao_plano || 1, locale: String(s.lang || 'pt'), geradoEm: isoLocal(agora), fuso: fusoLocal(),
     versions: { schema: SCHEMA_M7, catalogo: CATALOGO_M7_VERSAO, referencias: 'cambio ' + (conv?.data || '—') + ' · ILOSTAT/FMI/SSA da ' + (TESTE || 'v022.1'), motor: MOTOR_M7, conteudo: CONTEUDO_M7, app: TESTE || '0.0.14' },
-    currency: { code: moeda, minorUnitDigits: 2, fx: conv ? { pair: 'USD/' + moeda, rate: conv.taxa, date: conv.data, source: conv.manual ? t('Taxa informada no caso') : conv.fonte, status: fxStatus } : null, fxRates: fxRatesDe(moeda, s) },
+    currency: { code: moeda, minorUnitDigits: 2, fx: conv ? { pair: 'USD/' + moeda, rate: conv.taxa, date: conv.data, source: conv.manual ? t('Taxa informada no caso') : conv.fonte, status: fxStatus } : null, fxRates: fxCompras(moeda, s) },
     context, selections, optionPlans, roles, purchases, lines, additions,
     decisionRequest: { texto: (rel.decisao?.texto || '').trim(), condicoes: (rel.decisao?.condicoes || '').trim(), informado: !!(rel.decisao?.texto || '').trim() },
     approval: rel.aprovacao?.registrada ? { registrada: true, data: rel.aprovacao.data || '', escopo: rel.aprovacao.escopo || '', origem: rel.aprovacao.origem || '' } : null,
@@ -212,16 +218,21 @@ export function planInputDe(s: Estado14, agora = new Date()): PlanInput {
     fontes,
   };
   (input as any).__sig = { premissas: premissasSig, adicionais: adicionaisSig };
+  // AJ-01: total do plano principal (orcamentoV16), para conferir que todas as superfícies usam a mesma conta
+  (input as any).__planoMinor = govAtiva ? Math.round((o.informado + o.estimado) * 100) : 0;
+  (input as any).__govAtiva = govAtiva;
   return input;
 }
 
-/** câmbio entre a moeda de cada compra e a do plano (unidades da moeda do plano por 1 unidade da outra) */
-function fxRatesDe(moeda: string, s: Estado14): Record<string, number> {
-  const pUSD = moeda === 'USD' ? 1 : taxaMoeda(moeda, s as any)?.taxa;
-  if (!pUSD) return {};
-  const out: Record<string, number> = { USD: pUSD };
-  for (const c of ['EUR', 'GBP', 'BRL', 'MXN', 'ARS', 'CLP', 'COP', 'PEN', 'KES', 'NGN', 'ZAR', 'INR', 'CNY', 'XOF', 'XAF', 'EGP', 'MAD']) {
-    if (c === moeda) continue; const r = taxaMoeda(c, s as any)?.taxa; if (r) out[c] = pUSD / r;
-  }
-  return out;
+
+/** AJ-11: instante com o deslocamento do fuso do navegador (o mesmo usado em todas as datas exibidas). */
+export function isoLocal(d: Date): string {
+  const p = (n: number) => String(Math.trunc(Math.abs(n))).padStart(2, '0'), off = -d.getTimezoneOffset();
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) + (off >= 0 ? '+' : '-') + p(off / 60) + ':' + p(off % 60);
+}
+export const fusoLocal = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; } };
+/** data de exibição de um instante, no fuso do caso */
+export function dataExibicao(iso: string, fuso?: string, comHora = false): string {
+  const d = new Date(iso); if (isNaN(+d)) return iso.slice(0, 10);
+  try { return new Intl.DateTimeFormat(String(LOC()), { day: 'numeric', month: 'long', year: 'numeric', ...(comHora ? { hour: '2-digit', minute: '2-digit' } : {}), ...(fuso ? { timeZone: fuso } : {}) }).format(d); } catch { return iso.slice(0, 10); }
 }

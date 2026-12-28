@@ -257,7 +257,7 @@ export function casoNegocioDe(s: Estado, r: Relatorio, f: (v: number) => string)
   }
   const tor = d.tornado.find(x => x.id === 'maior');
   opcoes.push({
-    id: 'pref', preferida: true, nome: t('Opção {n} · Plano escolhido (preferida)', { n: opcoes.length }), custo: d.total, mensal: c2(d.total / M), cobre: coberturaTodas,
+    id: 'pref', preferida: true, nome: t('Opção {n} · Plano selecionado', { n: opcoes.length }), custo: d.total, mensal: c2(d.total / M), cobre: coberturaTodas,
     beneficios: t('Os resultados descritos nos objetivos do caso estratégico (1.4).'),
     riscos: tor ? t('Faixa de {a} a {b} se o preço de {x} variar 20%.', { a: f(c2(d.total + tor.baixo)), b: f(c2(d.total + tor.alto)), x: noMeio(d.maior?.nome || '') }) : t('Premissas a confirmar no caso estratégico (1.3).'),
     avaliacao: t('Atende a todos os objetivos. Recomendada, com as condições do caso comercial.'),

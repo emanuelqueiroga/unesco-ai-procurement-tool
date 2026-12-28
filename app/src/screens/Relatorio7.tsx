@@ -11,7 +11,9 @@ import { calcular } from '../percurso/m7/motor';
 import { modeloDe, type Bloco, type Grafico, type ReportModel, type Camada, type Fmt } from '../percurso/m7/modelo';
 import { SCHEMA_M7, type PlanInput } from '../percurso/m7/tipos';
 import { dadosCaso } from '../export/json';
-import type { VersaoRelatorio } from './Relatorio';
+import { LOGOS_INICIO } from './logos';
+import type { QualPdf } from './relatorio7Pdf';
+import { dataExibicao } from '../percurso/m7/deEstado';
 import './relatorio.css';
 import './relatorio7.css';
 
@@ -130,18 +132,26 @@ export function lerJsonM7(texto: string): { planInput: PlanInput; caso: any } {
 export function PaginaRelatorio7() {
   const s = useCaso();
   const { m, congelado, atual } = useModelo7();
-  const tela = useRef<HTMLDivElement>(null);
   const [gerando, setGerando] = useState<string | null>(null);
   const [erro, setErro] = useState<string>('');
+  const [modo, setModo] = useState<'continuo' | 'paginas'>('continuo');
+  const [pdfUrl, setPdfUrl] = useState<string>('');
   const arq = useRef<HTMLInputElement>(null);
   const F = fmtM7(m.input.currency.code);
-  const exportar = async (qual: 'completo' | 'sintese' | 'execucao' | 'memoria') => {
+  const lang = String(s.lang || 'pt');
+  const exportar = async (qual: QualPdf) => {
     if (gerando) return;
     setErro(''); setGerando(qual);
-    try { const { baixarPdfM7 } = await import('./relatorio7Pdf'); await baixarPdfM7(m, qual, String(s.lang || 'pt')); }
+    try { const { baixarPdfM7 } = await import('./relatorio7Pdf'); await baixarPdfM7(m, qual, lang); }
     catch (e) { console.error(e); setErro(t('Não foi possível gerar o PDF ({x}). O plano continua salvo; tente de novo.', { x: String((e as Error)?.message || e).slice(0, 80) })); }
     finally { setGerando(null); }
   };
+  // visualização por páginas: o próprio PDF integral, para a tela e o arquivo serem o mesmo documento (AJ-07)
+  useEffect(() => {
+    if (modo !== 'paginas') return; let vivo = true, url = '';
+    import('./relatorio7Pdf').then(x => x.urlPdfM7(m, 'completo', lang)).then(u => { url = u; if (vivo) setPdfUrl(u); else URL.revokeObjectURL(u); }).catch(e => setErro(String(e)));
+    return () => { vivo = false; if (url) URL.revokeObjectURL(url); setPdfUrl(''); };
+  }, [modo, m, lang]);
   const importar = async (f: File | undefined) => {
     if (!f) return; setErro('');
     try {
@@ -156,37 +166,62 @@ export function PaginaRelatorio7() {
   useEffect(() => { let v: string | null = null; try { v = sessionStorage.getItem('m7-volta'); sessionStorage.removeItem('m7-volta'); } catch { /* sem armazenamento */ }
     if (v) setTimeout(() => { const el = document.getElementById('m7-' + v); el?.scrollIntoView(); const h = document.getElementById('m7-' + v + '-t') as HTMLElement | null; if (h) { h.tabIndex = -1; h.focus(); } }, 60); }, []);
   const sit = m.situacao, pend = m.res.issues.filter(i => i.severity !== 'aviso').length;
-  return <div className="rp-tela m7-tela" ref={tela}>
-    <div className="rp-barra-acoes m7-barra" role="toolbar" aria-label={t('Relatório')}>
+  const vazio = !m.input.selections.some(x => x.active && x.optionId !== '__comum');
+  const govAtiva = (m.input as any).__govAtiva !== false;
+  const irPara = (id: string) => (e: React.MouseEvent) => { e.preventDefault(); const el = document.getElementById(id); el?.scrollIntoView(); const h = document.getElementById(id + '-t') as HTMLElement | null; if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } };
+  const sumario = [
+    ...m.camadas.map(c => ({ id: 'm7-' + c.id, n: String(c.n), tit: c.titulo, desc: c.desc, nivel: 0 })),
+  ];
+  return <div className="rp-tela m7-tela">
+    <a className="m7-pular" href="#m7-conteudo" onClick={irPara('m7-conteudo')}>{t('Pular para o conteúdo')}</a>
+    <div className="m7-barra2" role="toolbar" aria-label={t('Relatório')}>
       <a href={href.plano()}><span aria-hidden="true">←</span> {t('Voltar ao plano')}</a>
-      <span className="rp-versoes">{(['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7'] as (VersaoRelatorio | 'v7')[]).map(v => <a key={v} href={href.plano(('relatorio-' + v) as any)} aria-current={v === 'v7' ? 'page' : undefined}>{t('Modelo {n}', { n: v.slice(1) })}</a>)}</span>
-    </div>
-    <nav className="m7-nav" aria-label={t('Camadas do relatório')}>
-      {m.camadas.map(c => <a key={c.id} href={'#m7-' + c.id} onClick={e => { e.preventDefault(); document.getElementById('m7-' + c.id)?.scrollIntoView({ behavior: 'smooth' }); (document.getElementById('m7-' + c.id + '-t') as HTMLElement | null)?.focus?.(); }}>{c.n}. {c.titulo}</a>)}
+      <label className="m7-modelo">{t('Modelo')} <select value="v7" onChange={e => { window.location.hash = href.plano(('relatorio-' + e.target.value) as any); }}>
+        {['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7'].map(v => <option key={v} value={v}>{t('Modelo {n}', { n: v.slice(1) })}</option>)}</select></label>
+      {!vazio ? <details className="m7-menu"><summary>{gerando ? t('Gerando…') : t('Exportar')}</summary><div role="group" aria-label={t('Exportar')}>
+        {([['completo', t('Relatório completo (PDF)')], ['sintese', t('Síntese para decisão (PDF)')], ['execucao', t('Execução e orçamento (PDF)')], ['memoria', t('Memória de cálculo (PDF)')]] as [QualPdf, string][]).map(([k, r]) =>
+          <button key={k} type="button" onClick={() => exportar(k)} disabled={!!gerando} aria-busy={gerando === k}>{r}</button>)}
+        <button type="button" onClick={() => baixarTexto(m.arquivo + '.json', jsonM7(m, s))}>{t('JSON do caso')}</button>
+        <label className="m7-importar">{t('Importar JSON')}<input ref={arq} type="file" accept="application/json,.json" onChange={e => importar(e.target.files?.[0])} /></label>
+      </div></details> : null}
       <a className="m7-nav-rev" href="#/m7/contexto">{t('Revisar dados')}</a>
-    </nav>
-    <div className="m7-acoes" role="group" aria-label={t('Exportar')}>
-      <span>{t('Baixar PDF')}:</span>
-      {([['completo', t('Relatório completo')], ['sintese', t('Síntese para decisão')], ['execucao', t('Execução e orçamento')], ['memoria', t('Memória de cálculo')]] as const).map(([k, r]) =>
-        <button key={k} type="button" onClick={() => exportar(k)} disabled={!!gerando} aria-busy={gerando === k}>{gerando === k ? t('Gerando…') : r}</button>)}
-      <button type="button" className="sec" onClick={() => baixarTexto(m.arquivo + '.json', jsonM7(m, s))}>{t('JSON do caso')}</button>
-      <label className="m7-importar">{t('Importar JSON')}<input ref={arq} type="file" accept="application/json,.json" onChange={e => importar(e.target.files?.[0])} /></label>
       <SalvoV />
     </div>
+    {!vazio ? <nav className="m7-nav" aria-label={t('Camadas do relatório')}>
+      <a href="#m7-capa" onClick={irPara('m7-capa')}>{t('Capa e sumário')}</a>
+      {m.camadas.map(c => <a key={c.id} href={'#m7-' + c.id} onClick={irPara('m7-' + c.id)}>{c.n}. {c.titulo}</a>)}
+      <span className="m7-modo" role="group" aria-label={t('Visualização')}>
+        <button type="button" aria-pressed={modo === 'continuo'} onClick={() => setModo('continuo')}>{t('Leitura contínua')}</button>
+        <button type="button" aria-pressed={modo === 'paginas'} onClick={() => setModo('paginas')}>{t('Em páginas (PDF)')}</button></span>
+    </nav> : null}
     {erro ? <p className="m7-aviso pend m7-largura" role="alert">{erro}</p> : null}
     {rel7Incompativel(s as any) ? <p className="m7-aviso pend m7-largura" role="alert">{t('Os dados complementares deste caso vieram de uma versão mais nova e foram preservados sem alteração; esta versão não os lê.')}</p> : null}
-    {congelado ? <p className="m7-aviso info m7-largura" role="note">{t('Cenário congelado do arquivo importado (gerado em {d}). Com as referências atuais, o total seria {v}.', { d: m.input.geradoEm.slice(0, 10), v: atual === null ? '—' : F.m(atual) })} <button type="button" className="m7-link" onClick={atualizar}>{t('Atualizar para as referências atuais (nova revisão)')}</button></p> : null}
-    <article className="m7-doc" lang={String(s.lang || 'pt')}>
-      <header className="m7-capa">
-        <p className="m7-kicker">{t('Relatório de governança de IA na educação')}</p>
-        <h1>{m.titulo}</h1>
-        <p className="m7-capa-sub">{m.subtitulo}</p>
-        <p><span className={'m7-situacao ' + sit}>{m.situacaoRotulo}</span> {pend ? <a href="#/m7/revisao">{pend === 1 ? t('1 pendência') : t('{n} pendências', { n: pend })}</a> : null}</p>
+    {congelado ? <p className="m7-aviso info m7-largura" role="note"><b>{t('Cenário congelado')}</b> · {t('Cenário congelado do arquivo importado (gerado em {d}). Com as referências atuais, o total seria {v}.', { d: dataExibicao(m.input.geradoEm, m.input.fuso, true), v: atual === null ? '—' : F.m(atual) })} <button type="button" className="m7-link" onClick={atualizar}>{t('Atualizar para as referências atuais (nova revisão)')}</button></p> : null}
+    {vazio ? <main className="m7-doc m7-vazio" id="m7-conteudo">
+      {/* AJ-02 e AJ-14: sem escopo de governança, um estado vazio curto, nunca um plano de custo zero */}
+      <h1 tabIndex={-1} id="m7-conteudo-t">{t('Relatório de governança de IA na educação')}</h1>
+      <p>{govAtiva ? t('Nenhuma opção de governança está selecionada. Este relatório só existe depois que você escolhe ao menos uma opção.') : t('A prioridade “Governando a IA na educação” não está marcada neste caso. Este relatório trata só da governança; as respostas da governança que você já deu continuam guardadas.')}</p>
+      <p className="m7-links">{govAtiva ? <a href="#/m7/opcoes">{t('Escolher as opções (etapa 3)')}</a> : <a href="#/m7/desafios">{t('Marcar a prioridade de governança (etapa 2)')}</a>} <a href={href.plano()}>{t('Voltar ao plano')}</a> <a href={href.plano('relatorio-v1' as any)}>{t('Ver os relatórios do plano atual (Modelos 1 a 6)')}</a></p>
+    </main>
+    : modo === 'paginas' ? <div className="m7-paginas">{pdfUrl ? <iframe title={t('Relatório completo em páginas (PDF)')} src={pdfUrl} /> : <p className="m7-nota">{t('Gerando…')}</p>}</div>
+    : <article className="m7-doc m7-doc1" lang={lang} id="m7-conteudo">
+      {/* AJ-07: capa e sumário no padrão do Modelo 1 */}
+      <section className="m7-capa1" id="m7-capa" aria-labelledby="m7-capa-t">
+        <div className="m7-capa1-topo"><span className="rp-logos rp-logos--caixa">{LOGOS_INICIO.map(l => <img key={l.alt} src={l.src} alt={l.alt} width={l.largura} height={l.altura} />)}</span><span className="rp-mono">{dataExibicao(m.input.geradoEm, m.input.fuso)}</span></div>
+        <div className="m7-capa1-meio"><p className="rp-mono">{t('Relatório de governança de IA na educação')}</p><h1 id="m7-capa-t" tabIndex={-1}>{m.titulo}</h1>
+          <p className="m7-capa1-sub">{[m.input.context.rede, m.input.context.paisNome, t('{n} meses', { n: m.res.horizonte }), m.input.planId].filter(Boolean).join(' · ')}</p>
+          <p><span className={'m7-situacao ' + sit}>{m.situacaoRotulo}</span> {pend ? <a className="m7-capa1-pend" href="#/m7/revisao">{pend === 1 ? t('1 pendência') : t('{n} pendências', { n: pend })}</a> : null}</p></div>
+        <span className="m7-capa1-deco" aria-hidden="true" />
+        <div className="m7-capa1-pe"><b>AI in Education Procurement Tool</b><span className="rp-mono">{t('versão {v} · revisão do plano {r}', { v: m.input.versions.app, r: m.input.revision })}</span></div>
+      </section>
+      <section className="m7-sumario1" aria-labelledby="m7-sum-t">
+        <h2 id="m7-sum-t">{t('Sumário')}</h2>
+        <ol className="rp1-indice">{sumario.map((x, i) => <li key={x.id} className={i === 0 ? 'is-forte' : undefined}><a href={'#' + x.id} onClick={irPara(x.id)}><span><b>{x.n}. {x.tit}</b><small>{x.desc}</small></span></a></li>)}</ol>
         <dl className="m7-kv m7-ident">{m.identificacao.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         <p className="m7-nota">{t('Documento de planejamento: não registra aprovação orçamentária ou institucional, não é parecer jurídico nem promessa de conformidade.')}</p>
-      </header>
+      </section>
       {m.camadas.map(c => <CamadaV key={c.id} c={c} />)}
-    </article>
+    </article>}
     <p className="m7-nota m7-largura">{t('Links compartilháveis da ferramenta incorporam as respostas do caso: quem receber poderá ver esse conteúdo, inclusive nomes de áreas ou pessoas que você tenha informado.')}</p>
   </div>;
 }

@@ -12,6 +12,7 @@ import { fatorEncargos, encargosDoPais } from './encargosPais';
 import { SALARIOS_ILO, FONTES_ILO, REGIOES_WB, RENDA_WB, URL_ILOSTAT, LCU_NAO_LOCAL, REDENOMINACAO, type Grupo } from './salariosPais';
 import { EQUIPES_GOV, pessoasDaEquipe, PAPEIS_ESPECIALISTA, OPCOES_ESPECIALISTA, PREMIO_ESPECIALISTA, premioEspecialista, type EquipeRef, type Papel } from './equipesGov';
 import { fatorInflacao, ANO_REF_SALARIO, URL_FMI_INFLACAO } from './inflacaoPais';
+import { custoCompraMinor, fxRatesDe, type CompraSalva } from './m7/compras';
 import { paisPorIso, nomePais } from '../domain/pais.js';
 import { formatarMoedaEst, parametro, PARAMETRO_EQUIPE, PARAMETRO_FORMACAO, PARAMETRO_LICENCA, PARAMETRO_CONECTIVIDADE, PARAMETRO_DISPOSITIVO, type FrenteEstimativa } from './estimativasOrcamento';
 
@@ -202,7 +203,11 @@ export const chaveOpcao = (rotulo: string) => rotulo.normalize('NFD').replace(/[
 export interface FaseCalc { id: string; nome: string; meses: number; alcance: number }
 export interface CustoSalvo { tipo?: TipoCusto; qtd?: number; horas?: number; unit?: number; fases?: Record<string, number>;
   /** v018 (equipe de referência): pessoas e custo mensal informados por papel (chave = nome do papel) */
-  papeis?: Record<string, { qtd?: number; unit?: number; existente?: boolean; meses?: number }>;
+  papeis?: Record<string, { qtd?: number; unit?: number; existente?: boolean; meses?: number;
+    /** v022.1 (Modelo 7, um só cálculo): dedicação em % (0 a 100), mês de início e parcela já coberta em % (0 a 100) */
+    ded?: number; inicio?: number; coberto?: number }>;
+  /** v022.1 (Modelo 7): compras e serviços da opção (percurso/m7/compras.ts) */
+  compras?: CompraSalva[];
   /** v018.1: papéis que a pessoa acrescentou à equipe (entram na mesma conta dos papéis de referência) */
   papeisExtra?: PapelExtra[];
   /** v018.1 (desafio 2): quantidades e valores das partes que não são equipe (chave = id da parte) */
@@ -216,7 +221,9 @@ export interface PapelCalc extends Papel { qtdRef: number; qtdInformada: boolean
   /** v018: papel com prêmio de especialista (IA, dados, segurança digital) */ especialista: boolean; /** v018: servidor que já existe (fora do desembolso novo) */ existente: boolean;
   /** v018.1: id do papel acrescentado pela pessoa (ausente nos papéis de referência) */ extra?: string;
   /** v022.1: meses do papel (o prazo próprio, o da opção ou o informado), o de referência e se a pessoa informou */
-  meses?: number | null; mesesRef?: number | null; mesesInformado?: boolean; mesesProprio?: boolean }
+  meses?: number | null; mesesRef?: number | null; mesesInformado?: boolean; mesesProprio?: boolean;
+  /** v022.1 (Modelo 7): mês de início, meses dentro do horizonte, parcela coberta (%) e se a dedicação foi informada */
+  inicio?: number; mesesDentro?: number | null; coberto?: number; dedInformada?: boolean; dedRef?: number }
 export interface ParteConta { rotulo: string; valor: string; texto: string; fontes: FonteConta[]; /** link para a página de salários por país */ pagina?: string }
 export interface ContaOpcao { formula: string; partes: ParteConta[] }
 /** v018.1 (desafio 2): um campo da opção (número ou escolha), com o valor salvo e a sugestão. */
@@ -245,6 +252,8 @@ export interface LinhaOpcao {
   capex?: number | null; opex?: number | null;
   /** v018.1: consumo medido de nuvem (custos de uso); total = capex + opex + uso */
   uso?: number | null;
+  /** v022.1 (Modelo 7): compras e serviços somados à opção, por classe */
+  compras?: { total: number; k: number; x: number; u: number };
   /** v022.1 (Educando sobre a IA): custo por mês que continua depois do plano (relatório Modelo 4) */
   recorrenteMes?: { k: number; x: number; u: number };
   /** v018.1: horas por pessoa vindas da estimativa de referência */
@@ -407,14 +416,19 @@ export function calcularTime(s: Pick<Estado14, 'ctx'>, rotulo: string, salvo: Cu
   const salDe = (g: Grupo) => { if (!sals.has(g)) sals.set(g, salarioDoPais(iso, g, moeda, taxa)); return sals.get(g)!; };
   const time: PapelCalc[] = eq.papeis.map(p => {
     const sv = salvo.papeis?.[p.papel] || {}, qtdInformada = naoNeg(sv.qtd), qtd = qtdInformada ? sv.qtd as number : p.qtd;
+    const dedInformada = naoNeg(sv.ded) && (sv.ded as number) <= 100, dedicacao = dedInformada ? (sv.ded as number) / 100 : p.dedicacao;
+    const inicio = positivo(sv.inicio) && Number.isInteger(sv.inicio) ? sv.inicio as number : 1;
+    const coberto = naoNeg(sv.coberto) && (sv.coberto as number) <= 100 ? sv.coberto as number : sv.existente === true ? 100 : 0;
     const sal = salDe(p.perfil), especialista = PAPEIS_ESPECIALISTA.has(p.papel), base = sal ? sal.mensal * fator : refMundial(p.perfil);
     const ref = base === null ? null : centavos(base * (especialista ? fPrem : 1));
     const unit = positivo(sv.unit) ? sv.unit : ref, daRef = !positivo(sv.unit) && ref !== null;
     // v022.1: papel com prazo próprio (meses ou o plano todo); a pessoa pode informar os meses de cada papel
     const mesesRef = continua || p.prazo === 'plano' ? (duracao || null) : typeof p.prazo === 'number' ? p.prazo : meses;
     const mesesInformado = !continua && p.prazo !== 'plano' && positivo(sv.meses), mp = mesesInformado ? sv.meses as number : mesesRef;
-    const custo = unit === null || mp === null ? null : centavos(qtd * p.dedicacao * mp * unit);
-    return { ...p, qtd, qtdRef: p.qtd, qtdInformada, ref, unit, daRef, viaPais: daRef && !!sal, salPais: !!sal, custo, especialista, existente: sv.existente === true,
+    // v022.1 (Modelo 7): só os meses dentro do horizonte entram no custo; o que passa dele aparece como pendência no Modelo 7
+    const mesesDentro = mp === null ? null : duracao ? Math.max(0, Math.min(mp, duracao - inicio + 1)) : mp;
+    const custo = unit === null || mesesDentro === null ? null : centavos(qtd * dedicacao * mesesDentro * unit);
+    return { ...p, dedicacao, dedRef: p.dedicacao, dedInformada, inicio, mesesDentro, coberto, qtd, qtdRef: p.qtd, qtdInformada, ref, unit, daRef, viaPais: daRef && !!sal, salPais: !!sal, custo, especialista, existente: coberto >= 100,
       meses: mp, mesesRef, mesesInformado, mesesProprio: !continua && (p.prazo !== undefined || mesesInformado) };
   });
   // v018.1: papéis acrescentados pela pessoa, com a mesma conta (salário do país do perfil, encargos e prêmio, se marcado)
@@ -423,7 +437,7 @@ export function calcularTime(s: Pick<Estado14, 'ctx'>, rotulo: string, salvo: Cu
     const ref = base === null ? null : centavos(base * (especialista ? fPrem : 1));
     const unit = positivo(x.unit) ? x.unit : ref, daRef = !positivo(x.unit) && ref !== null;
     const custo = unit === null || meses === null ? null : centavos(x.qtd * x.dedicacao * meses * unit);
-    time.push({ papel: x.papel, perfil: x.perfil, qtd: x.qtd, dedicacao: x.dedicacao, faz: '', qtdRef: 0, qtdInformada: true, ref, unit, daRef, viaPais: daRef && !!sal, salPais: !!sal, custo, especialista, existente: x.existente === true, extra: x.id, meses, mesesRef: meses, mesesInformado: false, mesesProprio: false });
+    time.push({ papel: x.papel, perfil: x.perfil, qtd: x.qtd, dedicacao: x.dedicacao, faz: '', qtdRef: 0, qtdInformada: true, ref, unit, daRef, viaPais: daRef && !!sal, salPais: !!sal, custo, especialista, existente: x.existente === true, coberto: x.existente === true ? 100 : 0, extra: x.id, meses, mesesRef: meses, mesesInformado: false, mesesProprio: false });
   }
   const falta: string[] = [];
   if (!fases.length) falta.push(t('as fases do plano'));
@@ -438,6 +452,8 @@ export function calcularTime(s: Pick<Estado14, 'ctx'>, rotulo: string, salvo: Cu
     for (const x of fases) porFase[x.id] = 0;
     for (const p of time) {
       if (p.unit === null || !p.meses) continue;
+      // v022.1: plano sem fases (governança): o custo de cada papel, já arredondado, é a soma (o mesmo do Modelo 7)
+      if (fases.length === 1) { porFase[fases[0].id] += p.custo || 0; continue; }
       const mensalP = p.qtd * p.dedicacao * p.unit, todo = continua || p.prazo === 'plano';
       let resta = p.meses;
       fases.forEach((x, i) => {
@@ -505,8 +521,19 @@ export function calcularTime(s: Pick<Estado14, 'ctx'>, rotulo: string, salvo: Cu
   const unitDaReferencia = time.some(p => p.daRef);
   const status = falta.length ? 'falta' : unitDaReferencia ? 'referencia' : 'informado';
   const valoresFase: Record<string, number | ''> = {}; for (const x of fases) valoresFase[x.id] = '';
-  const desembolso = total === null ? null : centavos(total - time.filter(p => p.existente).reduce((n, p) => n + (p.custo || 0), 0));
-  return { desembolso, refPais: time.some(p => p.viaPais), esforco: eq, time, continua, conta: { formula, partes }, esforcoC, chave: chaveOpcao(rotulo), rotulo, tipo: 'time', tipoPadrao: 'time', fonte: null,
+  // v022.1 (Modelo 7): compras e serviços da opção, na mesma conta do demonstrativo (sem preço = pendente, fora do total)
+  const fx = moeda ? fxRatesDe(moeda, s as any) : {};
+  let compraK = 0, compraX = 0, compraU = 0, compraCob = 0;
+  for (const c of salvo.compras || []) {
+    const v = custoCompraMinor(c, moeda || 'USD', fx, duracao || 1e9); if (!v) continue;
+    const val = v.dentro / 100; if (c.classe === 'investment') compraK += val; else if (c.classe === 'measured_consumption') compraU += val; else compraX += val;
+    if (naoNeg(c.coberto)) compraCob += centavos(val * Math.min(100, c.coberto as number) / 100);
+  }
+  const compraTot = centavos(compraK + compraX + compraU);
+  const pessoasTot = total;
+  if (total !== null && compraTot > 0) { total = centavos(total + compraTot); if (fases.length) porFase[fases[0].id] = centavos((porFase[fases[0].id] || 0) + compraTot); }
+  const desembolso = total === null ? null : centavos(total - time.reduce((n, p) => n + (p.custo ? centavos(p.custo * (p.coberto || 0) / 100) : 0), 0) - compraCob);
+  return { compras: { total: compraTot, k: centavos(compraK), x: centavos(compraX), u: centavos(compraU) }, pessoas: pessoasTot, desembolso, refPais: time.some(p => p.viaPais), esforco: eq, time, continua, conta: { formula, partes }, esforcoC, chave: chaveOpcao(rotulo), rotulo, tipo: 'time', tipoPadrao: 'time', fonte: null,
     qtd: pessoasDaEquipe({ ...eq, papeis: time }), qtdSugerida: false, horas: meses, unit: null, unitRef: null, unitDaReferencia, valoresFase, porFase, total, status, falta, memoria };
 }
 

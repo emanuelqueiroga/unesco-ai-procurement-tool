@@ -4,6 +4,7 @@
 import { t } from '../textos';
 import type { PlanInput, Resultado, CostLine, Situation, OptionPlan, Deliverable, ValidationIssue } from './tipos';
 import { somar } from './motor';
+import { dataExibicao } from './deEstado';
 
 export type Grafico =
   | { g: 'barras'; itens: { rotulo: string; valor: number; txt: string; forte?: boolean; sub?: string }[] }
@@ -31,6 +32,8 @@ export interface ReportModel {
 
 export const ROTULO_SITUACAO: Record<Situation, string> = { rascunho: 'Rascunho', parcial: 'Parcial', calculado_pendencias: 'Calculado com pendências', completo_revisao: 'Completo para revisão' };
 const pctTxt = (bp: number) => (Math.round(bp) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 }) + '%';
+/** AJ-19: texto livre sem ponto final duplicado */
+const semPonto = (s: string) => String(s || '').trim().replace(/[.;:\s]+$/, '');
 const minuscula = (s: string) => s ? s.charAt(0).toLocaleLowerCase() + s.slice(1).replace(/\.$/, '') : s;
 const ADEF = () => t('a definir');
 
@@ -45,6 +48,7 @@ function rotMes(inp: PlanInput, m: number): string {
 const faixa = (inp: PlanInput, de: number | null, ate: number | null) => (de && ate ? (de === ate ? rotMes(inp, de) : rotMes(inp, de) + ' – ' + rotMes(inp, ate)) : ADEF());
 
 export function modeloDe(inp: PlanInput, res: Resultado, F: Fmt): ReportModel {
+  const dataG = dataExibicao(inp.geradoEm, inp.fuso);
   const H = res.horizonte, T = res.totais, sel = inp.selections.filter(s => s.active && s.optionId !== '__comum');
   const linhas = res.linhas.filter(l => l.completeness !== 'inactive');
   const ok = linhas.filter(l => l.completeness === 'complete');
@@ -83,8 +87,8 @@ export function modeloDe(inp: PlanInput, res: Resultado, F: Fmt): ReportModel {
   const proposta = sel.length === 1
     ? t('Considera-se a opção “{o}”, da categoria {n} {c}, para {f}.', { o: sel[0].option, n: sel[0].categoryN, c: sel[0].category, f: minuscula(ops[0]?.finalidade || t('finalidade a definir')) })
     : t('Consideram-se {o} em {d}: {lista}.', { o: nOpc, d: nDes, lista: sel.map(s => s.option).join('; ') });
-  const abr = inp.context.abrangencia.trim() ? t('Abrangência: {a}.', { a: inp.context.abrangencia.trim() }) : t('Abrangência a definir.');
-  s1.push({ id: 'proposta', titulo: t('Proposta'), revisar: 'contexto', blocos: [{ k: 'duas', esq: [{ k: 'p', txt: proposta, forte: true }, { k: 'p', txt: t('Para: {r}.', { r: rede }) + ' ' + abr }, ...(ops[0]?.limites && sel.length === 1 ? [{ k: 'p', txt: ops[0].limites, nota: true } as Bloco] : [])], dir: [caminho] }] });
+  const abr = inp.context.abrangencia.trim() ? t('Abrangência: {a}.', { a: semPonto(inp.context.abrangencia) }) : t('Abrangência a definir.');
+  s1.push({ id: 'proposta', titulo: t('Proposta'), revisar: 'opcoes', blocos: [{ k: 'p', txt: proposta, forte: true }, { k: 'p', txt: t('Para: {r}.', { r: semPonto(rede) }) + ' ' + abr }, ...(ops[0]?.limites && sel.length === 1 ? [{ k: 'p', txt: ops[0].limites, nota: true } as Bloco] : [])] });
 
   const conf = todasEnts.filter(d => d.confirmationStatus === 'confirmed').length;
   s1.push({ id: 'entregas', titulo: t('Resultado e entregas'), revisar: 'entregas', blocos: todasEnts.length ? [
@@ -121,17 +125,22 @@ export function modeloDe(inp: PlanInput, res: Resultado, F: Fmt): ReportModel {
   if (!inp.confirmations.premissas && sal) inc.push({ txt: t('Equipe, prazos e salários ainda não confirmados: custos salariais 10% maiores somariam {v}.', { v: F.m(sal.diferenca) }), v: sal.diferenca });
   const tz = cen('taxa_zero');
   if (!inp.confirmations.adicionais) inc.push({ txt: tz ? t('Rota de execução a confirmar: sem intermediário, a taxa administrativa ({v}) não existiria.', { v: F.m(-tz.diferenca) }) : t('Percentuais dos custos adicionais a confirmar.'), v: tz ? -tz.diferenca : undefined });
-  if (todasEnts.length && conf < todasEnts.length) inc.push({ txt: t('Entregas, áreas responsáveis e prazos ainda a confirmar.') });
+  const condicoes = ops.flatMap(o => o.dependencies.filter(d => d.situacao === 'condicao'));
+  if (todasEnts.length && conf < todasEnts.length) inc.push({ txt: t('{n} de {t} entregas ainda são propostas: áreas responsáveis e prazos a confirmar.', { n: todasEnts.length - conf, t: todasEnts.length }) });
+  if (condicoes.length) inc.push({ txt: t('Condições externas assumidas para o planejamento: {x}.', { x: condicoes.map(d => semPonto(d.texto) + (d.responsavel ? ' (' + semPonto(d.responsavel) + (d.quando ? ', ' + semPonto(d.quando) : '') + ')' : '')).join('; ') }) });
   if (!todasEnts.length) inc.push({ txt: t('Entregas a definir.') });
   if (!res.continuidade.semBase && !inp.continuity.confirmed) inc.push({ txt: t('Continuidade depois do plano a decidir (cenário de {v} por {m} meses).', { v: F.m(res.continuidade.total), m: res.continuidade.meses }) });
-  const inc3 = inc.slice(0, 3), incV = inc3.filter(x => typeof x.v === 'number' && x.v > 0);
+  const inc3 = inc.slice(0, 3);
+  // AJ-19: gráfico de variação (cenários), com o sinal de cada mudança no total
+  const varia = [sal ? { rotulo: t('Salários +10%'), d: sal.diferenca } : null, tz ? { rotulo: t('Taxa administrativa zero'), d: tz.diferenca } : null].filter(Boolean) as { rotulo: string; d: number }[];
   s1.push({ id: 'incertezas', titulo: t('Principais incertezas'), revisar: 'revisao', blocos: [{ k: 'duas', esq: [{ k: 'lista', itens: inc3.map(x => ({ txt: x.txt })) }],
-    dir: incV.length ? [{ k: 'grafico', titulo: t('Impacto calculável no total'), gr: { g: 'barras', itens: incV.map((x, i) => ({ rotulo: i === 0 && sal && x.v === sal.diferenca ? t('Salários +10%') : t('Taxa administrativa'), valor: x.v as number, txt: '+' + F.m(x.v as number), forte: i === 0 })) } }] : [] }] });
+    dir: varia.length ? [{ k: 'grafico', titulo: t('Variação no total em cenários hipotéticos'), gr: { g: 'barras', itens: varia.map((x, i) => ({ rotulo: x.rotulo, valor: Math.abs(x.d), txt: (x.d >= 0 ? '+' : '−') + F.m(Math.abs(x.d)), forte: i === 0 })) } }] : [] }] });
 
   const pedido = inp.decisionRequest.informado ? inp.decisionRequest.texto : t('Validar escopo e premissas para concluir o planejamento.');
   const passos: string[][] = [];
   if (!inp.confirmations.premissas || !inp.confirmations.adicionais) passos.push([t('Validar entregas, prazos, composição da equipe e bases dos adicionais'), area(inp.context.responsavel), t('Agora')]);
   if (todasEnts.some(d => d.confirmationStatus !== 'confirmed')) passos.push([t('Confirmar entregas e áreas executoras e de aceite'), area(inp.context.responsavel), t('Antes de concluir o planejamento')]);
+  for (const d of condicoes) passos.push([t('Acompanhar a condição: {x}', { x: semPonto(d.texto) }), d.responsavel ? semPonto(d.responsavel) : t('Área responsável a designar'), d.quando ? semPonto(d.quando) : t('a definir')]);
   passos.push([t('Comparar custo e entregas com o plano'), area(inp.context.responsavel), t('A cada {n} meses', { n: inp.reviewEveryMonths })]);
   if (!res.continuidade.semBase) passos.push([t('Decidir sobre a continuidade dos componentes que permanecem'), area(inp.context.responsavel), t('Antes do mês {m}', { m: H })]);
   s1.push({ id: 'decisao', titulo: t('Decisão e próximos passos'), revisar: 'revisao', blocos: [
@@ -148,8 +157,7 @@ export function modeloDe(inp: PlanInput, res: Resultado, F: Fmt): ReportModel {
     [t('Rede'), inp.context.rede || ADEF()], [t('País'), inp.context.paisNome || ADEF()], [t('Nível'), inp.context.nivel ? t(NIVEIS[inp.context.nivel]) : ADEF()],
     [t('Responsável pelo plano'), area(inp.context.responsavel)], [t('Horizonte'), horizonteTxt],
     [t('Moeda'), inp.currency.code + (fx && inp.currency.code !== 'USD' ? ' · ' + t('câmbio {r} por US$ ({s}, {d})', { r: F.n(fx.rate || 0), s: fx.status === 'atual' ? t('cotação do dia') : fx.status === 'informada' ? t('informado no caso') : t('referência de {d}', { d: fx.date }), d: fx.source }) : '')],
-  ] }, ...(inp.context.quantidades.length ? [{ k: 'tabela', cab: [t('Referência'), t('Quantidade'), t('Origem')], linhas: inp.context.quantidades.map(q => [q.rotulo, q.valor === null ? '—' : F.n(q.valor), q.origem + (q.nacional ? ' · ' + t('referência nacional, não representa automaticamente a rede') : '')]) } as Bloco] : [])],
-    dir: [caminho] }] });
+  ] }], dir: [caminho] }, ...(inp.context.quantidades.length ? [{ k: 'tabela', cab: [t('Referência'), t('Quantidade'), t('Origem')], linhas: inp.context.quantidades.map(q => [q.rotulo, q.valor === null ? '—' : F.n(q.valor), q.origem + (q.nacional ? ' · ' + t('referência nacional, não representa automaticamente a rede') : '')]) } as Bloco] : [])] });
 
   for (const s of sel) {
     const op = inp.optionPlans[s.optionId]; if (!op) continue;
@@ -165,11 +173,10 @@ export function modeloDe(inp: PlanInput, res: Resultado, F: Fmt): ReportModel {
     const revisoes = Array.from({ length: Math.floor(H / inp.reviewEveryMonths) }, (_, i) => (i + 1) * inp.reviewEveryMonths);
     const deps = op.dependencies;
     const blocos: Bloco[] = [
-      { k: 'kv', itens: [[t('Prioridade'), s.priority], [t('Desafio'), s.challenge], [t('Categoria'), s.categoryN + ' ' + s.category], [t('Opção'), s.option]] },
       { k: 'p', txt: t('Escopo') + ': ' + (op.finalidade || t('finalidade a definir')) + (op.abrangencia ? ' ' + t('Abrangência: {a}.', { a: op.abrangencia }) : '') },
       ...(op.limites ? [{ k: 'p', nota: true, txt: op.limites } as Bloco] : []),
       ...(op.exclusoes ? [{ k: 'p', txt: t('Exclusões') + ': ' + op.exclusoes } as Bloco] : []),
-      ...(deps.length ? [{ k: 'lista', itens: deps.map(d => ({ txt: d.texto + (d.opcaoRelacionada ? ' · ' + (d.selecionada ? t('opção selecionada no plano') : t('opção não selecionada; o custo não está incluído')) : ''), chip: d.situacao === 'resolvida' ? t('resolvida') : d.situacao === 'condicao' ? t('assumida como condição') : t('a resolver'), chipTipo: d.situacao === 'pendente' ? 'pend' : 'ok' })) } as Bloco] : []),
+      ...(deps.length ? [{ k: 'lista', itens: deps.map(d => ({ txt: d.texto + (d.opcaoRelacionada ? ' · ' + (d.selecionada ? t('opção selecionada no plano') : t('opção não selecionada; o custo não está incluído')) : ''), chip: d.situacao === 'resolvida' ? t('resolvida') : d.situacao === 'condicao' ? t('assumida como condição') + (d.responsavel ? ' · ' + semPonto(d.responsavel) : '') + (d.quando ? ' · ' + semPonto(d.quando) : '') : t('a resolver'), chipTipo: d.situacao === 'pendente' ? 'pend' : 'ok' })) } as Bloco] : []),
       { k: 'tabela', titulo: t('Entregas'), cab: [t('ID'), t('Entrega e critério de aceite'), t('Evidência'), t('Prazo'), t('Executa / aceita'), t('Situação')],
         linhas: es.length ? es.map(d => [d.id, d.title + ' — ' + (d.acceptanceCriterion || ADEF()), d.evidence || ADEF(),
           d.startMonth && d.endMonth ? faixa(inp, d.startMonth as number, d.endMonth as number) : d.sugeridoInicio ? faixa(inp, d.sugeridoInicio, d.sugeridoFim || d.sugeridoInicio) + ' (' + t('sugestão') + ')' : ADEF(),
@@ -184,7 +191,7 @@ export function modeloDe(inp: PlanInput, res: Resultado, F: Fmt): ReportModel {
       { k: 'tabela', titulo: t('Riscos'), cab: [t('Risco'), t('Consequência'), t('Mitigação'), t('Prazo'), t('Responsável')],
         linhas: op.risks.length ? op.risks.map(r => [r.descricao, r.consequencia, r.mitigacao, r.prazo || ADEF(), r.responsavel || (r.sugerido ? t('sugerida: {a}', { a: r.sugerido }) : t('Área responsável a designar'))]) : [[t('Riscos a definir.'), '', '', '', '']] },
       { k: 'tabela', titulo: t('Acompanhamento'), cab: [t('Indicador'), t('Tipo'), t('Inicial'), t('Alvo'), t('Prazo'), t('Fonte'), t('Responsável')],
-        linhas: op.indicators.length ? op.indicators.map(i => [i.nome, i.tipo === 'execucao' ? t('execução') : t('resultado'), i.inicial || ADEF(), i.alvo || ADEF(), i.prazo || ADEF(), i.fonte || ADEF(), area(i.responsavel)]) : [[t('Indicadores a definir.'), '', '', '', '', '', '']] },
+        linhas: op.indicators.length ? op.indicators.map(i => (i.dispensa || '').trim() ? [i.nome, i.tipo === 'execucao' ? t('execução') : t('resultado'), t('dispensado: {m}', { m: semPonto(i.dispensa as string) }), '—', '—', '—', '—'] : [i.nome, i.tipo === 'execucao' ? t('execução') : t('resultado'), i.inicial || ADEF(), i.alvo || ADEF(), i.prazo || ADEF(), i.fonte || ADEF(), area(i.responsavel)]) : [[t('Indicadores a definir.'), '', '', '', '', '', '']] },
       { k: 'p', nota: true, txt: t('Revisões sugeridas a cada {n} meses: {l} ({k} no total). Concluir documentos não comprova, por si só, redução de risco, conformidade ou efeito educacional.', { n: inp.reviewEveryMonths, l: revisoes.map(m => rotMes(inp, m)).join(', '), k: revisoes.length }) },
       { k: 'links', itens: [{ txt: t('Revisar dados desta opção'), href: '#/m7/entregas/' + s.optionId }, { txt: t('Ver o cálculo detalhado'), href: '#m7-memoria-pessoas' }] },
     ];
@@ -221,6 +228,7 @@ export function modeloDe(inp: PlanInput, res: Resultado, F: Fmt): ReportModel {
   ] });
 
   const acoes = issuesOrd.slice(0, 18).map(i => [i.nextAction, i.message, i.code === 'TXT-05' ? t('Área responsável a designar') : area(inp.context.responsavel), i.severity === 'erro' ? t('Antes de concluir o planejamento') : t('Próxima revisão'), i.severity === 'erro' ? t('erro a corrigir') : t('pendente')]);
+  for (const d of condicoes) acoes.push([t('Acompanhar a condição: {x}', { x: semPonto(d.texto) }), t('Condição externa assumida para o planejamento; continua em aberto.'), d.responsavel ? semPonto(d.responsavel) : t('Área responsável a designar'), d.quando ? semPonto(d.quando) : t('a definir'), t('condição')]);
   s2.push({ id: 'acoes', titulo: t('Decisões pendentes e plano de ação'), revisar: 'revisao', blocos: acoes.length
     ? [{ k: 'tabela', cab: [t('Ação'), t('Motivo'), t('Responsável'), t('Momento'), t('Situação')], linhas: acoes }, ...(issuesOrd.length > 18 ? [{ k: 'p', nota: true, txt: t('Mais {n} pendências na revisão do plano.', { n: issuesOrd.length - 18 }) } as Bloco] : [])]
     : [{ k: 'p', txt: t('Nenhuma pendência material registrada.') }] });
@@ -231,17 +239,24 @@ export function modeloDe(inp: PlanInput, res: Resultado, F: Fmt): ReportModel {
   s3.push({ id: 'parametros', titulo: t('Parâmetros globais'), blocos: [{ k: 'kv', itens: [[t('Moeda'), inp.currency.code + ' · ' + t('{n} casas, arredondamento por linha, metade para cima', { n: inp.currency.minorUnitDigits })], ...fx2,
     [t('Horizonte'), horizonteTxt], [t('Localidade'), [inp.context.paisNome, inp.context.rede].filter(Boolean).join(' · ') || ADEF()],
     [t('Versões'), t('schema {a} · catálogo {b} · motor {c} · conteúdo {d} · referências: {e}', { a: inp.versions.schema, b: inp.versions.catalogo, c: inp.versions.motor, d: inp.versions.conteudo, e: inp.versions.referencias })],
-    [t('Revisão do plano'), String(inp.revision) + ' · ' + t('gerado em {d}', { d: F.data })]] }] });
+    [t('Revisão do plano'), String(inp.revision) + ' · ' + t('gerado em {d}', { d: dataExibicao(inp.geradoEm, inp.fuso, true) + (inp.fuso ? ' (' + inp.fuso + ')' : '') })]] }] });
 
   s3.push({ id: 'memoria-pessoas', titulo: t('Trabalho de pessoas'), blocos: [
     { k: 'p', txt: t('Fórmula: pessoas × dedicação × meses do papel × custo mensal por pessoa. Custo mensal = salário-base × atualização × (1 + prêmio) × encargos.') + ' ' + t('O custo depende da equipe, dos prazos e dos valores salariais utilizados; não é um preço igual para todos os países.') },
-    { k: 'tabela', cab: [t('ID'), t('Papel'), t('Nº × ded. × meses'), t('Salário-base'), t('Atualiz.'), t('Prêmio'), t('Encargos'), t('Custo mensal'), t('Subtotal'), t('Origem')], alinhar: ['l', 'l', 'l', 'r', 'r', 'r', 'r', 'r', 'r', 'l'],
-      linhas: roles.map(l => { const r = rolesInp.get(l.id)!, sp = r.salaryParameters || {} as any;
+    // AJ-08/AJ-10: identificação dos componentes e fatores do custo mensal em tabelas ligadas pelo ID
+    { k: 'tabela', titulo: t('Componentes'), cab: [t('ID'), t('Papel'), t('Nº × ded. × meses'), t('Custo mensal'), t('Subtotal'), t('Origem do custo mensal')], alinhar: ['l', 'l', 'l', 'r', 'r', 'l'],
+      linhas: roles.map(l => { const r = rolesInp.get(l.id)!;
         const st = typeof r.startMonth === 'number' && typeof r.durationMonths === 'number' ? t('{q} × {d} × {m} (meses {a} a {b})', { q: String(r.quantity), d: pctTxt(r.dedicationBp as number), m: r.durationMonths, a: r.startMonth, b: r.startMonth + r.durationMonths - 1 }) : ADEF();
-        return [cod.get(l.id) || '', l.rotulo, st, sp.baseMinor != null ? F.m(sp.baseMinor) + (sp.baseCurrency === 'USD' && inp.currency.code !== 'USD' ? ' (' + t('de US$') + ')' : '') : '—', sp.inflacaoFator ? '× ' + F.n(Math.round(sp.inflacaoFator * 1000) / 1000) : '—', sp.premioPct ? '+' + sp.premioPct + '%' : '—', sp.encargosFator ? '× ' + F.n(Math.round(sp.encargosFator * 1000) / 1000) : '—',
-          typeof r.monthlyMinor === 'number' ? F.m(r.monthlyMinor) : t('pendente'), l.completeness === 'complete' ? F.m(l.amountMinor) : l.completeness === 'invalid' ? t('inválido') : t('pendente'),
-          t(ORIGEM[r.originType]) + (r.confidenceGrade ? ' · ' + t('grau {g}', { g: r.confidenceGrade }) : '') + ' · ' + (r.confirmationStatus === 'confirmed' ? t('informado') : t('a confirmar'))]; }),
-      total: [t('Trabalho de pessoas'), '', '', '', '', '', '', '', F.m(T.trabalho), ''] },
+        return [cod.get(l.id) || '', l.rotulo, st, typeof r.monthlyMinor === 'number' ? F.m(r.monthlyMinor) : t('pendente'), l.completeness === 'complete' ? F.m(l.amountMinor) : l.completeness === 'invalid' ? t('inválido') : t('pendente'),
+          t(ORIGEM_CUSTO[r.originType] || ORIGEM[r.originType]) + ' · ' + (r.confirmationStatus === 'confirmed' ? t('informado') : t('a confirmar'))]; }),
+      total: [t('Trabalho de pessoas'), '', '', '', F.m(T.trabalho), ''] },
+    { k: 'tabela', titulo: t('Fatores do custo mensal'), cab: [t('ID'), t('Salário-base'), t('Atualização'), t('Prêmio'), t('Encargos'), t('Custo mensal')], alinhar: ['l', 'r', 'r', 'r', 'r', 'r'],
+      linhas: roles.map(l => { const r = rolesInp.get(l.id)!, sp = r.salaryParameters || {} as any;
+        return [cod.get(l.id) || '', sp.baseMinor != null ? F.m(sp.baseMinor) + (sp.ano ? ' (' + sp.ano + ')' : '') + (sp.baseCurrency === 'USD' && inp.currency.code !== 'USD' ? ' · ' + t('de US$') : '') : '—',
+          sp.inflacaoFator ? '× ' + F.n(Math.round(sp.inflacaoFator * 1000) / 1000) : '—', sp.premioPct ? '+' + sp.premioPct + '%' : '—', sp.encargosFator ? '× ' + F.n(Math.round(sp.encargosFator * 1000) / 1000) : '—',
+          typeof r.monthlyMinor === 'number' ? F.m(r.monthlyMinor) : t('pendente')]; }) },
+    { k: 'tabela', titulo: t('Proveniência dos fatores'), cab: [t('Fator'), t('Fonte, série e território'), t('Ano do dado'), t('Transformação'), t('Linhas')],
+      linhas: provenienciaDe(inp, roles, rolesInp, cod, codigos) },
     { k: 'p', nota: true, txt: t('Equipe: {p} pessoas; dedicação simultânea máxima de {f} em tempo integral; esforço total de {pm} pessoas-mês. O máximo simultâneo não é um esforço constante em todo o horizonte.', { p: F.n(res.esforco.pessoas), f: F.n(res.esforco.fteMax), pm: F.n(res.esforco.pessoasMes) }) },
   ] });
   const compras = linhas.filter(l => l.kind === 'purchase' || l.kind === 'generic');
@@ -254,9 +269,12 @@ export function modeloDe(inp: PlanInput, res: Resultado, F: Fmt): ReportModel {
     linhas: adics.map(l => [l.rotulo, pctTxt(l.rateBp || 0), codigos(l.basisLineIds || []) || '—', F.m(l.baseMinor || 0), pctTxt(l.rateBp || 0) + ' × ' + F.m(l.baseMinor || 0), F.m(l.amountMinor)]) },
     { k: 'p', nota: true, txt: t('Incidência: os adicionais acompanham, mês a mês, as linhas que lhes dão base. IDs das linhas: os da tabela de pessoas e de serviços.') }] });
 
-  const cob = ok.filter(l => l.coveredMinor > 0 || l.kind === 'role');
+  // AJ-09: todas as linhas que a tabela soma, com subtotais
+  const linhaRec = (l: CostLine) => [(cod.get(l.id) && l.kind !== 'additional' ? cod.get(l.id) + ' ' : '') + l.rotulo, l.amountMinor ? pctTxt(l.coveredMinor / l.amountMinor * 10000) : '0%', F.m(l.amountMinor), F.m(l.coveredMinor), F.m(l.newMinor)];
+  const sub = (rot: string, ls: CostLine[]) => [rot, '', F.m(somar(ls.map(l => l.amountMinor))), F.m(somar(ls.map(l => l.coveredMinor))), F.m(somar(ls.map(l => l.newMinor)))];
+  const recP = ok.filter(l => l.kind === 'role'), recO = ok.filter(l => l.kind !== 'role');
   s3.push({ id: 'memoria-recursos', titulo: t('Recursos existentes'), blocos: [{ k: 'tabela', cab: [t('Componente'), t('Parcela coberta'), t('Custo econômico'), t('Já coberto'), t('Recurso novo')], alinhar: ['l', 'r', 'r', 'r', 'r'],
-    linhas: cob.map(l => [l.rotulo, l.amountMinor ? pctTxt(l.coveredMinor / l.amountMinor * 10000) : '0%', F.m(l.amountMinor), F.m(l.coveredMinor), F.m(l.newMinor)]), total: [t('Total'), '', F.m(T.econ), F.m(T.coberto), F.m(T.novo)] },
+    linhas: [...recP.map(linhaRec), sub(t('Subtotal de pessoas'), recP), ...recO.map(linhaRec), sub(t('Adicionais e outros componentes'), recO)], total: [t('Total geral'), '', F.m(T.econ), F.m(T.coberto), F.m(T.novo)] },
     { k: 'p', nota: true, txt: t('Recurso novo = valor econômico × parcela que exige recurso novo; parcela coberta = valor econômico − recurso novo. Um papel existente continua no custo econômico.') }] });
 
   // distribuição temporal em faixas de meses com o mesmo valor
@@ -275,25 +293,24 @@ export function modeloDe(inp: PlanInput, res: Resultado, F: Fmt): ReportModel {
     { k: 'tabela', cab: [t('Componente'), t('Valor no cenário')], alinhar: ['l', 'r'], linhas: C.linhas.map(l => [l.rotulo, F.m(l.amountMinor)]), total: [t('Total do cenário'), F.m(C.total)] },
     { k: 'p', nota: true, txt: t('Elaboração de norma, criação de material e compras iniciais não se repetem como gasto anual.') }] });
 
-  const usos = (id: string) => linhas.filter(l => l.sourceIds.includes(id)).map(l => l.rotulo);
   s3.push({ id: 'memoria-fontes', titulo: t('Fontes'), blocos: [{ k: 'tabela', cab: [t('Fonte'), t('Função'), t('Ano / consulta'), t('Transformação e limitações'), t('Usada em')],
-    linhas: inp.fontes.map(f => [f.titulo + (f.url ? ' — ' + f.url : ''), t(NATUREZA[f.natureza]), String(f.ano ?? '—'), [f.transformacao, f.limitacoes].filter(Boolean).join(' · ') || '—', usos(f.id).slice(0, 4).join('; ') + (usos(f.id).length > 4 ? ' …' : '') || (f.natureza === 'cambio' ? t('conversões') : t('referência contextual'))]) },
+    linhas: inp.fontes.map(f => [f.titulo + (f.url ? ' — ' + f.url : ''), t(NATUREZA[f.natureza]), String(f.ano ?? '—'), [f.transformacao, f.limitacoes].filter(Boolean).join(' · ') || '—', codigos(linhas.filter(l => l.sourceIds.includes(f.id)).map(l => l.id)) || (f.natureza === 'cambio' ? t('conversões') : t('referência contextual'))]) },
     { k: 'p', nota: true, txt: t('Graus A, B e C são categorias metodológicas da ferramenta (A: dado do país; B: estimativa regional ou referência publicada; C: convenção da ferramenta); não são percentuais de precisão. A presença de fonte oficial não torna o custo final uma observação oficial.') }] });
 
   s3.push({ id: 'memoria-sensibilidade', titulo: t('Sensibilidade'), blocos: [
-    { k: 'duas', esq: [{ k: 'tabela', cab: [t('Cenário'), t('Variável alterada'), t('Total'), t('Diferença')], alinhar: ['l', 'l', 'r', 'r'], linhas: res.sensibilidade.map(c => [c.rotulo, c.variavel, F.m(c.total), (c.diferenca >= 0 ? '+' : '') + F.m(c.diferenca)]) }],
-      dir: [{ k: 'grafico', gr: { g: 'barras', itens: res.sensibilidade.map(c => ({ rotulo: c.rotulo, valor: Math.abs(c.diferenca), txt: (c.diferenca >= 0 ? '+' : '−') + F.m(Math.abs(c.diferenca)) })) } }] },
+    { k: 'tabela', cab: [t('Cenário'), t('Variável alterada'), t('Total'), t('Diferença')], alinhar: ['l', 'l', 'r', 'r'], linhas: res.sensibilidade.map(c => [c.rotulo, c.variavel, F.m(c.total), (c.diferenca >= 0 ? '+' : '−') + F.m(Math.abs(c.diferenca))]) },
+    { k: 'grafico', gr: { g: 'barras', itens: res.sensibilidade.map(c => ({ rotulo: c.rotulo, valor: Math.abs(c.diferenca), txt: (c.diferenca >= 0 ? '+' : '−') + F.m(Math.abs(c.diferenca)) })) } },
     { k: 'p', nota: true, txt: t('Cenários hipotéticos de sensibilidade; não representam intervalo de confiança.') + ' ' + t('Cada cenário recalcula todo o demonstrativo, inclusive os adicionais, e mantém as demais premissas fixas. Taxa zero é uma hipótese de forma de execução, não prova de que ela é viável.') + (parcial ? ' ' + t('Plano parcial: a análise vale só para a parcela calculável; os componentes sem valor continuam fora.') : '') }] });
 
-  s3.push({ id: 'memoria-reconciliacao', titulo: t('Reconciliação'), blocos: [{ k: 'tabela', cab: [t('Identidade'), t('Soma'), t('Total'), t('Fecha')], alinhar: ['l', 'r', 'r', 'l'], linhas: res.identidades.map(i => [i.nome, F.m(i.a), F.m(i.b), i.ok ? '✓' : '✗']) },
+  s3.push({ id: 'memoria-reconciliacao', titulo: t('Reconciliação'), blocos: [{ k: 'tabela', cab: [t('Identidade'), t('Soma'), t('Total'), t('Fecha')], alinhar: ['l', 'r', 'r', 'l'], linhas: identidadesDe(inp, res).map(i => [i.nome, F.m(i.a), F.m(i.b), i.ok ? '✓' : '✗']) },
     { k: 'p', nota: true, txt: t('Todas as identidades são conferidas na menor unidade monetária (centavos).') }] });
 
   const titulo = inp.context.nome;
   const sitR = t(ROTULO_SITUACAO[situ]);
   return {
     titulo, situacao: situ, situacaoRotulo: sitR,
-    subtitulo: [inp.context.rede, inp.context.paisNome].filter(Boolean).join(' · ') + (inp.context.rede || inp.context.paisNome ? ' · ' : '') + t('revisão {r}', { r: inp.revision }) + ' · ' + F.data,
-    identificacao: [[t('Plano'), titulo], [t('Situação'), sitR], [t('Gerado em'), F.data], [t('Versão do cálculo'), inp.versions.motor], [t('Versão do conteúdo'), inp.versions.conteudo + ' · ' + inp.versions.catalogo]],
+    subtitulo: [inp.context.rede, inp.context.paisNome].filter(Boolean).join(' · ') + (inp.context.rede || inp.context.paisNome ? ' · ' : '') + t('revisão {r}', { r: inp.revision }) + ' · ' + dataG,
+    identificacao: [[t('Plano'), titulo], [t('Situação'), sitR], [t('Gerado em'), dataExibicao(inp.geradoEm, inp.fuso, true) + (inp.fuso ? ' (' + inp.fuso + ')' : '')], [t('Aplicação'), inp.versions.app], [t('Motor de cálculo'), inp.versions.motor], [t('Catálogo de opções'), inp.versions.catalogo], [t('Conteúdo do relatório'), inp.versions.conteudo], [t('Revisão do plano'), String(inp.revision)]],
     camadas: [
       { id: 'sintese', n: 1, titulo: t('Síntese para decisão'), desc: t('O que se propõe, o que será entregue, quanto custa, o que ainda falta e o que se pede.'), secoes: s1 },
       { id: 'execucao', n: 2, titulo: t('Execução e orçamento'), desc: t('Fichas das opções, cronograma, orçamento no tempo, adicionais e plano de ação.'), secoes: s2 },
@@ -303,6 +320,11 @@ export function modeloDe(inp: PlanInput, res: Resultado, F: Fmt): ReportModel {
   };
 }
 
+/** AJ-01: as identidades do demonstrativo e a igualdade com o plano principal da ferramenta (mesma conta). */
+export function identidadesDe(inp: PlanInput, res: Resultado) {
+  const plano = (inp as any).__planoMinor, ativa = (inp as any).__govAtiva;
+  return [...res.identidades, ...(ativa && typeof plano === 'number' ? [{ nome: t('Plano principal = relatório'), ok: plano === res.totais.econ, a: plano, b: res.totais.econ }] : [])];
+}
 /** parte de um valor mensal de uma linha em cada classe [investimento, operação, consumo] */
 function classeMes(l: CostLine, v: number): [number, number, number] {
   const sp = (l as any).classSplit as Record<string, number> | undefined;
@@ -314,6 +336,29 @@ export const NIVEIS: Record<string, string> = { nacional: 'Nacional', estadual: 
 export const EXECUCAO: Record<OptionPlan['execucao'], string> = { a_definir: 'forma de execução a definir', equipe_propria: 'equipe própria', contratar_apoio: 'contratar apoio', combinar: 'equipe própria com apoio contratado' };
 const REGRA: Record<string, string> = { option: 'prazo da opção', plan: 'todo o plano', own: 'prazo próprio', informed: 'informado' };
 const ORIGEM: Record<string, string> = { user: 'informado pelo usuário', official_statistic: 'estatística oficial', market_reference: 'referência de mercado', study_or_case: 'estudo ou caso', model_assumption: 'premissa da ferramenta', fallback: 'valor de reserva' };
+const ORIGEM_CUSTO: Record<string, string> = { official_statistic: 'estimativa composta a partir de estatística oficial', fallback: 'estimativa com valor de reserva', user: 'informado pelo usuário' };
+const GRUPO: Record<number, string> = { 1: 'ISCO-08 grupo 1 (diretores e gerentes)', 2: 'ISCO-08 grupo 2 (profissionais das ciências e intelectuais)', 3: 'ISCO-08 grupo 3 (técnicos de nível médio)', 4: 'ISCO-08 grupo 4 (apoio administrativo)' };
+/** AJ-10: de onde vem cada fator do custo mensal, com os IDs completos das linhas que o usam. */
+function provenienciaDe(inp: PlanInput, roles: CostLine[], ri: Map<string, any>, cod: Map<string, string>, codigos: (ids: string[]) => string): string[][] {
+  const out: string[][] = [], pais = inp.context.paisNome || t('país não informado');
+  const porPerfil = new Map<number, CostLine[]>();
+  for (const l of roles) { const r = ri.get(l.id); if (r?.salaryParameters?.metodo && r.salaryParameters.metodo !== 'informado') porPerfil.set(r.perfil, [...(porPerfil.get(r.perfil) || []), l]); }
+  for (const [g, ls] of [...porPerfil.entries()].sort((a, b) => a[0] - b[0])) {
+    const sp = ri.get(ls[0].id).salaryParameters;
+    const orig = sp.metodo === 'pais' ? t('ILOSTAT, salário médio mensal dos empregados por ocupação; {g}; {p}; pesquisa: {f}', { g: t(GRUPO[g]), p: pais, f: sp.fonte || t('não informada') })
+      : sp.metodo === 'mediana_regiao' ? t('ILOSTAT: mediana dos países do grupo regional e de renda; {g}', { g: t(GRUPO[g]) }) : t('ILOSTAT: mediana mundial; {g}', { g: t(GRUPO[g]) });
+    out.push([t('Salário-base'), orig + ' · ' + t('grau da fonte: {x}', { x: sp.metodo === 'pais' ? 'A' : 'B' }), String(sp.ano ?? t('não informado')),
+      (sp.baseCurrency === inp.currency.code ? t('valor original em {m}', { m: inp.currency.code }) : t('valor original em US$ ({v}), convertido pelo câmbio', { v: sp.baseUsd != null ? String(Math.round(sp.baseUsd * 100) / 100) : '—' })), codigos(ls.map(l => l.id))]);
+  }
+  const usam = (f: (sp: any) => boolean) => codigos(roles.filter(l => { const sp = ri.get(l.id)?.salaryParameters; return sp && f(sp); }).map(l => l.id));
+  const inf = usam(sp => !!sp.inflacaoFator); if (inf) out.push([t('Atualização'), t('FMI, World Economic Outlook, inflação ao consumidor (PCPIPCH)'), t('do ano do salário ao ano de referência'), t('produto dos índices anuais'), inf]);
+  const enc = usam(sp => !!sp.encargosFator); const fe = inp.fontes.find(f => f.id === 'ssa-encargos');
+  if (enc) out.push([t('Encargos'), t('Social Security Programs Throughout the World (SSA e ISSA), contribuição patronal; {p}', { p: pais }), String(fe?.ano ?? t('não informado')), t('1 + taxa patronal; a publicação pode estar defasada em relação ao ano do plano'), enc]);
+  const pr = usam(sp => !!sp.premioPct); if (pr) out.push([t('Prêmio'), t('Premissa da ferramenta baseada em Lightcast (2025)'), '2025', t('+28% nos papéis de IA, dados e segurança digital'), pr]);
+  out.push([t('Equipe de referência'), t('Premissa da ferramenta (grau C): papéis, pessoas, dedicação e meses'), '—', t('a calibrar com a rede'), codigos(roles.map(l => l.id))]);
+  const fx = inp.currency.fx; if (fx && inp.currency.code !== 'USD') out.push([t('Câmbio'), fx.source, fx.date || t('não informado'), t('{r} {m} por US$', { r: String(fx.rate), m: inp.currency.code }), usam(sp => sp.baseCurrency === 'USD') || '—']);
+  return out;
+}
 const CLASSE: Record<string, string> = { investment: 'investimento', operation: 'operação', measured_consumption: 'consumo medido' };
 const NATUREZA: Record<string, string> = { preco: 'preço', salario: 'salário', caso_comparativo: 'caso comparativo', premissa: 'premissa', cambio: 'câmbio', encargos: 'encargos', inflacao: 'atualização' };
 export const pendenciasDe = (res: Resultado): ValidationIssue[] => res.issues;

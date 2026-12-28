@@ -72,7 +72,7 @@ function FaixaV3({ onSalvos, linha }: { onSalvos: () => void; linha: string }) {
         <p className="v3-faixa-nome" dir="ltr">AI in Education Procurement Tool{TESTE ? <span className="v3-faixa-versao">{TESTE} · teste</span> : null}</p>
         <nav className="v3-nav" aria-label={t('Menu')}>
           <a href={href.inicio()} aria-current={atual === 'inicio' ? 'page' : undefined}>{t('Visão geral')}</a>
-          <button type="button" onClick={onSalvos} aria-haspopup="dialog">{t('Planos salvos')}</button>
+          <button type="button" onClick={onSalvos} aria-haspopup="dialog">{t('Arquivo do caso')}</button>
           <a href={href.metodologia()} aria-current={atual === 'metodologia' ? 'page' : undefined}>{t('Como os custos são calculados')}</a>
           <button type="button" onClick={() => { const r = document.getElementById('sobre'); r?.scrollIntoView({ behavior: 'smooth', block: 'start' }); r?.focus({ preventScroll: true }); }}>{t('Sobre nós')}</button>
         </nav>

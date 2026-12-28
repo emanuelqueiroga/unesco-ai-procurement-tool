@@ -190,7 +190,10 @@ function LinhaValor({ s, frente, cat, l, moeda }: { s: CasoStore; frente: Frente
  *  pedido, pessoas e custo mensal de cada papel. Os detalhes de cada papel ficam em "Como foi calculado". */
 function EquipeV18({ l, moeda, atual, gravar }: { l: LinhaOpcao; moeda: string; atual: () => any; gravar: (campo: string, v: unknown) => void }) {
   const n2 = (v: number) => new Intl.NumberFormat(String(LOC()), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
-  const gravarPapel = (papel: string, campo: 'qtd' | 'unit' | 'existente' | 'meses', v: number | '' | boolean) => { const ps = { ...(atual().papeis || {}) }; ps[papel] = { ...(ps[papel] || {}), [campo]: v === '' || v === false ? undefined : v }; gravar('papeis', ps); };
+  const gravarPapel = (papel: string, campo: 'qtd' | 'unit' | 'existente' | 'meses', v: number | '' | boolean) => { const ps = { ...(atual().papeis || {}) }; ps[papel] = { ...(ps[papel] || {}), [campo]: v === '' || v === false ? undefined : v };
+    // v022.1 (Modelo 7, AJ-04): a caixa é a mesma informação da parcela coberta (100% ou 0%)
+    if (campo === 'existente') ps[papel].coberto = v === true ? 100 : undefined;
+    gravar('papeis', ps); };
   const salvo = atual(), time = l.time || [];
   return <>
     {l.continua ? null : <div className="pv-v17-campos"><CampoNumero label={t('Meses de trabalho')} value={l.horas ?? ''} suggested={!(salvo.horas > 0)} decimais onChange={v => gravar('horas', v)} /></div>}
@@ -206,7 +209,9 @@ function EquipeV18({ l, moeda, atual, gravar }: { l: LinhaOpcao; moeda: string; 
           <CampoNumero label={t('Custo mensal por pessoa') + ' (' + moeda + ')'} value={p.daRef ? '' : p.unit ?? ''} placeholder={p.ref === null ? undefined : n2(p.ref)} decimais
             hint={p.ref === null ? undefined : p.salPais ? t(p.especialista ? 'Vazio = salário do país (ILOSTAT) com encargos e prêmio de especialista.' : 'Vazio = salário do país (ILOSTAT) com encargos.') : t('Vazio = mediana mundial do ILOSTAT.')} onChange={v => gravarPapel(p.papel, 'unit', v)} />
         </div>
-        <label className="pv-equipe-existente"><input type="checkbox" checked={p.existente} onChange={e => gravarPapel(p.papel, 'existente', e.target.checked)} /> {t('Servidor que já existe (fora do desembolso novo)')}</label>
+        {p.coberto && p.coberto > 0 && p.coberto < 100 ? <p className="pc-nota">{t('Parcela já coberta por recursos existentes: {p}% (ajuste na etapa 6 do relatório de governança).', { p: p.coberto })} <a href="#/m7/recursos">{t('Abrir')}</a></p>
+          : <label className="pv-equipe-existente"><input type="checkbox" checked={p.existente} onChange={e => gravarPapel(p.papel, 'existente', e.target.checked)} /> {t('Servidor que já existe (fora do desembolso novo)')}</label>}
+        {p.dedInformada || (p.inicio && p.inicio > 1) ? <p className="pc-nota">{t('Dedicação {d}% e início no mês {m}, definidos na etapa 4 do relatório de governança.', { d: Math.round(p.dedicacao * 100), m: p.inicio || 1 })} <a href="#/m7/entregas">{t('Abrir')}</a></p> : null}
       </div>)}
       <PapeisExtra atual={atual} gravar={gravar} moeda={moeda} time={time} />
     </details>

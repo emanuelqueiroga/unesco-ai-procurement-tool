@@ -179,7 +179,7 @@ const kpis = (r: Relatorio, f: F) => [
   { v: f(r.d.total), r: t('Custo total do plano em {n} meses', { n: r.meses }), forte: true },
   { v: f(r.d.total - r.d.existentes), r: t('Orçamento novo a pedir') },
   { v: f(r.d.mensal), r: t('Por mês, durante o plano') },
-  { v: pct(r.d.recorrentePct), r: t('É operação e custo de utilidades, que se repetem') },
+  { v: pct(r.d.recorrentePct), r: t('É operação e custo de utilidades durante o plano') },
 ];
 
 const umMinuto = (r: Relatorio, f: F) => [
@@ -261,7 +261,7 @@ function V1({ r, f, F }: { r: Relatorio; f: F; F: F }) {
           <div><p className="rp-rotulo">2.2 {t('Medidas de valor pelo dinheiro')}</p>
             <table className="rp-tabela rp-tabela--num"><tbody>
               <tr><th scope="row">{t('Custo por mês')}</th><td>{f(r.d.mensal)}</td></tr>
-              <tr><th scope="row">{t('Parte que se repete')}</th><td>{pct(r.d.recorrentePct)}</td></tr>
+              <tr><th scope="row">{t('Operação e utilidades')}</th><td>{pct(r.d.recorrentePct)}</td></tr>
               {r.d.maior ? <tr><th scope="row">{t('Parte do maior item')}</th><td>{pct(r.d.maior.pct)}</td></tr> : null}
               <tr><th scope="row">{t('Orçamento novo a pedir')}</th><td>{f(r.d.total - r.d.existentes)}</td></tr>
             </tbody></table>
@@ -283,7 +283,7 @@ function V1({ r, f, F }: { r: Relatorio; f: F; F: F }) {
             <div><dt>{t('Situação')}</dt><dd>{r.d.taxa.decidida ? t('Decidida no caso') : t('A decidir')}</dd></div>
             {r.d.maior ? <div><dt>{t('Maior item')}</dt><dd>{r.d.maior.nome} · {f(r.d.maior.valor)}</dd></div> : null}
           </dl></div>
-          {r.d.maior?.estimado ? <aside className="rp-chamada"><p className="rp-chamada-tit">{t('Preço de referência não é cotação')}</p>{t('{x} usa um preço de referência, igual para todos os países. Peça uma cotação real antes de contratar.', { x: r.d.maior.nome })}</aside> : null}
+          {r.d.maior?.estimado ? <aside className="rp-chamada"><p className="rp-chamada-tit">{r.d.maior.salarios ? t('Estimativa não é cotação') : t('Preço de referência não é cotação')}</p>{(r.d.maior.salarios ? t('{x} é calculado com salários do país e uma equipe de referência; o custo depende da equipe, dos prazos e dos salários. Valide-os antes de contratar.', { x: r.d.maior.nome }) : t('{x} usa um preço de referência, igual para todos os países. Peça uma cotação real antes de contratar.', { x: r.d.maior.nome }))}</aside> : null}
         </div>
         <p className="rp-rotulo">3.2 {t('O que precisa estar pronto antes do contrato')}</p>
         <Condicoes r={r} f={f} />
@@ -294,7 +294,7 @@ function V1({ r, f, F }: { r: Relatorio; f: F; F: F }) {
     <section className="rp-pagina">
       <Faixa kicker={'4 ' + t('Caso financeiro')} titulo={t('Quanto custa')} />
       <div className="rp1-corpo">
-        <p className="rp1-frase">{t('{p} do custo de {v} é operação e custo de utilidades, que se repetem todo mês.', { p: pct(r.d.recorrentePct), v: F(r.d.total) })}</p>
+        <p className="rp1-frase">{t('{p} do custo de {v} é operação e custo de utilidades durante o plano; não é gasto permanente.', { p: pct(r.d.recorrentePct), v: F(r.d.total) })}</p>
         <p className="rp-rotulo">4.1 {r.porTipo ? t('Custo por tipo, {m}', { m: r.moeda }) : t('Custo por fase, {m}', { m: r.moeda })}</p>
         <Colunas r={r} f={f} />
         <TabelaCusto r={r} F={F} f={f} />
@@ -459,12 +459,12 @@ function V4({ r, f, F }: { r: Relatorio; f: F; F: F }) {
   const alt = c.opcoes.find(o => o.id === 'fases' || o.id === 'sem'), pref = c.opcoes.find(o => o.preferida)!;
   const consequencia = alt?.id === 'fases' ? t('alcança só {a}% da rede', { a: alt.alcance ?? 0 }) : alt ? t('deixa uma categoria sem a sua opção principal') : '';
   const tor0 = r.d.tornado[0];
-  pags.push({ secao: '2 ' + t('Caso econômico'), sub: t('As opções comparadas e por que a preferida'), kicker: '2 ' + t('Caso econômico'),
-    titulo: alt ? t('A opção preferida custa {v}; a alternativa economiza {e}, mas {c}', { v: curto(pref.custo), e: curto(pref.custo - alt.custo), c: consequencia }) : t('A opção preferida custa {v} e cobre os {n} objetivos', { v: curto(pref.custo), n: c.nObjetivos }), corpo: <>
+  pags.push({ secao: '2 ' + t('Caso econômico'), sub: t('As alternativas descritas e o que a seleção cobre'), kicker: '2 ' + t('Caso econômico'),
+    titulo: alt ? t('O plano selecionado custa {v}; a alternativa economiza {e}, mas {c}', { v: curto(pref.custo), e: curto(pref.custo - alt.custo), c: consequencia }) : t('O plano selecionado custa {v} e cobre os {n} objetivos', { v: curto(pref.custo), n: c.nObjetivos }), corpo: <>
     <p className="rp-rotulo">{t('Custo de cada opção')}</p>
     <BarrasH f={f} itens={c.opcoes.map(o => ({ rotulo: o.nome, sub: o.cobre, valor: o.custo, nota: o.custo ? t('média de {v} por mês', { v: f(o.mensal) }) : '', forte: o.preferida }))} />
     <div className="rp4s-por">{c.opcoes.filter(o => o.id !== 'pref').map(o => <p key={o.id}><b>{o.nome.split('·')[0].trim()}:</b> {o.riscos}</p>)}</div>
-    <p className="rp-rotulo">{t('Por que a opção preferida')}</p>
+    <p className="rp-rotulo">{t('O que a seleção cobre (não é comparação econômica)')}</p>
     <ul className="rp-lista rp4c-compacta">{c.razao.map(x => <li key={x}>{x}</li>)}</ul>
     {tor0 ? <><p className="rp-rotulo">{t('O que mais move o total: {x}', { x: tor0.rotulo.toLocaleLowerCase() })}</p><Tornado r={r} f={f} /></> : null}
   </> });
@@ -627,7 +627,7 @@ function VCamadas({ r, f, F, modo }: { r: Relatorio; f: F; F: F; modo: 'desafio'
   ];
   const anoMax0 = c.anos.slice().sort((a, b) => b.v.total - a.v.total)[0];
   pags.push({ secao: t('Sumário executivo'), sub: t('O pedido, por quê, o que será feito, quanto custa, riscos e próximos passos'), kicker: t('Sumário executivo'),
-    titulo: t('Pedido: aprovar {v} para um plano de {n} meses', { v: f(r.d.total), n: r.meses }), corpo: <div className="rp5-exec">
+    titulo: t('Plano de {n} meses com custo estimado de {v}: validar escopo e premissas', { v: f(r.d.total), n: r.meses }), corpo: <div className="rp5-exec">
     <div className="rp5-exec-pedido"><p className="rp5-exec-rot">{t('O que se pede')}</p><ol>{r.decisoes.map(x => <li key={x.texto}><b>{x.texto}.</b> <span>{x.efeito}</span></li>)}</ol></div>
     <div className="rp5-exec-linha"><div className="rp5-exec-txt"><p className="rp5-exec-rot">{t('Por quê e onde vai o dinheiro')}</p>
       <p>{t('{n} desafios em {p}.', { n: r.desafios.length, p: cm.prioridades.map(p => p.nome).join(' · ') })} <b>{t('{d} concentra {q} do custo.', { d: (multi ? topD.nomeFrente + ' · ' : '') + topD.nome, q: pctT(topD.pct) })}</b></p></div>
@@ -637,7 +637,7 @@ function VCamadas({ r, f, F, modo }: { r: Relatorio; f: F; F: F; modo: 'desafio'
       {metas.length ? <div className="rp4s-metas rp5-exec-metas">{metas.map(x => <div key={x.r}><b>{x.v}</b><span>{x.r}</span></div>)}</div>
         : <BarrasH f={f} itens={cm.categorias.slice().sort((a, b) => b.tot.total - a.tot.total).slice(0, 3).map((x, k) => ({ rotulo: x.n + ' ' + x.nome, valor: x.tot.total, forte: k === 0 }))} />}</div>
     <div className="rp5-exec-linha"><div className="rp5-exec-txt"><p className="rp5-exec-rot">{t('Quanto custa')}</p>
-      <p>{t('{a} é o ano mais caro. {p} se repete todo mês.', { a: anoMax0.rotulo, p: pctT(r.d.recorrentePct) })} <b>{t('Depois do plano, {v} por ano.', { v: f(c.depois.total) })}</b></p></div>
+      <p>{t('{a} é o ano mais caro. {p} do custo é operação e custo de utilidades.', { a: anoMax0.rotulo, p: pctT(r.d.recorrentePct) })} <b>{t('Depois do plano, {v} por ano.', { v: f(c.depois.total) })}</b></p></div>
       <ColunasAnos c={c} f={f} H={26} mini /></div>
     {riscosV.length ? <div className="rp5-exec-linha"><div className="rp5-exec-txt"><p className="rp5-exec-rot">{t('Riscos')}</p><p>{t('Os três que mais mexem no custo.')}</p></div>
       <BarrasH f={f} itens={riscosV.slice(0, 3).map((x, k) => ({ rotulo: x.risco, valor: x.valor || 0, valorTxt: x.exposicao, forte: k === 0 }))} /></div> : null}
@@ -844,7 +844,7 @@ function V2({ r, f, F }: { r: Relatorio; f: F; F: F }) {
         <div><b>{r.d.acoes.filter(a => a.alta).length}</b><span>{t('ações de alta prioridade')}</span></div>
       </div>
     </Pagina2>
-    <Pagina2 r={r} n={2} kicker={t('O dinheiro')} titulo={t('{p} do custo se repete todo mês.', { p: pct(r.d.recorrentePct) })} lead={t('São {v} por mês em operação e custo de utilidades, durante os {n} meses do plano.', { v: f(r.d.mensal), n: r.meses })}>
+    <Pagina2 r={r} n={2} kicker={t('O dinheiro')} titulo={t('{p} do custo é operação e custo de utilidades.', { p: pct(r.d.recorrentePct) })} lead={t('São {v} por mês em operação e custo de utilidades, durante os {n} meses do plano.', { v: f(r.d.mensal), n: r.meses })}>
       <p className="rp-mono rp-kicker">{r.porTipo ? t('Custo por tipo, {m}', { m: r.moeda }) : t('Custo por fase, {m}', { m: r.moeda })}</p>
       <Colunas r={r} f={f} /><TabelaCusto r={r} F={F} f={f} /><p className="rp-nota">{notaOrcamento(r, f)}</p>
       <p className="rp-mono rp-kicker">{t('Custo por categoria')}</p><Categorias r={r} f={f} max={8} />
@@ -862,7 +862,7 @@ function V2({ r, f, F }: { r: Relatorio; f: F; F: F }) {
         <div><dt>{t('Taxa administrativa')}</dt><dd>{r.d.taxa.valor > 0 ? t('{p}% · {v}', { p: r.d.taxa.pct, v: f(r.d.taxa.valor) }) : t('Não se aplica')}</dd></div>
         <div><dt>{t('Situação')}</dt><dd>{r.d.taxa.decidida ? t('Decidida no caso') : t('A decidir')}</dd></div>
       </dl>
-      {r.d.maior?.estimado ? <p className="rp-chamada"><b>{t('Preço de referência não é cotação.')}</b> {t('{x} usa um preço de referência, igual para todos os países. Peça uma cotação real antes de contratar.', { x: r.d.maior.nome })}</p> : null}
+      {r.d.maior?.estimado ? <p className="rp-chamada"><b>{r.d.maior.salarios ? t('Estimativa não é cotação.') : t('Preço de referência não é cotação.')}</b> {(r.d.maior.salarios ? t('{x} é calculado com salários do país e uma equipe de referência; o custo depende da equipe, dos prazos e dos salários. Valide-os antes de contratar.', { x: r.d.maior.nome }) : t('{x} usa um preço de referência, igual para todos os países. Peça uma cotação real antes de contratar.', { x: r.d.maior.nome }))}</p> : null}
       <p className="rp-mono rp-kicker">{t('O que precisa estar pronto antes do contrato')}</p><Condicoes r={r} f={f} />
       {r.adicionais.length ? <><p className="rp-mono rp-kicker">{t('Custos adicionais')}</p><Adicionais r={r} f={f} /></> : null}
     </Pagina2>
@@ -925,14 +925,14 @@ function V3({ r, f, F }: { r: Relatorio; f: F; F: F }) {
       <p className="rp3-tab">{t('Tabela {n}', { n: '2.B' })} {t('Medidas de valor pelo dinheiro')}</p>
       <table className="rp-tabela rp-tabela--num rp3-t"><thead><tr><th scope="col">{t('Medida')}</th><th scope="col">{t('Valor')}</th></tr></thead><tbody>
         <tr><th scope="row">{t('Custo por mês')}</th><td>{f(r.d.mensal)}</td></tr>
-        <tr><th scope="row">{t('Parte que se repete')}</th><td>{pct(r.d.recorrentePct)}</td></tr>
+        <tr><th scope="row">{t('Operação e utilidades')}</th><td>{pct(r.d.recorrentePct)}</td></tr>
         {r.d.maior ? <tr><th scope="row">{t('Parte do maior item')}</th><td>{pct(r.d.maior.pct)}</td></tr> : null}</tbody></table>
       <P n="2.3">{t('Antes da aprovação, os preços de referência devem ser trocados por cotações, para que as opções possam ser comparadas em bases iguais.')}</P>
     </Capitulo3>
     <Capitulo3 n={caps[2][0]} titulo={caps[2][1]} pag={7}>
       <h3 className="rp3-sec">{t('Estratégia de contratação')}</h3>
       <P n="3.1">{t('Rota considerada: {r}.', { r: r.d.taxa.rota || t('A decidir') })} {r.d.taxa.valor > 0 ? t('A taxa administrativa é de {p}% ({v}).', { p: r.d.taxa.pct, v: f(r.d.taxa.valor) }) : ''} {r.d.taxa.decidida ? '' : t('A rota ainda precisa ser decidida.')}</P>
-      {r.d.maior?.estimado ? <P n="3.2">{t('{x} usa um preço de referência, igual para todos os países. Peça uma cotação real antes de contratar.', { x: r.d.maior.nome })}</P> : null}
+      {r.d.maior?.estimado ? <P n="3.2">{(r.d.maior.salarios ? t('{x} é calculado com salários do país e uma equipe de referência; o custo depende da equipe, dos prazos e dos salários. Valide-os antes de contratar.', { x: r.d.maior.nome }) : t('{x} usa um preço de referência, igual para todos os países. Peça uma cotação real antes de contratar.', { x: r.d.maior.nome }))}</P> : null}
       <h3 className="rp3-sec">{t('O que precisa estar pronto antes do contrato')}</h3>
       <p className="rp3-tab">{t('Tabela {n}', { n: '3.A' })} {t('Condições')}</p><Condicoes r={r} f={f} classe="rp3-t" />
       {r.adicionais.length ? <><h3 className="rp3-sec">{t('Custos adicionais')}</h3>
@@ -940,7 +940,7 @@ function V3({ r, f, F }: { r: Relatorio; f: F; F: F }) {
     </Capitulo3>
     <Capitulo3 n={caps[3][0]} titulo={caps[3][1]} pag={8}>
       <h3 className="rp3-sec">{r.porTipo ? t('Custo por tipo') : t('Custo por fase')}</h3>
-      <P n="4.1">{t('O custo total do plano é {v} em {n} meses.', { v: F(r.d.total), n: r.meses })} {t('{p} do custo se repete todo mês.', { p: pct(r.d.recorrentePct) })}</P>
+      <P n="4.1">{t('O custo total do plano é {v} em {n} meses.', { v: F(r.d.total), n: r.meses })} {t('{p} do custo é operação e custo de utilidades.', { p: pct(r.d.recorrentePct) })}</P>
       <p className="rp3-tab">{t('Figura {n}', { n: '4.A' })} {r.porTipo ? t('Custo por tipo, {m}', { m: r.moeda }) : t('Custo por fase, {m}', { m: r.moeda })}</p>
       <ul className="rp3-barras">{r.periodos.map(p => <li key={p.rotulo}><span>{p.rotulo} · {p.sub}</span><Barra v={p.valor} max={Math.max(...r.periodos.map(x => x.valor), 1)} forte /><span>{f(p.valor)}</span></li>)}</ul>
       <p className="rp3-tab">{t('Tabela {n}', { n: '4.A' })} {t('Custo econômico e orçamento')}</p><TabelaCusto r={r} F={F} f={f} />

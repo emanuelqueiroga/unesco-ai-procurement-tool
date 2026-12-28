@@ -36,7 +36,7 @@ export interface Relatorio {
 export function mancheteDecisao(d: Decisao, f: (v: number) => string): string {
   const m = d.maior;
   return !m ? t('O plano custa {v} em {n} meses.', { v: f(d.total), n: d.meses })
-    : m.estimado && m.pct >= 0.5 ? t('Aprove {v} para {n} meses só depois de uma cotação real de {x}, que é {p} do custo.', { v: f(d.total), n: d.meses, x: noMeio(m.nome), p: pct(m.pct) })
+    : m.estimado && m.pct >= 0.5 ? (m.salarios ? t('O plano custa {v} em {n} meses; {x} é {p} do custo e depende da equipe, dos prazos e dos salários usados: valide-os antes de decidir.', { v: f(d.total), n: d.meses, x: noMeio(m.nome), p: pct(m.pct) }) : t('O plano custa {v} em {n} meses; {x} é {p} do custo e usa preço de referência: peça uma cotação real antes de decidir.', { v: f(d.total), n: d.meses, x: noMeio(m.nome), p: pct(m.pct) }))
       : m.estimado ? t('O plano custa {v} em {n} meses. Antes de aprovar, confirme os preços de referência, a começar por {x} ({p} do custo).', { v: f(d.total), n: d.meses, x: noMeio(m.nome), p: pct(m.pct) })
         : t('O plano custa {v} em {n} meses; {x} é {p} do custo.', { v: f(d.total), n: d.meses, x: m.nome, p: pct(m.pct) });
 }
@@ -99,8 +99,8 @@ export function relatorioDe(s: Estado, local: string, fmt: (moeda: string) => (v
   // o que o plano diz, em três frases
   const achados: { forte: string; texto: string }[] = [];
   const m = d.maior;
-  if (m) achados.push({ forte: t('{x} é {p} do custo.', { x: m.nome, p: pct(m.pct) }), texto: m.estimado ? t('O valor é um preço de referência: peça uma cotação real antes de aprovar.') : t('O valor foi informado no caso.') });
-  achados.push({ forte: t('{p} do custo se repete todo mês.', { p: pct(d.recorrentePct) }), texto: t('São {v} por mês em operação e custo de utilidades, durante os {n} meses do plano.', { v: f(d.mensal), n: d.meses }) });
+  if (m) achados.push({ forte: t('{x} é {p} do custo.', { x: m.nome, p: pct(m.pct) }), texto: m.estimado ? (m.salarios ? t('O custo depende da equipe, dos prazos e dos salários usados; não é um preço igual para todos os países.') : t('O valor é um preço de referência: peça uma cotação real antes de aprovar.')) : t('O valor foi informado no caso.') });
+  achados.push({ forte: t('{p} do custo é operação e custo de utilidades.', { p: pct(d.recorrentePct) }), texto: t('Média de {v} por mês no período; operação com prazo determinado não se repete depois do plano.', { v: f(d.mensal) }) });
   const sal = d.tornado.find(r => r.id === 'salarios');
   if (sal) achados.push({ forte: t('Os salários mexem no total.'), texto: t('Uma alta de 10% nos salários soma {v} ao total.', { v: f(sal.alto) }) });
 

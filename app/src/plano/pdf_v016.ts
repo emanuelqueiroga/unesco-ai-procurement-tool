@@ -223,7 +223,7 @@ export async function gerarPDFFrenteV16(s: Estado14, opts: { frente: FrenteEstim
         w.lista([t('Investimento (CapEx): {v}, {p} do total. É a compra de ativos e a implantação de sistemas, plataformas, integrações e migração, que criam algo que dura além do plano.', { v: fm(ri.total.k), p: pc(ri.total.k) }),
           t('Operação (OpEx): {v}, {p} do total. É o custo corrente: o trabalho das equipes, os serviços e licenças contratados e os custos adicionais (viagens, overhead, taxa administrativa e formação).', { v: fm(ri.total.x), p: pc(ri.total.x) }),
           t('Custo de utilidades: {v}, {p} do total. É o consumo medido (nuvem, energia, internet e dados), que cresce com o volume de uso.', { v: fm(ri.total.u), p: pc(ri.total.u) })]);
-        w.texto(t('Operação e uso somam {p} do total: são despesas que se repetem a cada ano e precisam estar no orçamento recorrente, não só no investimento inicial.', { p: pc(ri.total.x + ri.total.u) }), 10);
+        w.texto(t('Operação e uso somam {p} do total: despesas correntes durante o plano; só continuam depois dele com decisão própria.', { p: pc(ri.total.x + ri.total.u) }), 10);
       }
       if (o.faltam) w.texto(t('Os valores ainda não incluem os itens sem valor listados abaixo.'), 10);
       const exist = programa ? ri.prioridades.reduce((n, x) => n + x.existentes, 0) : o.existentes, totalNovo = programa ? ri.total.total : totalConhecido(o);

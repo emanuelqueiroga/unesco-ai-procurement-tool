@@ -22,7 +22,7 @@ export interface Decisao {
   /** parte do total que é de pessoal que a rede já paga (fora do orçamento a pedir) */
   existentes: number;
   /** a opção mais cara do plano */
-  maior: { nome: string; onde: string; valor: number; pct: number; estimado: boolean; mensal: number; frente: FrenteDecisao } | null;
+  maior: { nome: string; onde: string; valor: number; pct: number; estimado: boolean; mensal: number; frente: FrenteDecisao; /** v022.1 (AJ-05): custo montado com salários e equipe de referência, não preço de produto */ salarios?: boolean } | null;
   partes: Parte[];
   /** parte do total que é operação e custo de utilidades, e quanto isso dá por mês */
   recorrentePct: number; mensal: number;
@@ -61,7 +61,7 @@ export function decisaoDe(s: Estado, fs: FrenteDecisao[]): Decisao {
   const todas = os.flatMap(x => conhecidas(x.o).map(y => ({ ...y, f: x.f })));
   const top = todas.slice().sort((a, b) => (b.l.total as number) - (a.l.total as number))[0];
   const maior = top ? { nome: t(top.l.rotulo), onde: nomeFrente(top.f) + (top.i.n ? top.i.n + ' ' : '') + top.i.nome, valor: top.l.total as number,
-    pct: total > 0 ? (top.l.total as number) / total : 0, estimado: top.l.status === 'referencia', frente: top.f,
+    pct: total > 0 ? (top.l.total as number) / total : 0, estimado: top.l.status === 'referencia', frente: top.f, salarios: top.l.tipo === 'time' || top.l.tipo === 'equipe',
     mensal: c2(((top.l.opex || 0) + (top.l.uso || 0)) / meses) } : null;
 
   // partes do plano: o maior item, cada desafio (sem ele), a taxa e viagens + overhead (+ formação)
@@ -105,8 +105,8 @@ export function decisaoDe(s: Estado, fs: FrenteDecisao[]): Decisao {
   // premissas a confirmar, na ordem do efeito
   const efeito = (id: string) => { const x = tornado.find(r => r.id === id); return x ? x.alto - x.baixo : 0; };
   const premissas: (Premissa & { ef: number })[] = [];
-  if (maior) premissas.push({ rotulo: t('Preço de {x}', { x: noMeio(maior.nome) }), hoje: maior.estimado ? t('Preço de referência, igual para todos os países') : t('Valor informado pela equipe'),
-    status: maior.estimado ? t('Pedir cotação') : t('Informado'), alerta: maior.estimado, ef: efeito('maior') });
+  if (maior) premissas.push({ rotulo: t('Preço de {x}', { x: noMeio(maior.nome) }), hoje: maior.estimado ? (maior.salarios ? t('Estimativa com salários do país e equipe de referência') : t('Preço de referência, igual para todos os países')) : t('Valor informado pela equipe'),
+    status: maior.estimado ? (maior.salarios ? t('Validar a equipe') : t('Pedir cotação')) : t('Informado'), alerta: maior.estimado, ef: efeito('maior') });
   if (taxaV > 0 || sv.executor) premissas.push({ rotulo: t('Rota de contratação'), hoje: rota + (pctTaxa ? ' · ' + t('taxa de {p}%', { p: pctTaxa }) : ''),
     status: taxa.decidida ? t('Decidida') : t('A decidir'), alerta: !taxa.decidida, ef: efeito('taxa') });
   const equipesEst = todas.filter(y => y.l.status === 'referencia' && y.l.tipo === 'time');

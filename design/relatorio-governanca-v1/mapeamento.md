@@ -79,3 +79,31 @@ node tests/e2e/m7-aceite.cjs
 3. Leia só a síntese e depois a ficha da opção. Siga uma linha da memória de cálculo (L1 a L6) até a fonte e confira a reconciliação.
 4. Baixe os quatro PDFs e o JSON. Importe o JSON em outro navegador.
 5. Repita na largura de 390 px.
+
+## Rodada de correções da avaliação v7 (AJ-01 a AJ-19)
+
+| Item | O que mudou | Onde | Evidência |
+|---|---|---|---|
+| AJ-01 Cálculo único | Dedicação, mês de início, cobertura por papel e compras passaram a ser gravados no caso de orçamento da governança e lidos pelo motor antigo e pelo Modelo 7; só os meses dentro do horizonte entram no custo. | `custosV017.ts`, `compras.ts`, `orcamentoV016.ts`, `adicionaisGov.ts`, `m7/deEstado.ts` | `m7-superficies.test.ts` (658.800 nas duas superfícies; 25% → 613.050 com 100.500 / 75.375 / 35.175; coberto → 583.050); e2e AJ-01 no plano, no detalhamento e no relatório |
+| AJ-02 Hierarquia ativa | Prioridade, desafio, categoria e opção precisam estar marcados; desmarcar retira do relatório e dos totais sem apagar respostas. | `m7/deEstado.ts`, `Planejamento7.tsx` (etapas 2 e 3) | testes "prioridade desligada" e "sem desafio"; e2e AJ-02 |
+| AJ-03 Fechamento operacional | Completo para revisão exige toda entrega ativa confirmada e preenchida, indicadores definidos ou dispensados com motivo, condições com responsável e momento (que aparecem na síntese e no plano de ação). | `m7/motor.ts`, `m7/modelo.ts`, etapa 5 | testes AJ-03; e2e AJ-03 e CA-03 |
+| AJ-04 Cobertura sincronizada | A caixa "Servidor que já existe" grava cobertura 100%; cobertura parcial e ajustes feitos no Modelo 7 aparecem como nota no editor original. | `OrcamentoV17.tsx`, `Planejamento7.tsx` | teste de cobertura; e2e AJ-04 |
+| AJ-05 Textos antigos | Removidas afirmações de recorrência, preço universal, pedido de aprovação e "opção preferida". | `decisao.ts`, `relatorio.ts`, `Relatorio.tsx`, `Summary.tsx`, `pdf_v016.ts`, `casoNegocio.ts` | revisão de textos |
+| AJ-06 Percurso contínuo | 8 etapas seguidas; seleção nas etapas 2 e 3; editor único da equipe na etapa 4; o percurso antigo segue para `#/m7/entregas`. | `Planejamento7.tsx`, `Governanca.tsx` | e2e |
+| AJ-07 Capa e sumário | Capa e sumário no padrão do Modelo 1, na tela e no PDF. | `Relatorio7.tsx`, `relatorio7Pdf.ts`, `relatorio7.css` | capturas e PDFs |
+| AJ-08 Paginação e tipografia | Corpo 10,5 pt, tabelas 9 pt, notas 8,5 pt; seções curtas inteiras; sem títulos ou últimas linhas órfãs. | `relatorio7Pdf.ts` | PDF completo de 15 páginas |
+| AJ-09 Recursos existentes | Tabela com todas as linhas, subtotal de pessoas, adicionais e total geral. | `m7/modelo.ts` | PDF, camada 3 |
+| AJ-10 Proveniência | Fatores do custo mensal e proveniência separados; IDs completos de linhas; fonte oficial não apresentada como custo oficial. | `m7/modelo.ts` | PDF, camada 3 |
+| AJ-11 Datas e versões | Data local com fuso, versões de app, motor, catálogo, conteúdo e revisão separadas. | `m7/deEstado.ts`, `m7/modelo.ts` | rodapé e parâmetros |
+| AJ-12 Links do PDF | Sumário com páginas reais e links, marcadores, URLs clicáveis. | `relatorio7Pdf.ts` | PDFs |
+| AJ-13 Barras | Barra compacta com menu Exportar; deslocamento de âncora; link de salto. | `Relatorio7.tsx`, `relatorio7.css` | e2e a 390 px (documento a 225 px do topo) |
+| AJ-14 Estado vazio | Mensagem e caminho para escolher quando não há seleção. | `Relatorio7.tsx` | e2e AJ-14 |
+| AJ-15 Negativos | Campos não negativos rejeitam "-" com mensagem; o valor anterior continua valendo. | `NumeroField.tsx`, `Planejamento7.tsx` | e2e AJ-15 |
+| AJ-16 i18n | 123 novos textos nos 8 idiomas (bm e zu com o inglês). | `i18n/v15_…_v023_*.json` | `chaves-v14 --faltam` = 0 |
+| AJ-17 Metodologia = motor | Bases P, prazos próprios por papel com início e corte no horizonte, classe ≠ recorrência. | `metodologiaGov.ts`, `formulasMet.ts` | tela de metodologia |
+| AJ-18 Rótulos | "Arquivo do caso"; nota de que o progresso conta só as perguntas do percurso. | `Shell.tsx`, `Inicio.tsx` | tela |
+| AJ-19 Redação | Menos repetição na ficha, pontuação, sinal da variação (+ salários, − taxa zero). | `m7/modelo.ts` | PDF |
+
+Testes: unitários 929 aprovados (46 arquivos), incluindo 9 de `m7-superficies`; roteiro `tests/e2e/m7-aceite.cjs` com 16 verificações aprovadas em pt, ar e zh.
+
+Limitações conhecidas: zoom de 200% não testado; CA-39 não simulado; ajustes salvos pelo Modelo 7 antes desta rodada não são migrados; o editor original da equipe continua existindo ao lado do editor único (os dois gravam o mesmo dado); nota técnica e planilha da metodologia fora do repositório não foram atualizadas; textos digitados pelo usuário (nomes, responsáveis) não são traduzidos.

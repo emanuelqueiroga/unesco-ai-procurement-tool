@@ -54,8 +54,8 @@ export interface Deliverable {
   confirmationStatus: ConfirmationStatus; origem: 'catalogo' | 'usuario'; retirada?: boolean; sugeridoInicio?: number; sugeridoFim?: number;
 }
 export interface Risco { id: string; optionId: string; descricao: string; causa?: string; sugerido?: string; consequencia: string; mitigacao: string; prazo: string; responsavel: string; confirmationStatus: ConfirmationStatus; origem: 'catalogo' | 'usuario' }
-export interface Indicador { id: string; optionId: string; nome: string; tipo: 'execucao' | 'resultado'; inicial: string; alvo: string; prazo: string; fonte: string; responsavel: string; confirmationStatus: ConfirmationStatus; origem: 'catalogo' | 'usuario' }
-export interface Dependencia { id: string; optionId: string; texto: string; situacao: 'pendente' | 'resolvida' | 'condicao'; opcaoRelacionada?: string; selecionada?: boolean }
+export interface Indicador { id: string; optionId: string; nome: string; tipo: 'execucao' | 'resultado'; inicial: string; alvo: string; prazo: string; fonte: string; responsavel: string; /** dispensa explícita, com motivo (AJ-03) */ dispensa?: string; confirmationStatus: ConfirmationStatus; origem: 'catalogo' | 'usuario' }
+export interface Dependencia { id: string; optionId: string; texto: string; situacao: 'pendente' | 'resolvida' | 'condicao'; opcaoRelacionada?: string; selecionada?: boolean; /** condição assumida: quem acompanha e quando se resolve (AJ-03) */ responsavel?: string; quando?: string }
 
 export interface OptionPlan {
   optionId: string; active: boolean; rotulo: string; finalidade: string; limites: string; abrangencia: string; exclusoes: string;
@@ -72,7 +72,7 @@ export interface Context {
 export interface Currency { code: string; minorUnitDigits: number; fx?: { pair: string; rate: number | null; date: string; source: string; status: 'atual' | 'reserva' | 'informada' } | null; fxRates?: Record<string, number> }
 
 export interface PlanInput {
-  schemaVersion: string; planId: string; revision: number; locale: string; geradoEm: string;
+  schemaVersion: string; planId: string; revision: number; locale: string; geradoEm: string; /** fuso de exibição (AJ-11) */ fuso?: string;
   versions: { schema: string; catalogo: string; referencias: string; motor: string; conteudo: string; app: string };
   currency: Currency; context: Context; selections: Selection[]; optionPlans: Record<string, OptionPlan>;
   roles: RoleAllocation[]; purchases: PurchasedComponent[]; lines: GenericLine[]; additions: AdditionalCost[];

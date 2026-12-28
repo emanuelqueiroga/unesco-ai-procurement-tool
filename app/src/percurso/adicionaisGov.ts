@@ -21,7 +21,9 @@ export const ID_ADICIONAIS = 'adicionais';
 /** O que fica gravado em govOrcamento.adicionais: os percentuais e as três perguntas (se se aplica). */
 export interface SalvoAdicionais extends Partial<Record<ChaveAdicional, number>> { temViagens?: 'sim' | 'nao'; overheadCoberto?: 'sim' | 'nao'; executor?: 'proprio' | 'onu' | 'fundacao';
   /** v018.1: formação de pessoas — se entra no plano, quantas pessoas, horas por pessoa e custo da hora (moeda do plano) */
-  temFormacao?: 'sim' | 'nao'; formPessoas?: number; formHoras?: number; formHora?: number; formPresencial?: number }
+  temFormacao?: 'sim' | 'nao'; formPessoas?: number; formHoras?: number; formHora?: number; formPresencial?: number;
+  /** v022.1 (Modelo 7): parcela de cada adicional já coberta por recursos existentes, em % (fora do desembolso novo) */
+  cobertura?: Partial<Record<ChaveAdicional, number>> }
 export interface PerguntaAdicional { campo: 'temViagens' | 'overheadCoberto' | 'executor'; pergunta: string; opcoes: [string, string][]; naoAplica: string; motivo: string; /** v022.1: a opção que vale sem resposta (aparece marcada) */ padrao: string }
 /** v018: uma pergunta por custo adicional, para saber se ele se aplica (sem resposta, entra com o padrão). */
 export const PERGUNTAS_ADICIONAIS: Record<ChaveAdicional, PerguntaAdicional> = {
@@ -91,6 +93,7 @@ export function linhasAdicionais(diretoPorFase: Record<string, number>, salvo: S
       qtd: p, qtdSugerida: !informado, horas: null, unit: null, unitRef: a.padrao, unitDaReferencia: !informado,
       valoresFase: {}, porFase, total: fases.length ? total : null, status, falta: fases.length ? [] : [t('as fases do plano')],
       conta: { formula: pctTxt + ' × ' + fmt(base) + ' = ' + fmt(total), partes },
+      ...(() => { const c = salvo.cobertura?.[a.chave]; return typeof c === 'number' && c > 0 && c <= 100 && fases.length ? { desembolso: centavos(total - centavos(total * c / 100)) } : {}; })(),
       memoria: t('{p} dos {base}', { p: pctTxt, base: baseTxt }) + ' (' + fmt(base) + ')' + (informado ? '' : ' · ' + t('referência (grau B)')),
     };
   });
