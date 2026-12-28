@@ -134,3 +134,35 @@ describe('ajustes do relatório dinâmico · lote 3 (P1.5, P1.7 e textos)', () =
     expect(fora[1].k).toBe('lista'); expect(texto(fora[1])).toContain('Regulação e salvaguardas de direitos humanos: ');
   });
 });
+
+describe('ajustes do relatório dinâmico · lote 4 (P2.2 e P2.4)', () => {
+  it('P2.2: prazo em meses de elaboração e acompanhamento, vindo da conta', () => {
+    const tx = texto(rel().m);
+    expect(tx).toContain('6 meses de elaboração; acompanhamento até o mês 12');
+    expect(tx).toContain('Durante todo o plano (24 meses)');
+    expect(tx).not.toContain('Ao longo de 24 meses');
+    const q = (sec(rel().m, 'G21', 'abertura') || rel().m.capitulos.find(c => c.id === 'G21')!.secoes[0]).blocos.find(b => b.k === 'q5') as any;
+    expect(q.itens[4].txt).toBe('Elaboração em até 8 meses de trabalho, a partir do início; acompanhamento até o mês 24.');
+    const r = sec(rel().m, 'resumo', 'abertura')!.blocos.find(b => b.k === 'q5') as any;
+    expect(r.itens[4].txt).toMatch(/^Elaboração em até 8 meses de trabalho.*Início: a definir\.$/);
+  });
+  it('P2.2: com fases da educação, os desafios de governança não falam de piloto', () => {
+    const { m } = rel(undefined, nada);
+    for (const d of ['G21', 'G22', 'G23']) { const c = m.capitulos.find(x => x.id === d); if (c) expect(texto(c.secoes[0])).not.toMatch(/Piloto nos meses/); }
+  });
+  it('P2.4: alcance e coluna da nuvem, com linhas que somam o total do desafio', () => {
+    const { m } = rel();
+    const tx = texto(m).replace(/\u00a0/g, ' '); expect(tx).toContain('2 pessoas em tempo integral'); expect(tx).toContain('349,1 TB de dados guardados'); expect(tx).toContain('34 pessoas em 2 turmas');
+    const tb = sec(m, 'G22', 'quantoCusta')!.blocos.find(b => b.k === 'tabela') as any;
+    expect(tb.cab).toContain('Uso de nuvem');
+    const soma = tb.linhas.reduce((n: number, l: string[]) => n + (lerMoeda(l[l.length - 1]) || 0), 0);
+    expect(Math.round(soma * 100)).toBe(Math.round((lerMoeda(tb.total[tb.total.length - 1]) || 0) * 100));
+    for (const l of tb.linhas) expect(Math.round(((lerMoeda(l[1]) || 0) + (lerMoeda(l[2]) || 0) + (lerMoeda(l[3]) || 0)) * 100)).toBe(Math.round((lerMoeda(l[4]) || 0) * 100));
+    expect(texto(sec(rel(soPolitica).m, 'G21', 'quantoCusta'))).not.toContain('Uso de nuvem');
+  });
+  it('P2.4: premissas com salários, encargos, prêmio, equipes, nuvem e câmbio', () => {
+    const pr = texto(sec(rel().m, 'anexos', 'premissas')).replace(/\u00a0/g, ' ');
+    for (const x of ['Salário mensal: diretores e gerentes', 'R$ 8.352,62', 'Encargos do empregador', '× 1,21', 'Prêmio de especialista', '+28%', 'Tamanho e meses das equipes de referência', '349,1 TB', 'US$ 0,0208 por GB por mês', 'Câmbio']) expect(pr).toContain(x);
+    expect(texto(sec(rel(soPolitica).m, 'anexos', 'premissas'))).not.toContain('Câmbio');
+  });
+});

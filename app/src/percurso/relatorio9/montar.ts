@@ -61,6 +61,32 @@ function linhasExemplo(o: OpcaoFato, F: Fmt): string[][] {
 function primeira(l: string[], v: Vars): string { for (const x of l) { const r = preencher(x, v); if (!/\{[\w.]+\}/.test(r)) return r; } return l.length ? preencherOu(l[l.length - 1], v, t(ROT.aDefinir)) : ''; }
 /** preenche; se sobrar marcador (valor que o motor não tem, como horas de um curso sem preço), usa a alternativa */
 function preencherOu(txt: string, v: Vars, alt: string): string { const r = preencher(txt, v); return /\{[\w.]+\}/.test(r) ? alt : r; }
+/** Prazo de uma opção: meses de elaboração e até quando há acompanhamento (P2.2). */
+function prazoOpcao(o: OpcaoFato, F: Fmt): string {
+  const m = o.meses || 0, e = o.elaborar || 0;
+  if (e && m > e) return preencher(ANX.prazoElabAcomp, { e: F.n(e), m: F.n(m) });
+  if (e) return preencher(ANX.prazoElab, { e: F.n(e) });
+  if (o.continuo) return preencher(ANX.prazoContinuo, { m: F.n(m) });
+  return m ? preencher(ANX.prazoMeses, { meses: F.n(m) }) : '—';
+}
+/** "Quando" de um conjunto de opções de governança: elaboração mais longa e último mês de acompanhamento (P2.2). */
+function quandoGov(ops: OpcaoFato[], fim: number, F: Fmt): string {
+  const e = Math.max(0, ...ops.map(o => o.elaborar || 0)), ult = Math.max(0, ...ops.map(o => o.meses || 0));
+  if (e && ult > e) return preencher(ROT.quandoElabAcomp, { e: F.n(e), fim: F.n(ult) });
+  if (e) return preencher(ROT.quandoElab, { e: F.n(e) });
+  return preencher(ROT.quandoContinuo, { fim: F.n(ult || fim) });
+}
+/** Alcance de uma opção, lido da conta do motor: pessoas em tempo integral, turmas ou volume de dados (P2.4). */
+function alcanceOpcao(o: OpcaoFato, F: Fmt): string | null {
+  const pti = o.conta.find(x => x.rotulo === 'Pessoas em tempo integral');
+  if (pti) return preencher(ANX.alcPessoas, { n: pti.valor });
+  if (o.formacao) return preencher(ANX.alcTurmas, { pessoas: F.n(o.formacao.pessoas), turmas: F.n(o.formacao.turmas) });
+  const tu = o.conta.map(x => /([\d.]+)\s*pessoas\s*÷\s*\d+\s*por turma\s*=\s*(\d+)\s*turmas?/.exec(x.texto)).find(Boolean);
+  if (tu) return preencher(ANX.alcTurmas, { pessoas: tu[1], turmas: tu[2] });
+  const tb = o.conta.map(x => /([\d.,]+)\s*TB/.exec(x.texto)).find(Boolean);
+  if (tb) return preencher(ANX.alcTB, { tb: tb[1] });
+  return null;
+}
 const maiuscula = (s: string) => (s ? s.charAt(0).toLocaleUpperCase() + s.slice(1) : s);
 const minuscula = (s: string) => (s && !(s.length > 1 && s[1] === s[1].toLocaleUpperCase() && /[A-Z]/.test(s[1])) ? s.charAt(0).toLocaleLowerCase() + s.slice(1) : s);
 function listaFrase(itens: string[]): string {
@@ -153,7 +179,7 @@ class Montador {
     const op = (id: string) => OPCOES[id];
     const oque = comCusto.filter(o => op(o.id)?.resumo).map(o => preencherOu(op(o.id).resumo!, v, minuscula(t(o.rotulo))));
     const porQue = pais?.porQue?.[d] ? this.p(pais.porQue[d]!.txt, v, pais.porQue[d]!.fontes)[0] as any : null;
-    const quando = f.fases.length > 1 ? preencher(ROT.quandoPiloto, { de: String(f.fases[0].de), ate: String(f.fases[0].ate), fim: String(f.fases[f.fases.length - 1].ate) })
+    const quando = d.startsWith('G') ? quandoGov(comCusto, f.mesesGov, F) : f.fases.length > 1 ? preencher(ROT.quandoPiloto, { de: String(f.fases[0].de), ate: String(f.fases[0].ate), fim: String(f.fases[f.fases.length - 1].ate) })
       : preencher(ROT.quandoSemPiloto, { fim: String(d.startsWith('A') ? f.mesesLit : f.mesesGov) });
     const quanto = comCusto.length ? (v.porUnidade ? preencher(ROT.quantoUnidade, { total: v.totalDesafio, porUnidade: v.porUnidade, unidade: (v as any).unidade }) : preencher(ROT.quantoSo, { total: v.totalDesafio })) : t(ROT.aDefinir);
     const resp5 = [porQue ? porQue.txt : preencher(C.porQue, v), oque.length ? maiuscula(listaFrase(oque)) + '.' : t(ROT.aDefinir), preencher(C.onde, v),
@@ -278,7 +304,7 @@ class Montador {
     const execTxt = maiuscula(executores.join('; '));
     const coord = f.coordenacao || t(RES.aDefinirB);
     const inicio = f.inicio ? this.mesAno(f.inicio) : t(RES.aDefinirB);
-    const quando = f.fases.length ? preencher(RES.quandoFases, { fases: maiuscula(listaFrase(f.fases.map(x => preencher(RES.fase, { nome: t(x.nome).toLocaleLowerCase(), ate: String(x.ate) })))), inicio }) : preencher(RES.quandoGov, { meses: String(f.mesesGov) }) + ' ' + preencher(RES.quandoFases, { fases: '', inicio }).replace(/^\.\s*/, '');
+    const quando = f.fases.length ? preencher(RES.quandoFases, { fases: maiuscula(listaFrase(f.fases.map(x => preencher(RES.fase, { nome: t(x.nome).toLocaleLowerCase(), ate: String(x.ate) })))), inicio }) : quandoGov(f.opcoes.filter(o => o.frente === 'governanca' && !o.semCusto), f.mesesGov, F) + ' ' + preencher(RES.quandoFases, { fases: '', inicio }).replace(/^\.\s*/, '');
     const tipos = [...new Set(f.opcoes.filter(o => !o.semCusto).map(o => o.via))];
     const como = f.fases.length > 1 ? t(RES.comoPiloto) : tipos.map(x => t(RES.comoTipo[x])).join(' ');
     const q = [(pq as any).txt, (f.desafios.length === 1 ? preencher(RES.oQueUm, { d: nomeDesafio(f.desafios[0]) }) : !lit.length ? preencher(RES.oQueSoGov, { n: String(gov.length) }) : !gov.length ? preencher(RES.oQueSoLit, { n: String(lit.length) }) : preencher(RES.oQueResumo, { n: String(f.desafios.length), gov: String(gov.length), lit: String(lit.length) })),
@@ -544,7 +570,8 @@ class Montador {
     for (const o of f.opcoes.slice().sort((a, b) => ordem(a) - ordem(b))) {
       const c = OPCOES[o.id], vd = this.varsDe(o.desafio), it: { rot: string; txt: string; largo?: boolean }[] = [];
       it.push({ rot: t(A.fDesafio), txt: nomeDesafio(o.desafio) }, { rot: t(A.fCusto), txt: o.semCusto ? t(A.semCusto) : o.total === null ? t(ROT.aDefinir) : F.m(o.total) });
-      it.push({ rot: t(A.fPrazo), txt: o.meses ? preencher(A.prazoMeses, { meses: F.n(o.meses) }) : '—' }, { rot: t(A.fConfianca), txt: o.grau ? t(A.grau[o.grau]) : '—' });
+      it.push({ rot: t(A.fPrazo), txt: prazoOpcao(o, F) }, { rot: t(A.fConfianca), txt: o.grau ? t(A.grau[o.grau]) : '—' });
+      const alc = alcanceOpcao(o, F); if (alc) it.push({ rot: t(A.fAlcance), txt: alc, largo: true });
       it.push({ rot: t(A.fOQue), txt: c ? preencherOu(c.oQueFazer || c.mudaNaPratica, vd, t(ROT.aDefinir)) : t(ROT.aDefinir), largo: true });
       if (o.equipe.length) it.push({ rot: t(A.fEquipe), txt: o.equipe.map(p => preencher(A.papel, { qtd: F.n(p.qtd), papel: minuscula(t(p.papel)), ded: F.n(Math.round(p.dedicacao * 100)), meses: F.n(p.meses) })).join('; ') + '.', largo: true });
       else { const cta = o.conta.find(x => x.texto && /\d/.test(x.texto)); if (cta) it.push({ rot: t(A.fConta), txt: cta.texto, largo: true }); }
@@ -583,6 +610,22 @@ class Montador {
     if (cur) pr.push([t(A.pHoras), F.n(cur.horas), 'C', t(A.quemRedes)], [t(A.pPresencial), F.pct(Math.round(cur.horasPresenciais / cur.horas * 100)), 'C', t(A.quemRedes)], [t(A.pTurma), '25', 'C', t(A.quemRedes)]);
     const taxa = [...new Set(f.adicionaisDet.filter(a => a.chave === 'taxa' && a.pct !== null).map(a => a.pct as number))];
     if (taxa.length) pr.push([t(A.pTaxa), taxa.map(x => F.n(x) + '%').join(' / '), 'B', t(A.quemOrcamento)]);
+    // P2.4: salários, encargos, prêmio e equipes de referência; volume e preço da nuvem; câmbio
+    const contas = f.opcoes.flatMap(o => o.conta.map(x => ({ o, x })));
+    const vistos = new Set<string>();
+    for (const { x } of contas) if (x.rotulo.startsWith('Salário mensal: ') && !vistos.has(x.rotulo)) {
+      vistos.add(x.rotulo);
+      pr.push([preencher(A.pSalario, { grupo: t(x.rotulo.slice(16).replace(/\s*\(ISCO-08, grupo \d\)/, '')) }), x.valor, /grau ([ABC])/.exec(x.texto)?.[1] || 'C', t(A.quemPessoal)]);
+    }
+    const enc = contas.find(c => c.x.rotulo === 'Encargos do país'); if (enc) pr.push([t(A.pEncargos), enc.x.valor, 'B', t(A.quemPessoal)]);
+    const prem = contas.find(c => c.x.rotulo === 'Prêmio de especialista'); if (prem) pr.push([t(A.pPremio), prem.x.valor, 'C', t(A.quemPessoal)]);
+    const eqs = f.opcoes.filter(o => o.frente === 'governanca' && (o.equipe.length || o.conta.some(x => x.rotulo === 'Pessoas em tempo integral')));
+    if (eqs.length) pr.push([t(A.pEquipes), preencher(A.vEquipes, { n: F.n(eqs.length) }), 'C', t(A.quemAreas)]);
+    for (const { o, x } of contas) {
+      const m = /([\d.,]+)\s*TB\s*×\s*[\d.,]+\s*GB\s*×\s*(US\$\s*[\d.,]+)\s*por GB por mês/.exec(x.texto); if (!m) continue;
+      pr.push([t(A.pVolume), m[1] + ' TB', o.grau || 'C', t(A.quemTecnologia)], [t(A.pPreco), preencher(A.vPreco, { p: m[2] }), o.grau || 'C', t(A.quemTecnologia)]);
+    }
+    if (f.cambio.valor && f.moeda !== 'USD' && contas.some(c => /US\$|£|€/.test(c.x.texto))) pr.push([t(A.pCambio), preencher(A.vCambio, { v: F.m(f.cambio.valor), data: f.cambio.data || '—' }), 'A', t(A.quemOrcamento)]);
     sec('premissas', A.premissas, pr.length ? [{ k: 'tabela', cab: A.tabPremissas.map(x => t(x)), larg: ['34%', '30%', '10%', '26%'], linhas: pr }] : []);
     // pendências: campos vazios da tela "Sobre o seu plano" e valores que faltam
     const R = f.respostas, P = A.pend, pend: string[][] = [];
@@ -694,7 +737,10 @@ class Montador {
         if (f6 && dm) bl.push({ k: 'dec', titulo: f6.titulo ? t(f6.titulo) : undefined, txt: preencher(f6.txt as string, { horasDia: '7', horasPres: F.n(comForm.formacao.horasPresenciais), resto: F.n(dm.resto), economia: F.mc(dm.economia) }) });
       }
     } else {
-      bl.push({ k: 'tabela', cab: ROT.tabOpcoes.map(x => t(x)), num: true, linhas: ops.map(o => [t(o.rotulo), F.m(o.capex), F.m(o.opex + o.uso), o.total === null ? t(ROT.aDefinir) : F.m(o.total)]), total: [t('Total'), '', '', v.totalDesafio] });
+      // P2.4: a nuvem tem coluna própria quando alguma opção tem uso
+      const comUso = ops.some(o => o.uso > 0), cab = ROT.tabOpcoes.map(x => t(x));
+      if (comUso) cab.splice(3, 0, t(ROT.usoNuvem));
+      bl.push({ k: 'tabela', cab, num: true, linhas: ops.map(o => [t(o.rotulo), F.m(o.capex), F.m(comUso ? o.opex : o.opex + o.uso), ...(comUso ? [F.m(o.uso)] : []), o.total === null ? t(ROT.aDefinir) : F.m(o.total)]), total: [t('Total'), '', '', ...(comUso ? [''] : []), v.totalDesafio] });
       // duas leituras calculadas: o peso da maior opção no desafio e o peso do desafio no plano
       const totD = ops.reduce((a, o) => a + (o.total || 0), 0), maior = ops.slice().sort((a, b) => (b.total || 0) - (a.total || 0))[0], frases: string[] = [];
       if (ops.length > 1 && totD && (maior.total || 0) / totD >= 0.5) frases.push(preencher(ROT.maiorParte, { o: t(maior.rotulo), pct: F.pct(Math.round((maior.total || 0) / totD * 100)) }));

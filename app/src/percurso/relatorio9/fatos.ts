@@ -72,6 +72,10 @@ export function fatos(s: Estado14): Fatos {
         capex: cent((l.capex as number) || 0), opex: cent((l.opex as number) || 0), uso: cent((l.uso as number) || 0), grau: grauDe(l),
         conta: (l.conta?.partes || []).map(p => ({ rotulo: p.rotulo, valor: p.valor, texto: p.texto })), fontes: [...fontes.entries()].map(([titulo, url]) => ({ titulo, url })), via: viaDe(f, i.id, l.rotulo) };
       if (l.grau !== undefined) op.grau = l.grau;
+      // prazo: meses de elaboração (conta do motor) e se a opção segue durante todo o plano
+      const mt = op.conta.find(x => x.rotulo === 'Meses de trabalho'), mtn = mt ? Number(String(mt.valor).replace(',', '.')) : NaN;
+      op.elaborar = Number.isFinite(mtn) && mtn > 0 ? mtn : null;
+      op.continuo = f === 'governanca' && op.elaborar === null && (op.meses || 0) >= mesesF.governanca && mesesF.governanca > 0;
       // formação por componentes: os números da conta, pelo próprio motor (custoFormacao)
       const qual = FORMACOES[id];
       if (qual && l.total !== null && orc.letramento) {

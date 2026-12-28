@@ -100,7 +100,7 @@ export const ANX = {
   fichas: 'Fichas das opções', chamadaFichas: 'O que o time técnico precisa para executar',
   fichasIntro: 'Cada opção escolhida tem uma ficha com o que o time técnico precisa para executar. Os campos “a preencher” dependem de informação que só quem executa tem.',
   fDesafio: 'Desafio', fCusto: 'Custo', fPrazo: 'Prazo', fConfianca: 'Confiança', fOQue: 'O que fazer', fEquipe: 'Equipe', fConta: 'Como é calculado', fEntregas: 'Entregas', fAceite: 'Aceite', fDepende: 'Depende de', fPreencher: 'A preencher',
-  prazoMeses: '{meses} meses', semCusto: 'Sem custo próprio: muda a escala do plano', aPreencherPadrao: 'Responsável, data de início e fonte do recurso.',
+  prazoMeses: '{meses} meses', prazoElabAcomp: '{e} meses de elaboração; acompanhamento até o mês {m}', prazoElab: '{e} meses de elaboração', prazoContinuo: 'Durante todo o plano ({m} meses)', fAlcance: 'Alcance', alcPessoas: '{n} pessoas em tempo integral', alcTurmas: '{pessoas} pessoas em {turmas} turmas', alcTB: '{tb} TB de dados guardados', semCusto: 'Sem custo próprio: muda a escala do plano', aPreencherPadrao: 'Responsável, data de início e fonte do recurso.',
   grau: { A: 'A, dado oficial do país', B: 'B, referência de outra fonte', C: 'C, estimativa da ferramenta' } as Record<string, string>,
   papel: '{qtd} × {papel} ({ded}%, {meses} meses)',
   orcamento: 'Orçamento item a item', chamadaOrcamento: 'Cada linha do plano, com o mesmo total',
@@ -109,6 +109,8 @@ export const ANX = {
   notaOrcamento: 'Câmbio usado: {cambio} por dólar americano, cotação de {data}. Os valores somam exatamente o total do plano.',
   premissas: 'Premissas que mais pesam', tabPremissas: ['Premissa', 'Valor', 'Grau', 'Quem confirma'],
   pProfessores: 'Professores', pEstudantes: 'Estudantes', pEscolas: 'Escolas', pHoras: 'Horas de formação por professor', pPresencial: 'Parte presencial', pTurma: 'Professores por turma', pTaxa: 'Taxa administrativa',
+  pSalario: 'Salário mensal: {grupo}', pEncargos: 'Encargos do empregador', pPremio: 'Prêmio de especialista (IA, dados e segurança)', pEquipes: 'Tamanho e meses das equipes de referência', vEquipes: 'Estimativa da ferramenta, {n} opções', pVolume: 'Volume de dados guardados na nuvem', pPreco: 'Preço do armazenamento', vPreco: '{p} por GB por mês', pCambio: 'Câmbio', vCambio: '{v} por dólar americano ({data})',
+  quemPessoal: 'Área de pessoal', quemAreas: 'Áreas responsáveis', quemTecnologia: 'Área de tecnologia',
   quemEstatistica: 'Área de estatística', quemRedes: 'Redes e formadoras', quemOrcamento: 'Área de orçamento',
   pendencias: 'Pendências para resolver', tabPendencias: ['O que falta', 'Por que importa'],
   pend: {

@@ -14,6 +14,10 @@ export interface OpcaoFato {
   total: number | null; porFase: Record<string, number>;
   equipe: { papel: string; qtd: number; dedicacao: number; meses: number; custo: number }[];
   meses: number | null; capex: number; opex: number; uso: number;
+  /** meses de elaboração ('Meses de trabalho' da conta); nulo quando a opção não tem essa etapa */
+  elaborar?: number | null;
+  /** governança: a opção trabalha durante todo o plano (operação contínua) */
+  continuo?: boolean;
   grau: Grau; conta: { rotulo: string; valor: string; texto: string }[];
   /** categoria l11: muda a escala, não tem valor próprio */
   semCusto?: 'parametro';
