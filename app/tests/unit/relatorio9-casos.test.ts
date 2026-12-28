@@ -103,4 +103,15 @@ describe('relatório dinâmico · casos obrigatórios da especificação', () =>
     expect(x.m.capitulos[0].titulo).toContain('custa pelo menos');
     expect(texto(x.m.capitulos.find(c => c.id === 'anexos'))).toContain(x.f.faltam + ' valores sem preço no cálculo');
   });
+  it('só governança: sem educação sobre IA no 5W2H, sem fases nas opções e começar pelo maior desafio', () => {
+    const x = relatorio(c => { c.ctx.prioridades = ['governar']; c.ctx.problemas = ['G21', 'G22', 'G23']; });
+    comum(x);
+    expect(desafiosNoRelatorio(x.m)).toEqual(['G21', 'G22', 'G23']);
+    const res = texto(x.m.capitulos[0]);
+    expect(res).toContain('Um plano com 3 desafios de governança da IA.');
+    expect(res).not.toContain('0 de educação');
+    expect(res).not.toContain('Assume a ampliação');
+    expect(res).toContain('Começar pelo maior desafio');
+    expect(res).toContain('Só Soberania, o maior custo');
+  });
 });

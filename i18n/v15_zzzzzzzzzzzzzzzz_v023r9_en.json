@@ -1260,5 +1260,11 @@
  "consultas": "consultations",
  "mentoria": "mentoring",
  "minutas": "drafts",
- "redes": "school systems"
+ "redes": "school systems",
+ "Um plano com {n} desafios de governança da IA.": "A plan with {n} AI governance challenges.",
+ "Um plano com {n} desafios de educação sobre IA.": "A plan with {n} education about AI challenges.",
+ "Um plano com um desafio: {d}.": "A plan with one challenge: {d}.",
+ "Todo o plano em {meses} meses, de uma vez.": "The whole plan over {meses} months, at once.",
+ "Começar pelo maior desafio": "Start with the largest challenge",
+ "Só {desafio}, o maior custo. Os demais desafios ficam para nova decisão.": "Only {desafio}, the largest cost. The other challenges wait for a new decision."
 }

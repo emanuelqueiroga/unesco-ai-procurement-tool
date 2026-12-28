@@ -241,8 +241,8 @@ class Montador {
     const quando = f.fases.length ? preencher(RES.quandoFases, { fases: maiuscula(listaFrase(f.fases.map(x => preencher(RES.fase, { nome: t(x.nome).toLocaleLowerCase(), ate: String(x.ate) })))), inicio }) : preencher(RES.quandoGov, { meses: String(f.mesesGov) }) + ' ' + preencher(RES.quandoFases, { fases: '', inicio }).replace(/^\.\s*/, '');
     const tipos = [...new Set(f.opcoes.filter(o => !o.semCusto).map(o => o.via))];
     const como = f.fases.length > 1 ? t(RES.comoPiloto) : tipos.map(x => t(RES.comoTipo[x])).join(' ');
-    const q = [(pq as any).txt, preencher(RES.oQueResumo, { n: String(f.desafios.length), gov: String(gov.length), lit: String(lit.length) }),
-      preencher(RES.ondeTxt, { estudantes: F.nc(f.escala.estudantes.v || 0), professores: F.nc(f.escala.professores.v || 0) }),
+    const q = [(pq as any).txt, (f.desafios.length === 1 ? preencher(RES.oQueUm, { d: nomeDesafio(f.desafios[0]) }) : !lit.length ? preencher(RES.oQueSoGov, { n: String(gov.length) }) : !gov.length ? preencher(RES.oQueSoLit, { n: String(lit.length) }) : preencher(RES.oQueResumo, { n: String(f.desafios.length), gov: String(gov.length), lit: String(lit.length) })),
+      preencher(RES.ondeTxt, { estudantes: F.n(f.escala.estudantes.v || 0), professores: F.n(f.escala.professores.v || 0) }),
       preencher(RES.quemTxt, { coord, executores: listaFrase(executores) }), quando, como,
       preencher(RES.quantoTxt, { total: v.totalL, f2: fraseX('F2', f, this.extra()) ? preencher(fraseX('F2', f, this.extra())!.txt as string, v) : '' }).trim()];
     const k4: { valor: string; txt: string; falta?: boolean }[] = [{ valor: v.totalC, txt: preencher(RES.k4Total, { meses: v.meses }) }];
@@ -293,12 +293,14 @@ class Montador {
   opcoesDecisao(): { titulo: string; valor: string; txt: string }[] {
     const f = this.f, F = this.o.F, gov = f.desafios.some(d => d.startsWith('G')), piloto = f.fases.length > 1 ? f.fases[0] : null, out: { titulo: string; valor: string; txt: string }[] = [];
     const O = RES.opcoes, mk = (k: string, valor: number, vars: Vars) => out.push({ titulo: t(O[k][0]), valor: F.mc(valor), txt: preencher(O[k][1], vars) });
-    mk('tudo', f.total || 0, { meses: String(Math.max(f.mesesGov, f.mesesLit)) });
+    mk(f.fases.length > 1 ? 'tudo' : 'tudoSemFases', f.total || 0, { meses: String(Math.max(f.mesesGov, f.mesesLit)) });
     if (piloto && gov) mk('govPiloto', f.porFrente.governanca + piloto.valor, { m: String(piloto.ate) });
     const cur = f.opcoes.find(o => o.id === ID.curso)?.formacao, red = f.sensibilidade.find(x => x.id === 'presencial-10');
     if (cur && red && red.delta < 0) mk('formato', red.total, { de: F.n(cur.presencial), para: F.n(cur.presencial - 10) });
     if (piloto && !gov) mk('piloto', piloto.valor, { m: String(piloto.ate) });
-    if (!piloto && f.desafios.length > 1) mk('desafio', f.total || 0, {});
+    // sem piloto: começar pelo maior desafio, com o custo dele (o resto fica para nova decisão)
+    const md = this.maiorDesafio();
+    if (!piloto && f.desafios.length > 1 && md) mk('desafioMaior', f.porDesafio[md] || 0, { desafio: nomeDesafio(md) });
     return out.slice(0, 3);
   }
 
