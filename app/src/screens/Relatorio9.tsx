@@ -15,7 +15,6 @@ import { ROT } from '../percurso/relatorio9/conteudo/rotulos';
 import { LOGOS_INICIO } from './logos';
 import './relatorio.css';
 import './relatorio9.css';
-void LOGOS_INICIO;
 
 const MM = 96 / 25.4;
 export function fmtRelatorio9(moeda: string): Fmt {
@@ -27,6 +26,9 @@ export function fmtRelatorio9(moeda: string): Fmt {
   return { m0: v => m0.format(v), ml: v => ml.format(v), m: v => m.format(v), mc: v => mc.format(v), n: v => n.format(v), nc: v => nc.format(v), pct: v => p.format(v / 100) };
 }
 
+const hoje = () => { try { return new Intl.DateTimeFormat(String(LOC()), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()); } catch { return new Date().toISOString().slice(0, 10); } };
+/** lista em frase, no idioma da tela (capítulos do sumário) */
+const lista = (l: string[]) => { if (l.length < 2) return l.join(''); try { return new Intl.ListFormat(String(LOC()), { style: 'long', type: 'conjunction' }).format(l.map((x, i) => (i ? x.charAt(0).toLocaleLowerCase() + x.slice(1) : x))); } catch { return l.join(', '); } };
 function Sup({ refs }: { refs?: number[] }) { return refs && refs.length ? <sup>[{refs.join(', ')}]</sup> : null; }
 /** um bloco do modelo; `linhas` recorta uma tabela que continua em outra folha */
 function B({ b, linhas }: { b: Bloco; linhas?: [number, number] }) {
@@ -72,7 +74,7 @@ export function PaginaRelatorio9() {
   const s = useCaso();
   const lang = String(s.lang || 'pt');
   const est = s.estado();
-  const { modelo, abas } = useMemo(() => {
+  const { modelo, abas, capa } = useMemo(() => {
     const f = fatos(est as any);
     const r = regras({ desafios: f.desafios, opcoes: f.opcoes.map(o => o.id), jaExiste: f.respostas.jaExiste || [], fases: f.fases.map(x => ({ id: x.id, meses: x.meses })) });
     const F = fmtRelatorio9(f.moeda);
@@ -81,7 +83,8 @@ export function PaginaRelatorio9() {
     const ult = modelo.capitulos[modelo.capitulos.length - 1];
     if (ult && modelo.fontes.length) ult.secoes.push({ id: 'fontes', n: ult.id === 'anexos' ? 'A.' + (ult.secoes.length + 1) : '', titulo: t('Fontes'), chamada: t('Fontes'), blocos: [{ k: 'lista', itens: modelo.fontes.map(x => '[' + x.n + '] ' + x.titulo + ' ' + x.url) }] });
     const abas = r.capitulos.map((c, i) => (c === 'resumo' ? 'S' : c === 'anexos' ? 'A' : String(i)));
-    return { modelo, abas };
+    const capa = { meses: Math.max(f.mesesGov, f.mesesLit), desafios: f.desafios.length, gov: f.desafios.some(d => d.startsWith('G')), lit: f.desafios.some(d => d.startsWith('A')) };
+    return { modelo, abas, capa };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(est.ctx), JSON.stringify((est.caso as any)?.rel9), lang]);
   const medir = useRef<HTMLDivElement>(null);
@@ -131,13 +134,27 @@ export function PaginaRelatorio9() {
         <section className="rp-pagina"><div className="rp9-cab-abre"><Cabecalho c={c} abre chamada="" /></div>{c.secoes.map(sc => <div key={sc.id} className="rp9-cab-normal"><Cabecalho c={c} abre={false} chamada={sc.chamada} /></div>)}
           <div className="rp1-corpo">{c.secoes.map(sc => <div key={sc.id}>{sc.id !== 'abertura' ? <div className="rp9-m" data-t={sc.id}><Titulo s={sc} /></div> : null}
             {sc.blocos.map((b, i) => <div key={i} className="rp9-m" data-b={sc.id + ':' + i}><B b={b} /></div>)}</div>)}</div></section></div>)}</div> : null}
+      {folhas.length ? <section className="rp-pagina rp1-capa" data-capa="">
+        <div className="rp1-capa-topo"><span className="rp-logos rp-logos--caixa">{LOGOS_INICIO.map(l => <img key={l.alt} src={l.src} alt={l.alt} width={l.largura} height={l.altura} />)}</span><span className="rp-mono">{hoje()}</span></div>
+        <div className="rp1-capa-meio"><p className="rp-mono rp-kicker">{t(ROT.rodape)}</p><h1>{titulo}</h1>{modelo.pais ? <p className="rp1-capa-sub">{modelo.pais}</p> : null}</div>
+        <span className="rp-deco rp-deco--capa" aria-hidden="true" />
+        <ul className="rp8-capa-dim">{capa.gov ? <li>{t('Governança da IA na educação')}</li> : null}{capa.lit ? <li>{t('Educação sobre IA')}</li> : null}</ul>
+        <div className="rp1-capa-pe"><b>AI in Education Procurement Tool</b><span className="rp-mono">{t('{m} meses · {n} desafios', { m: String(capa.meses), n: String(capa.desafios) })}</span></div>
+      </section> : null}
+      {folhas.length ? <section className="rp-pagina rp1-sumario" data-sumario="">
+        <span className="rp-deco rp-deco--sumario" aria-hidden="true" />
+        <h2 className="rp1-sumario-tit">{t('Sumário')}</h2>
+        <ol className="rp1-indice">{modelo.capitulos.map(c => { const k = folhas.findIndex(x => x.c === c), secs = c.secoes.filter(x => x.id !== 'abertura' && x.titulo).map(x => x.titulo);
+          return <li key={c.id} className={c.id === 'resumo' ? 'is-forte' : undefined}><span><b>{c.n !== null ? c.n + ' ' : ''}{c.titulo && c.id !== 'resumo' ? c.titulo : c.kicker}</b><small>{lista(secs.slice(0, 5))}</small></span><span className="rp-mono">{String(k + 3).padStart(2, '0')}</span></li>; })}</ol>
+        <p className="rp-nota rp8-aviso">{t('Documento gerado pela ferramenta, com valores sugeridos. Não é um documento oficial do governo nem da UNESCO.')}</p>
+      </section> : null}
       {folhas.map(({ c, f }, k) => <section key={k} className="rp-pagina" data-folha={k + 1}>
         <Cabecalho c={c} abre={f.abre} chamada={f.chamada} continua={f.continua} />
         <nav className="rp8-guia" aria-hidden="true">{abas.map(a => <span key={a} className={a === (c.id === 'resumo' ? 'S' : c.id === 'anexos' ? 'A' : String(c.n)) ? 'is-on' : ''}>{a}</span>)}</nav>
         <div className="rp1-corpo">{f.itens.map((it, i) => { const sc = secao(c, it.secao);
           return it.bloco === 'titulo' ? <Titulo key={i} s={sc} /> : <B key={i} b={sc.blocos[it.bloco]} linhas={it.linhas} />; })}
         </div>
-        <footer className="rp1-rodape"><span className="rp-mono">{String(k + 1).padStart(2, '0')}</span> / <b>{titulo}{modelo.pais ? ' · ' + modelo.pais : ''}</b> | {t(ROT.rodape)}</footer>
+        <footer className="rp1-rodape"><span className="rp-mono">{String(k + 3).padStart(2, '0')}</span> / <b>{titulo}{modelo.pais ? ' · ' + modelo.pais : ''}</b> | {t(ROT.rodape)}</footer>
       </section>)}
     </div>
   </div>;

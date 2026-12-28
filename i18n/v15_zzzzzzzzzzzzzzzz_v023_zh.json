@@ -1857,5 +1857,8 @@
  "Todas as respostas são opcionais. Elas aparecem no relatório dinâmico e ficam salvas com o plano.": "所有回答都是可选的。它们会出现在动态报告中，并随计划一起保存。",
  "Valor na moeda do plano ({moeda}).": "以计划货币计的金额（{moeda}）。",
  "Relatório dinâmico em rascunho: os textos ainda serão revisados antes de uso oficial.": "动态报告为草稿：文本在正式使用前仍将审核。",
- "O relatório está em inglês até a tradução ser revisada.": "在翻译审核完成之前，报告以英文显示。"
+ "O relatório está em inglês até a tradução ser revisada.": "在翻译审核完成之前，报告以英文显示。",
+ "{m} meses · {n} desafios": "{m} 个月 · {n} 项挑战",
+ "Documento gerado pela ferramenta, com valores sugeridos. Não é um documento oficial do governo nem da UNESCO.": "本文件由工具生成，数值为建议值。它不是政府或教科文组织的官方文件。",
+ "Educação sobre IA": "关于人工智能的教育"
 }

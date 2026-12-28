@@ -1857,5 +1857,8 @@
  "Todas as respostas são opcionais. Elas aparecem no relatório dinâmico e ficam salvas com o plano.": "جميع الإجابات اختيارية. تظهر في التقرير الديناميكي وتُحفظ مع الخطة.",
  "Valor na moeda do plano ({moeda}).": "المبلغ بعملة الخطة ({moeda}).",
  "Relatório dinâmico em rascunho: os textos ainda serão revisados antes de uso oficial.": "تقرير ديناميكي في صيغة مسودة: ستُراجَع النصوص قبل الاستخدام الرسمي.",
- "O relatório está em inglês até a tradução ser revisada.": "التقرير باللغة الإنجليزية إلى أن تتم مراجعة الترجمة."
+ "O relatório está em inglês até a tradução ser revisada.": "التقرير باللغة الإنجليزية إلى أن تتم مراجعة الترجمة.",
+ "{m} meses · {n} desafios": "{m} شهرًا · {n} تحديات",
+ "Documento gerado pela ferramenta, com valores sugeridos. Não é um documento oficial do governo nem da UNESCO.": "وثيقة أنشأتها الأداة بقيم مقترحة. ليست وثيقة رسمية للحكومة ولا لليونسكو.",
+ "Educação sobre IA": "التعليم حول الذكاء الاصطناعي"
 }

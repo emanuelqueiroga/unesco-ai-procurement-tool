@@ -1857,5 +1857,8 @@
  "Todas as respostas são opcionais. Elas aparecem no relatório dinâmico e ficam salvas com o plano.": "Majibu yote ni ya hiari. Yanaonekana kwenye ripoti inayobadilika na yanahifadhiwa pamoja na mpango.",
  "Valor na moeda do plano ({moeda}).": "Kiasi kwa sarafu ya mpango ({moeda}).",
  "Relatório dinâmico em rascunho: os textos ainda serão revisados antes de uso oficial.": "Ripoti inayobadilika ni rasimu: maandishi bado yatapitiwa kabla ya matumizi rasmi.",
- "O relatório está em inglês até a tradução ser revisada.": "Ripoti iko kwa Kiingereza hadi tafsiri ipitiwe."
+ "O relatório está em inglês até a tradução ser revisada.": "Ripoti iko kwa Kiingereza hadi tafsiri ipitiwe.",
+ "{m} meses · {n} desafios": "miezi {m} · changamoto {n}",
+ "Documento gerado pela ferramenta, com valores sugeridos. Não é um documento oficial do governo nem da UNESCO.": "Hati iliyotengenezwa na zana, yenye thamani zilizopendekezwa. Si hati rasmi ya serikali wala ya UNESCO.",
+ "Educação sobre IA": "Elimu kuhusu AI"
 }
