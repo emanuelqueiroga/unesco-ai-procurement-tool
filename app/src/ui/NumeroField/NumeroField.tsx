@@ -1,7 +1,6 @@
 // Campo numérico do Prumo: TextField que formata o número nos separadores do idioma enquanto se digita
 // (1.600.000 em pt, 1,600,000 em en), aceita decimais quando pedido e guarda número puro. Percentual: mostra
 // 2,5 e guarda 0,025. O idioma vem por `locale` (a aplicação passa o LOC() do domínio).
-import { t } from '../../percurso/textos';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { TextField } from '../TextField/TextField';
 import { formatarDigitando, paraTexto } from './formatar';
@@ -39,8 +38,6 @@ export function NumeroField({
   const externo = value === '' || value == null || !isFinite(value as number) ? '' : (value as number) * fator;
   const [texto, setTexto] = useState(() => paraTexto(externo, locale));
   const focado = useRef(false);
-  // v022.1 (AJ-15): sinal de menos num campo que não aceita negativos é rejeitado com mensagem, sem virar positivo
-  const [erroLocal, setErroLocal] = useState('');
   const caret = useRef<number | null>(null);
   // valor de fora (outra tela, importação, troca de idioma): reformata quando o campo não está em edição
   useEffect(() => { if (!focado.current) setTexto(paraTexto(externo, locale)); }, [externo, locale]);
@@ -58,8 +55,8 @@ export function NumeroField({
       value={texto}
       hint={hint}
       suggested={suggested}
-      error={erroLocal || error}
-      invalid={invalid || !!erroLocal}
+      error={error}
+      invalid={invalid}
       suffix={suffix ?? (percentual ? '%' : undefined)}
       size={size}
       placeholder={placeholder}
@@ -69,13 +66,11 @@ export function NumeroField({
         'aria-describedby': describedBy,
         inputMode: decimais || percentual ? 'decimal' : 'numeric',
         onFocus: () => { focado.current = true; },
-        onBlur: () => { focado.current = false; if (!erroLocal) setTexto(paraTexto(externo, locale)); },
+        onBlur: () => { focado.current = false; setTexto(paraTexto(externo, locale)); },
       }}
       onChange={(v) => {
         const el = document.getElementById(fieldId) as HTMLInputElement | null;
         const pos = el?.selectionStart ?? v.length;
-        if (!negativo && /-/.test(v)) { setTexto(v); setErroLocal(t('Use um valor igual ou maior que zero; o valor anterior continua valendo.')); return; }
-        if (erroLocal) setErroLocal('');
         const r = formatarDigitando(v, pos, locale, !!(decimais || percentual), !!negativo);
         caret.current = r.caret;
         setTexto(r.texto);

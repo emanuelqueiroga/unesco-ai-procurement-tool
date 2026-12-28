@@ -209,9 +209,7 @@ function EquipeV18({ l, moeda, atual, gravar }: { l: LinhaOpcao; moeda: string; 
           <CampoNumero label={t('Custo mensal por pessoa') + ' (' + moeda + ')'} value={p.daRef ? '' : p.unit ?? ''} placeholder={p.ref === null ? undefined : n2(p.ref)} decimais
             hint={p.ref === null ? undefined : p.salPais ? t(p.especialista ? 'Vazio = salário do país (ILOSTAT) com encargos e prêmio de especialista.' : 'Vazio = salário do país (ILOSTAT) com encargos.') : t('Vazio = mediana mundial do ILOSTAT.')} onChange={v => gravarPapel(p.papel, 'unit', v)} />
         </div>
-        {p.coberto && p.coberto > 0 && p.coberto < 100 ? <p className="pc-nota">{t('Parcela já coberta por recursos existentes: {p}% (ajuste na etapa 6 do relatório de governança).', { p: p.coberto })} <a href="#/m7/recursos">{t('Abrir')}</a></p>
-          : <label className="pv-equipe-existente"><input type="checkbox" checked={p.existente} onChange={e => gravarPapel(p.papel, 'existente', e.target.checked)} /> {t('Servidor que já existe (fora do desembolso novo)')}</label>}
-        {p.dedInformada || (p.inicio && p.inicio > 1) ? <p className="pc-nota">{t('Dedicação {d}% e início no mês {m}, definidos na etapa 4 do relatório de governança.', { d: Math.round(p.dedicacao * 100), m: p.inicio || 1 })} <a href="#/m7/entregas">{t('Abrir')}</a></p> : null}
+        <label className="pv-equipe-existente"><input type="checkbox" checked={p.existente} onChange={e => gravarPapel(p.papel, 'existente', e.target.checked)} /> {t('Servidor que já existe (fora do desembolso novo)')}</label>
       </div>)}
       <PapeisExtra atual={atual} gravar={gravar} moeda={moeda} time={time} />
     </details>
