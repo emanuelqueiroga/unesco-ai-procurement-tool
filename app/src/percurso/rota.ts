@@ -11,9 +11,9 @@ import type { Capitulo } from '../store';
 import { TODAS_TELAS, TELAS_FORA_DO_FLUXO, telaDoCampo, capituloDoCampo } from '../store';
 
 // v022.1: 'detalhe' = o conteúdo do plano que ficou fora do Summary ("Detalhamento completo")
-export type PaginaPlano = 'resumo' | 'custa' | 'fazer' | 'exigir' | 'apendice' | 'faltam' | 'detalhe' | 'relatorio-v1' | 'relatorio-v2' | 'relatorio-v3' | 'relatorio-v4';
-// v022.1: relatorio-v1/v2/v3 = o relatório em páginas A4, nos três modelos do Figma; v4 = leitor em pares (Summary v8)
-const PAGINAS: PaginaPlano[] = ['resumo', 'custa', 'fazer', 'exigir', 'apendice', 'faltam', 'detalhe', 'relatorio-v1', 'relatorio-v2', 'relatorio-v3', 'relatorio-v4'];
+export type PaginaPlano = 'resumo' | 'custa' | 'fazer' | 'exigir' | 'apendice' | 'faltam' | 'detalhe' | 'relatorio-v1' | 'relatorio-v2' | 'relatorio-v3' | 'relatorio-v4' | 'relatorio-v7';
+// v022.1: relatorio-v1/v2/v3 = o relatório em páginas A4, nos três modelos do Figma; v4 = leitor em pares (Summary v8); v7 = relatório de governança em três camadas
+const PAGINAS: PaginaPlano[] = ['resumo', 'custa', 'fazer', 'exigir', 'apendice', 'faltam', 'detalhe', 'relatorio-v1', 'relatorio-v2', 'relatorio-v3', 'relatorio-v4', 'relatorio-v7'];
 
 export type AbaRefinar = 'premissas' | 'ferramentas' | 'cenarios';
 const ABAS: AbaRefinar[] = ['premissas', 'ferramentas', 'cenarios'];
@@ -28,13 +28,16 @@ export type Rota =
   | { tipo: 'galeria' }
   | { tipo: 'salarios'; pais?: string }
   | { tipo: 'esforcos'; chave?: string }
-  | { tipo: 'metodologia'; parte?: 'educacao'; foco?: string };
+  | { tipo: 'metodologia'; parte?: 'educacao'; foco?: string }
+  /** v022.1 (Modelo 7): etapas do relatório de governança: #/m7/<etapa>[/<opção ou _>[/<seção do relatório para voltar>]] */
+  | { tipo: 'm7'; etapa: string; foco?: string; volta?: string };
 
 const cap = (s: string): Capitulo | null => (['1', '2', '3', '4'].includes(s) ? (+s as Capitulo) : null);
 
 export function lerRota(hash: string): Rota {
   const p = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   if (p[0] === 'galeria') return { tipo: 'galeria' };
+  if (p[0] === 'm7') return { tipo: 'm7', etapa: p[1] || 'contexto', foco: p[2] || undefined, volta: p[3] || undefined };
   // v018: salários de referência por país (ILOSTAT) e encargos
   if (p[0] === 'salarios') return p[1] ? { tipo: 'salarios', pais: p[1] } : { tipo: 'salarios' };
   if (p[0] === 'metodologia') return p[1] === 'educacao' ? { tipo: 'metodologia', parte: 'educacao', foco: p[2] || undefined } : { tipo: 'metodologia' };

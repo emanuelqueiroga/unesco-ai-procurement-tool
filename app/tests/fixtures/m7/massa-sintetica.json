@@ -1,0 +1,246 @@
+{
+ "schemaVersion": "1.0",
+ "planId": "governanca-demo-001",
+ "revision": 1,
+ "locale": "pt-BR",
+ "geradoEm": "2026-12-27T00:00:00Z",
+ "versions": {
+  "schema": "1.0",
+  "catalogo": "catalogo-m7-1.0",
+  "referencias": "massa-sintetica-1.0",
+  "motor": "motor-m7-1.0",
+  "conteudo": "conteudo-m7-1.0",
+  "app": "v022.1"
+ },
+ "currency": {
+  "code": "BRL",
+  "minorUnitDigits": 2,
+  "fx": null
+ },
+ "context": {
+  "nome": "Rede demonstrativa",
+  "nomeProvisorio": false,
+  "rede": "Rede demonstrativa",
+  "pais": "BRA",
+  "paisNome": "Brasil",
+  "nivel": "institucional",
+  "abrangencia": "Rede demonstrativa",
+  "area": "",
+  "responsavel": "",
+  "startDate": null,
+  "horizonMonths": 24,
+  "quantidades": []
+ },
+ "selections": [
+  {
+   "optionId": "protecao-dados",
+   "option": "Proteção de dados pessoais e privacidade",
+   "categoryId": "g11",
+   "categoryN": "1.1",
+   "category": "Regulação e salvaguardas de direitos humanos",
+   "challengeId": "G21",
+   "challenge": "Direitos e inovação responsável",
+   "priorityId": "governar",
+   "priority": "Governando a IA na educação",
+   "active": true
+  }
+ ],
+ "optionPlans": {},
+ "roles": [
+  {
+   "id": "L1",
+   "optionId": "protecao-dados",
+   "roleId": "L1",
+   "rotulo": "Coordenação",
+   "quantity": 1,
+   "dedicationBp": 5000,
+   "startMonth": 1,
+   "durationMonths": 12,
+   "durationRule": "own",
+   "monthlyMinor": 1000000,
+   "coveredBp": 0,
+   "continuityEligible": false,
+   "originType": "model_assumption",
+   "sourceIds": [
+    "massa-sintetica"
+   ],
+   "confirmationStatus": "pending"
+  },
+  {
+   "id": "L2",
+   "optionId": "protecao-dados",
+   "roleId": "L2",
+   "rotulo": "Especialista jurídico",
+   "quantity": 2,
+   "dedicationBp": 10000,
+   "startMonth": 1,
+   "durationMonths": 8,
+   "durationRule": "own",
+   "monthlyMinor": 1000000,
+   "coveredBp": 0,
+   "continuityEligible": false,
+   "originType": "model_assumption",
+   "sourceIds": [
+    "massa-sintetica"
+   ],
+   "confirmationStatus": "pending"
+  },
+  {
+   "id": "L3",
+   "optionId": "protecao-dados",
+   "roleId": "L3",
+   "rotulo": "Especialista em dados educacionais",
+   "quantity": 1,
+   "dedicationBp": 10000,
+   "startMonth": 1,
+   "durationMonths": 8,
+   "durationRule": "own",
+   "monthlyMinor": 800000,
+   "coveredBp": 0,
+   "continuityEligible": false,
+   "originType": "model_assumption",
+   "sourceIds": [
+    "massa-sintetica"
+   ],
+   "confirmationStatus": "pending"
+  },
+  {
+   "id": "L4",
+   "optionId": "protecao-dados",
+   "roleId": "L4",
+   "rotulo": "Encarregado de proteção de dados",
+   "quantity": 1,
+   "dedicationBp": 5000,
+   "startMonth": 1,
+   "durationMonths": 24,
+   "durationRule": "own",
+   "monthlyMinor": 800000,
+   "coveredBp": 0,
+   "continuityEligible": true,
+   "originType": "model_assumption",
+   "sourceIds": [
+    "massa-sintetica"
+   ],
+   "confirmationStatus": "pending"
+  },
+  {
+   "id": "L5",
+   "optionId": "protecao-dados",
+   "roleId": "L5",
+   "rotulo": "Analista de consulta",
+   "quantity": 1,
+   "dedicationBp": 10000,
+   "startMonth": 1,
+   "durationMonths": 8,
+   "durationRule": "own",
+   "monthlyMinor": 500000,
+   "coveredBp": 0,
+   "continuityEligible": false,
+   "originType": "model_assumption",
+   "sourceIds": [
+    "massa-sintetica"
+   ],
+   "confirmationStatus": "pending"
+  },
+  {
+   "id": "L6",
+   "optionId": "protecao-dados",
+   "roleId": "L6",
+   "rotulo": "Apoio administrativo",
+   "quantity": 1,
+   "dedicationBp": 5000,
+   "startMonth": 1,
+   "durationMonths": 8,
+   "durationRule": "own",
+   "monthlyMinor": 300000,
+   "coveredBp": 0,
+   "continuityEligible": false,
+   "originType": "model_assumption",
+   "sourceIds": [
+    "massa-sintetica"
+   ],
+   "confirmationStatus": "pending"
+  }
+ ],
+ "purchases": [],
+ "lines": [],
+ "additions": [
+  {
+   "id": "viagens",
+   "type": "viagens",
+   "rotulo": "Viagens",
+   "enabled": true,
+   "rateBp": 2500,
+   "basis": [
+    "trabalho"
+   ],
+   "exclusions": [],
+   "coveredBp": 0,
+   "originType": "model_assumption",
+   "sourceIds": [
+    "massa-sintetica"
+   ],
+   "confirmationStatus": "pending"
+  },
+  {
+   "id": "overhead",
+   "type": "overhead",
+   "rotulo": "Indiretos",
+   "enabled": true,
+   "rateBp": 1500,
+   "basis": [
+    "trabalho",
+    "viagens"
+   ],
+   "exclusions": [],
+   "coveredBp": 0,
+   "originType": "model_assumption",
+   "sourceIds": [
+    "massa-sintetica"
+   ],
+   "confirmationStatus": "pending"
+  },
+  {
+   "id": "taxa",
+   "type": "taxa",
+   "rotulo": "Taxa",
+   "enabled": true,
+   "rateBp": 700,
+   "basis": [
+    "trabalho",
+    "viagens"
+   ],
+   "exclusions": [],
+   "coveredBp": 0,
+   "originType": "model_assumption",
+   "sourceIds": [
+    "massa-sintetica"
+   ],
+   "confirmationStatus": "pending"
+  }
+ ],
+ "decisionRequest": {
+  "texto": "",
+  "condicoes": "",
+  "informado": false
+ },
+ "approval": null,
+ "confirmations": {
+  "premissas": false,
+  "adicionais": false,
+  "rota": false
+ },
+ "continuity": {
+  "months": 12,
+  "confirmed": false
+ },
+ "reviewEveryMonths": 6,
+ "fontes": [
+  {
+   "id": "massa-sintetica",
+   "titulo": "Massa de teste sintética (especificação 4.9): valores fictícios, não são pesquisa de preços ou salários",
+   "url": null,
+   "natureza": "premissa"
+  }
+ ]
+}

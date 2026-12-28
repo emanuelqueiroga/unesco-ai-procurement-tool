@@ -190,7 +190,10 @@ function LinhaValor({ s, frente, cat, l, moeda }: { s: CasoStore; frente: Frente
  *  pedido, pessoas e custo mensal de cada papel. Os detalhes de cada papel ficam em "Como foi calculado". */
 function EquipeV18({ l, moeda, atual, gravar }: { l: LinhaOpcao; moeda: string; atual: () => any; gravar: (campo: string, v: unknown) => void }) {
   const n2 = (v: number) => new Intl.NumberFormat(String(LOC()), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
-  const gravarPapel = (papel: string, campo: 'qtd' | 'unit' | 'existente' | 'meses', v: number | '' | boolean) => { const ps = { ...(atual().papeis || {}) }; ps[papel] = { ...(ps[papel] || {}), [campo]: v === '' || v === false ? undefined : v }; gravar('papeis', ps); };
+  const gravarPapel = (papel: string, campo: 'qtd' | 'unit' | 'existente' | 'meses', v: number | '' | boolean) => { const ps = { ...(atual().papeis || {}) }; ps[papel] = { ...(ps[papel] || {}), [campo]: v === '' || v === false ? undefined : v };
+    // v022.1 (Modelo 7, AJ-04): a caixa é a mesma informação da parcela coberta (100% ou 0%)
+    if (campo === 'existente') ps[papel].coberto = v === true ? 100 : undefined;
+    gravar('papeis', ps); };
   const salvo = atual(), time = l.time || [];
   return <>
     {l.continua ? null : <div className="pv-v17-campos"><CampoNumero label={t('Meses de trabalho')} value={l.horas ?? ''} suggested={!(salvo.horas > 0)} decimais onChange={v => gravar('horas', v)} /></div>}

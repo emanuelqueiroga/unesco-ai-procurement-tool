@@ -317,7 +317,9 @@ export function orcamentoV16(s: Estado, f: FrenteEstimativa) {
       // v022.1 (letramento, etapa 4): cada opção tem a sua conta fixa (letramentoV23.ts)
       if (f === 'letramento' && temContaLit(r)) return calcularLit(s, r, custos[chaveOpcao(r)] || {}, fases, taxa, fmt, num, moeda);
       const l = calcularOpcao(sx, f, c.id, r, custos[chaveOpcao(r)] || {}, fases, taxa, fmt, num, moeda);
-      if (f === 'governanca') { const cl = classeDaOpcao(r); l.capex = l.total === null ? null : cl === 'capex' ? l.total : 0; l.opex = l.total === null ? null : cl === 'opex' ? l.total : 0; l.uso = l.total === null ? null : 0; }
+      if (f === 'governanca') { const cl = classeDaOpcao(r), cp = l.compras, eq = l.total === null ? null : l.total - (cp?.total || 0);
+        // v022.1 (Modelo 7): a equipe na classe da opção; as compras e serviços, cada uma na sua classe
+        l.capex = eq === null ? null : centavos((cl === 'capex' ? eq : 0) + (cp?.k || 0)); l.opex = eq === null ? null : centavos((cl === 'opex' ? eq : 0) + (cp?.x || 0)); l.uso = eq === null ? null : centavos(cp?.u || 0); }
       return l;
     }).map(l => ajustarLinha(f, l));
     const inf = linhas.filter(l => l.status === 'informado'), est = linhas.filter(l => l.status === 'referencia');
@@ -439,7 +441,7 @@ export function sumarioCapex(o: ReturnType<typeof orcamentoV16>): { intro: strin
   const tipos = [t('Investimento (CapEx): {v}, {p} do total. É a compra de ativos e a implantação de sistemas, plataformas, integrações e migração, que criam algo que dura além do plano.', { v: f(o.capex), p: pct(o.capex) }),
     t('Operação (OpEx): {v}, {p} do total. É o custo corrente: o trabalho das equipes, os serviços e licenças contratados e os custos adicionais (viagens, overhead, taxa administrativa e formação).', { v: f(o.opex), p: pct(o.opex) })];
   if (uso > 0) tipos.push(t('Uso: {v}, {p} do total. É o consumo medido de nuvem (armazenamento, máquinas virtuais, cópias de segurança e envio de dados), que cresce com o volume de dados e de uso.', { v: f(uso), p: pct(uso) }));
-  const fecho = [t('Operação e uso somam {p} do total: são despesas que se repetem a cada ano e precisam estar no orçamento recorrente, não só no investimento inicial.', { p: pct(o.opex + uso) })];
+  const fecho = [t('Operação e uso somam {p} do total: despesas correntes durante o plano; só continuam depois dele com decisão própria.', { p: pct(o.opex + uso) })];
   if (o.faltam) fecho.push(t('Os valores ainda não incluem os itens sem valor listados abaixo.'));
   return { intro: t('O plano soma {total} em {meses} meses, divididos em três tipos de custo que pedem decisões orçamentárias diferentes.', { total: f(C), meses }), tipos, fecho };
 }
