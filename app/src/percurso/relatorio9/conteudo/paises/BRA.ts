@@ -5,7 +5,7 @@ import type { ConteudoPais } from '../../tipos';
 export const BRA: ConteudoPais = {
   iso: 'BRA', conferidoEm: '2026-12', estado: 'rascunho',
   dados: [
-    { id: 'talisUsoPais', valor: 56, texto: 'Usam IA no Brasil', ano: 2024, fonte: 'talis' },
+    { id: 'talisUsoPais', valor: 56, texto: 'Usam IA no Brasil', ano: 2024, fonte: 'talis', formato: 'pct' },
     { id: 'talisUsoOcde', valor: 36, texto: 'Usam IA na média da OCDE', ano: 2024, fonte: 'talis' },
     { id: 'talisNecPais', valor: 38, texto: 'Alta necessidade de formação, Brasil', ano: 2024, fonte: 'bidCima' },
     { id: 'talisNecOcde', valor: 29, texto: 'Alta necessidade de formação, OCDE', ano: 2024, fonte: 'bidCima' },
@@ -14,6 +14,9 @@ export const BRA: ConteudoPais = {
     { id: 'ticUsoMedia', valor: 37, texto: 'Média das etapas pesquisadas', ano: 2024, fonte: 'ticEducacao' },
     { id: 'ticUsoAF', valor: 39, texto: 'Anos finais do ensino fundamental', ano: 2024, fonte: 'ticEducacao' },
     { id: 'ticUsoEMb', valor: 70, texto: 'Ensino médio', ano: 2024, fonte: 'ticEducacao' },
+    { id: 'internetEscolas', valor: 94.5, texto: 'das escolas declaram ter internet', ano: 2025, fonte: 'censoInternet', formato: 'pct' },
+    { id: 'talisPlanos', valor: 77, texto: 'Professores que usam IA para criar planos de aula e atividades', ano: 2024, fonte: 'talis' },
+    { id: 'talisAjuste', valor: 64, texto: 'Professores que usam IA para ajustar a dificuldade dos materiais', ano: 2024, fonte: 'talis' },
     { id: 'matriculas', valor: 46000000, texto: 'Matrículas na educação básica', ano: 2025, fonte: 'censo', formato: 'compacto' },
     { id: 'escolasCenso', valor: 178800, texto: 'Escolas de educação básica', ano: 2025, fonte: 'censo', formato: 'compacto' },
   ],
@@ -71,6 +74,26 @@ export const BRA: ConteudoPais = {
       ],
     },
   },
-  jaExiste: [],
+  contexto: {
+    k4: [{ dado: 'matriculas', txt: 'matrículas na educação básica em 2025' }, { dado: 'escolasCenso', txt: 'escolas de educação básica' }, { dado: 'internetEscolas', txt: 'das escolas declaram ter internet' }, { dado: 'talisUsoPais', txt: 'dos professores usavam IA em 2024' }],
+    numeros: [
+      { txt: 'O tamanho e a diversidade da rede definem o plano. O Censo Escolar de 2025 registrou {d.matriculas} de matrículas em {d.escolasCenso} escolas públicas e privadas, administradas por União, estados, municípios e particulares. Uma política nacional só chega à sala de aula com a adesão dessas redes.', fontes: ['censo'] },
+      { txt: 'O acesso à internet cresceu e chegou a {d.internetEscolas}% das escolas. O número vem de declaração da própria escola e não mede a qualidade da conexão. Por isso, o plano não pressupõe internet boa em todo lugar.', fontes: ['censoInternet'] },
+    ],
+    mudou: [
+      { txt: 'Os professores brasileiros usam IA principalmente para criar planos de aula e atividades ({d.talisPlanos}%) e para ajustar a dificuldade dos materiais ({d.talisAjuste}%).', fontes: ['talis'] },
+      { txt: 'Os estudantes usam IA para pesquisar e escrever: {d.ticUsoEM}% no ensino médio e {d.ticUsoAF}% nos anos finais do ensino fundamental.', fontes: ['ticEducacao'] },
+    ],
+    naoSabe: ['Quantos professores já fizeram formação em IA, por rede e região.', 'Que ferramentas de IA as redes já contrataram e com quais cláusulas.', 'Quais redes já têm currículo de computação em prática.', 'Qual parte das escolas tem conexão adequada para uso em sala.'],
+    destaque: { titulo: 'O que mais muda.', txt: 'Segundo resumo publicado na imprensa especializada, as diretrizes nacionais vedam IA generativa para estudantes do 1º ao 5º ano e tornam obrigatória a formação de professores, com tempo dentro da carga horária. As duas regras afetam o desenho e o custo do plano. A redação oficial precisa ser conferida pela área jurídica.', fontes: ['revistaEducacao'] },
+  },
+  jaExiste: [
+    { tema: 'Uso de IA na educação', oQueE: 'Diretrizes nacionais de novembro de 2026, com regras por etapa de ensino e 12 meses para adequação', mudaNoPlano: 'O plano deve apoiar o cumprimento, e não criar regras do zero', fontes: ['cneResolucao', 'revistaEducacao'] },
+    { tema: 'Orientação do Ministério da Educação', oQueE: 'Referencial para uso e desenvolvimento responsáveis de IA na educação, de 2026', mudaNoPlano: 'Serve de base para a política de uso e a formação', fontes: ['mecReferencial'] },
+    { tema: 'Lei geral de IA', oQueE: 'Projeto de lei 2.338/2023, em urgência na Câmara desde 16/12/2026 e ainda sem votação do mérito', mudaNoPlano: 'As normas do plano precisam prever revisão', fontes: ['pl2338'] },
+    { tema: 'Dados pessoais', oQueE: 'Lei Geral de Proteção de Dados e regras de proteção de crianças no ambiente digital', mudaNoPlano: 'A norma do plano detalha o que vale para a escola', fontes: [] },
+    { tema: 'Currículo', oQueE: 'Computação na Base Nacional Comum Curricular, com implementação obrigatória', mudaNoPlano: 'O marco de IA pode entrar nela, em vez de criar disciplina nova', fontes: ['sbcBncc'] },
+    { tema: 'Formação', oQueE: 'Oferta de cursos das redes e do Ministério da Educação', mudaNoPlano: 'A levantar: quantos professores já foram formados', fontes: [] },
+  ],
 };
 export const PAISES: Record<string, ConteudoPais> = { BRA };

@@ -1840,5 +1840,20 @@
  "Relatório dinâmico em construção: por enquanto, o sumário executivo, as finanças e o capítulo de letramento em IA para professores.": "Informe dinámico en construcción: por ahora, el resumen ejecutivo, las finanzas y el capítulo de alfabetización en IA para docentes.",
  "Escolha ao menos um desafio no plano para ver o relatório.": "Elija al menos un desafío en el plan para ver el informe.",
  "Relatório dinâmico em construção: por enquanto, o sumário executivo, as finanças e os capítulos dos desafios.": "Informe dinámico en construcción: por ahora, el resumen ejecutivo, las finanzas y los capítulos de los desafíos.",
- "estudante": "estudiante"
+ "estudante": "estudiante",
+ "De onde vem esse recurso?": "¿De dónde viene este recurso?",
+ "Educação sobre IA: a parte de cada linha que já está em algum orçamento, em %.": "Educar sobre la IA: la parte de cada línea que ya está en algún presupuesto, en %.",
+ "Em que mês e ano começa?": "¿En qué mes y año empieza?",
+ "Itens de que o plano depende. Marque só o que já existe e funciona.": "Elementos de los que depende el plan. Marque solo lo que ya existe y funciona.",
+ "Nenhum item: o plano não depende de outra opção.": "Ninguno: el plan no depende de otra opción.",
+ "Nenhuma linha com custo na educação sobre IA.": "Ninguna línea con costo en educar sobre la IA.",
+ "O que destes itens o país já tem?": "¿Cuáles de estos elementos ya tiene el país?",
+ "Quanto do custo já é pago hoje?": "¿Qué parte del costo ya se paga hoy?",
+ "Quanto já está disponível?": "¿Cuánto ya está disponible?",
+ "Que problema o país quer resolver?": "¿Qué problema quiere resolver el país?",
+ "Quem vai coordenar?": "¿Quién coordinará?",
+ "Sobre o seu plano": "Sobre su plan",
+ "Todas as respostas são opcionais. Elas aparecem no relatório dinâmico e ficam salvas com o plano.": "Todas las respuestas son opcionales. Aparecen en el informe dinámico y se guardan con el plan.",
+ "Valor na moeda do plano ({moeda}).": "Monto en la moneda del plan ({moeda}).",
+ "Relatório dinâmico em rascunho: os textos ainda serão revisados antes de uso oficial.": "Informe dinámico en borrador: los textos aún serán revisados antes de su uso oficial."
 }

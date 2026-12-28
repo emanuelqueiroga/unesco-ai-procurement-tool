@@ -106,3 +106,20 @@
 .rp-v8 .rp9-sec-tit { display: flow-root; }
 @page { size: A4; margin: 0; }
 @media print { .rp9-avisos { display: none !important; } }
+
+/* tela "Sobre o seu plano" (fora do percurso; só se chega pelo relatório) */
+.rp9-sobre { max-inline-size: 760px; margin: 24px auto 48px; background: #fff; border-radius: 6px; padding: 28px 32px; box-shadow: 0 1px 3px rgba(17,36,59,.08); font-size: 15px; color: var(--rp-ink); }
+.rp9-sobre h1 { font-family: var(--rp-serif); font-weight: 400; font-size: 28px; margin: 0 0 8px; }
+.rp9-sobre label { display: block; margin-block: 16px; font-weight: 600; }
+.rp9-sobre input[type=text], .rp9-sobre input[type=month], .rp9-sobre textarea { display: block; inline-size: 100%; box-sizing: border-box; margin-block-start: 6px; font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--rp-linha); border-radius: 6px; }
+.rp9-sobre input[type=number] { inline-size: 5em; font: inherit; padding: 4px 6px; border: 1px solid var(--rp-linha); border-radius: 6px; }
+.rp9-sobre small { display: block; font-weight: 400; color: var(--rp-cinza); margin-block-start: 4px; }
+.rp9-sobre-duas { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.rp9-sobre fieldset { border: 1px solid var(--rp-linha); border-radius: 6px; padding: 12px 16px; margin-block: 20px; }
+.rp9-sobre legend { font-weight: 600; padding-inline: 4px; }
+.rp9-sobre-dica { color: var(--rp-cinza); margin: 4px 0 8px; }
+.rp9-sobre .rp9-sobre-marca { font-weight: 400; margin-block: 6px; }
+.rp9-sobre .rp-tabela td:nth-child(2) { text-align: end; white-space: nowrap; }
+@media (max-width: 640px) { .rp9-sobre { padding: 20px 16px; } .rp9-sobre-duas { grid-template-columns: 1fr; } }
+.rp9-sobre .rp-tabela { font-size: 14px; }
+.rp9-sobre h1 + p { margin-block: 0 8px; }

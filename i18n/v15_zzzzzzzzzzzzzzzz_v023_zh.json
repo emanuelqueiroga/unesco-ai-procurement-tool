@@ -1841,5 +1841,20 @@
  "Relatório dinâmico em construção: por enquanto, o sumário executivo, as finanças e o capítulo de letramento em IA para professores.": "动态报告建设中：目前包括执行摘要、财务和教师人工智能素养一章。",
  "Escolha ao menos um desafio no plano para ver o relatório.": "请在计划中至少选择一项挑战以查看报告。",
  "Relatório dinâmico em construção: por enquanto, o sumário executivo, as finanças e os capítulos dos desafios.": "动态报告正在建设中：目前包括执行摘要、财务和各项挑战的章节。",
- "estudante": "学生"
+ "estudante": "学生",
+ "De onde vem esse recurso?": "这笔资金来自哪里？",
+ "Educação sobre IA: a parte de cada linha que já está em algum orçamento, em %.": "关于人工智能的教育：每一项中已列入某项预算的比例（%）。",
+ "Em que mês e ano começa?": "从哪年哪月开始？",
+ "Itens de que o plano depende. Marque só o que já existe e funciona.": "计划所依赖的项目。只勾选已经存在并在运行的项目。",
+ "Nenhum item: o plano não depende de outra opção.": "没有：计划不依赖其他选项。",
+ "Nenhuma linha com custo na educação sobre IA.": "关于人工智能的教育中没有带成本的项目。",
+ "O que destes itens o país já tem?": "这些项目中，国家已经有哪些？",
+ "Quanto do custo já é pago hoje?": "目前已支付的成本有多少？",
+ "Quanto já está disponível?": "已经有多少资金可用？",
+ "Que problema o país quer resolver?": "国家想解决什么问题？",
+ "Quem vai coordenar?": "由谁协调？",
+ "Sobre o seu plano": "关于您的计划",
+ "Todas as respostas são opcionais. Elas aparecem no relatório dinâmico e ficam salvas com o plano.": "所有回答都是可选的。它们会出现在动态报告中，并随计划一起保存。",
+ "Valor na moeda do plano ({moeda}).": "以计划货币计的金额（{moeda}）。",
+ "Relatório dinâmico em rascunho: os textos ainda serão revisados antes de uso oficial.": "动态报告为草稿：文本在正式使用前仍将审核。"
 }

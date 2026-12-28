@@ -43,7 +43,9 @@ function B({ b, linhas }: { b: Bloco; linhas?: [number, number] }) {
     case 'passos': return <ol className="passos">{b.itens.map((x, i) => <li key={i}><div><b>{x.acao}</b> {x.detalhe} <i>{[x.responsavel, x.produto].filter(Boolean).join(' ')}</i></div></li>)}</ol>;
     case 'barras': { const mx = b.max || Math.max(...b.itens.map(x => x.valor), 1);
       return <div>{b.itens.map((x, i) => <div key={i} className={'barra' + (x.forte ? ' a' : '')}><span>{x.rotulo}</span><i><b style={{ width: Math.max(0.5, x.valor / mx * 100).toFixed(1) + '%' }} /></i><span>{x.txt}</span></div>)}</div>; }
-    case 'k4': return <div className="k4">{b.itens.map((x, i) => <div key={i} className={x.falta ? 'f' : ''}><b>{x.valor}</b><span>{x.txt}</span></div>)}</div>;
+    case 'k4': return <div className="k4">{b.itens.map((x, i) => <div key={i} className={x.falta ? 'f' : ''}><b>{x.valor}</b><span>{x.txt}<Sup refs={x.refs} /></span></div>)}</div>;
+    case 'ficha': return <div className="fic"><h4>{b.titulo}</h4><dl>{b.itens.map((x, i) => <div key={i} style={{ display: 'contents' }}><dt>{x.rot}</dt><dd className={x.largo ? 'w' : undefined}>{x.txt}</dd></div>)}</dl></div>;
+    case 'setas': return <div className="seta" aria-hidden="true">{b.itens.map((x, i) => <span key={i}><i>↓</i>{x}</span>)}</div>;
     case 'opcoes': return <div className="rp8-opcoes">{b.itens.map((x, i) => <div key={i}><h4>{x.titulo}</h4><b>{x.valor}</b><p className="nt">{x.txt}</p></div>)}</div>;
     case 'gantt': { const M = b.meses || 1, eixo = [...new Set([1, 6, 12, 18, 24, M].filter(x => x <= M))];
       return <div className="rp8-gantt">{b.linhas.map((x, i) => <div key={i} className={x.forte ? 'is-forte' : ''}><span>{x.rotulo}</span><i><b style={{ insetInlineStart: (x.de - 1) / M * 100 + '%', inlineSize: (x.ate - x.de + 1) / M * 100 + '%' }} />{x.marco ? <em style={{ insetInlineStart: x.ate / M * 100 + '%' }}>{x.marco}</em> : null}</i></div>)}
@@ -53,7 +55,7 @@ function B({ b, linhas }: { b: Bloco; linhas?: [number, number] }) {
     case 'tabela': { const [a, z] = linhas || [0, b.linhas.length], ult = z >= b.linhas.length;
       return <table className={'rp-tabela' + (b.num ? ' num' : '')}>{b.larg ? <colgroup>{b.larg.map((w, i) => <col key={i} style={{ width: w }} />)}</colgroup> : null}
         <thead><tr>{b.cab.map((c, i) => <th key={i} scope="col">{c}</th>)}</tr></thead>
-        <tbody>{b.linhas.slice(a, z).map((l, i) => <tr key={i}>{l.map((c, j) => j === 0 ? <th key={j} scope="row">{c}</th> : <td key={j}>{c}</td>)}</tr>)}
+        <tbody>{b.linhas.slice(a, z).map((l, i) => <tr key={i}>{l.map((c, j) => j === 0 ? <th key={j} scope="row">{c}</th> : <td key={j}>{c}{j === 1 ? <Sup refs={b.refs?.[a + i]} /> : null}</td>)}</tr>)}
           {b.total && ult ? <tr className="rp-linha-total">{b.total.map((c, j) => j === 0 ? <th key={j} scope="row">{c}</th> : <td key={j}>{c}</td>)}</tr> : null}</tbody></table>; }
   }
 }
@@ -75,9 +77,9 @@ export function PaginaRelatorio9() {
     const r = regras({ desafios: f.desafios, opcoes: f.opcoes.map(o => o.id), jaExiste: f.respostas.jaExiste || [], fases: f.fases.map(x => ({ id: x.id, meses: x.meses })) });
     const F = fmtRelatorio9(f.moeda);
     const modelo = f.desafios.length ? montar(f, r, { F }) : { titulo: '', pais: f.pais.nome, capitulos: [], fontes: [], avisos: [] };
-    // nesta etapa as fontes citadas fecham o último capítulo (na versão completa, vão para os anexos)
+    // as fontes citadas fecham os anexos
     const ult = modelo.capitulos[modelo.capitulos.length - 1];
-    if (ult && modelo.fontes.length) ult.secoes.push({ id: 'fontes', n: '', titulo: t('Fontes'), chamada: t('Fontes'), blocos: [{ k: 'lista', itens: modelo.fontes.map(x => '[' + x.n + '] ' + x.titulo + ' ' + x.url) }] });
+    if (ult && modelo.fontes.length) ult.secoes.push({ id: 'fontes', n: ult.id === 'anexos' ? 'A.' + (ult.secoes.length + 1) : '', titulo: t('Fontes'), chamada: t('Fontes'), blocos: [{ k: 'lista', itens: modelo.fontes.map(x => '[' + x.n + '] ' + x.titulo + ' ' + x.url) }] });
     const abas = r.capitulos.map((c, i) => (c === 'resumo' ? 'S' : c === 'anexos' ? 'A' : String(i)));
     return { modelo, abas };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -119,9 +121,10 @@ export function PaginaRelatorio9() {
     <div className="rp-barra-acoes" role="toolbar" aria-label={t('Relatório')}>
       <a href={href.plano()}><span aria-hidden="true">←</span> {t('Voltar ao plano')}</a>
       <span className="rp-versoes">{(['v1', 'v2', 'v3', 'v4', 'v7', 'v9'] as const).map(v => <a key={v} href={href.plano(('relatorio-' + v) as any)} aria-current={v === 'v9' ? 'page' : undefined}>{t('Modelo {n}', { n: v.slice(1) })}</a>)}</span>
+      <a href={href.plano('sobre-v9')}>{t('Sobre o seu plano')}</a>
       <button type="button" onClick={() => window.print()} disabled={!medidas}>{t('Imprimir ou salvar em PDF')}</button>
     </div>
-    <p className="rp9-avisos">{t('Relatório dinâmico em construção: por enquanto, o sumário executivo, as finanças e os capítulos dos desafios.')}{lang !== 'pt' ? ' ' + t('O relatório está em português até a tradução ser revisada.') : ''}</p>
+    <p className="rp9-avisos">{t('Relatório dinâmico em rascunho: os textos ainda serão revisados antes de uso oficial.')}{lang !== 'pt' ? ' ' + t('O relatório está em português até a tradução ser revisada.') : ''}</p>
     {!modelo.capitulos.length ? <p className="rp-dica">{t('Escolha ao menos um desafio no plano para ver o relatório.')}</p> : null}
     <div className="rp-doc rp-v1 rp-v8">
       {!medidas ? <div className="rp9-medir" ref={medir} aria-hidden="true">{modelo.capitulos.map(c => <div key={c.id} data-cap={c.id}>
@@ -130,7 +133,7 @@ export function PaginaRelatorio9() {
             {sc.blocos.map((b, i) => <div key={i} className="rp9-m" data-b={sc.id + ':' + i}><B b={b} /></div>)}</div>)}</div></section></div>)}</div> : null}
       {folhas.map(({ c, f }, k) => <section key={k} className="rp-pagina" data-folha={k + 1}>
         <Cabecalho c={c} abre={f.abre} chamada={f.chamada} continua={f.continua} />
-        <nav className="rp8-guia" aria-hidden="true">{abas.map(a => <span key={a} className={a === (c.n === null ? 'S' : String(c.n)) ? 'is-on' : ''}>{a}</span>)}</nav>
+        <nav className="rp8-guia" aria-hidden="true">{abas.map(a => <span key={a} className={a === (c.id === 'resumo' ? 'S' : c.id === 'anexos' ? 'A' : String(c.n)) ? 'is-on' : ''}>{a}</span>)}</nav>
         <div className="rp1-corpo">{f.itens.map((it, i) => { const sc = secao(c, it.secao);
           return it.bloco === 'titulo' ? <Titulo key={i} s={sc} /> : <B key={i} b={sc.blocos[it.bloco]} linhas={it.linhas} />; })}
         </div>

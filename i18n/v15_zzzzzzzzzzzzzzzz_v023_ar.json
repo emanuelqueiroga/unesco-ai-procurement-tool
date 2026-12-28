@@ -1841,5 +1841,20 @@
  "Relatório dinâmico em construção: por enquanto, o sumário executivo, as finanças e o capítulo de letramento em IA para professores.": "تقرير ديناميكي قيد الإعداد: حاليًا، الملخص التنفيذي والمالية وفصل محو الأمية في الذكاء الاصطناعي للمعلمين.",
  "Escolha ao menos um desafio no plano para ver o relatório.": "اختر تحديًا واحدًا على الأقل في الخطة لعرض التقرير.",
  "Relatório dinâmico em construção: por enquanto, o sumário executivo, as finanças e os capítulos dos desafios.": "تقرير ديناميكي قيد الإعداد: حاليًا، الملخص التنفيذي والمالية وفصول التحديات.",
- "estudante": "طالب"
+ "estudante": "طالب",
+ "De onde vem esse recurso?": "من أين يأتي هذا التمويل؟",
+ "Educação sobre IA: a parte de cada linha que já está em algum orçamento, em %.": "التعليم حول الذكاء الاصطناعي: الجزء من كل بند المدرج بالفعل في ميزانية، بالنسبة المئوية.",
+ "Em que mês e ano começa?": "في أي شهر وسنة يبدأ؟",
+ "Itens de que o plano depende. Marque só o que já existe e funciona.": "بنود تعتمد عليها الخطة. ضع علامة فقط على ما هو موجود ويعمل.",
+ "Nenhum item: o plano não depende de outra opção.": "لا شيء: الخطة لا تعتمد على خيار آخر.",
+ "Nenhuma linha com custo na educação sobre IA.": "لا يوجد بند بتكلفة في التعليم حول الذكاء الاصطناعي.",
+ "O que destes itens o país já tem?": "أي من هذه البنود يملكها البلد بالفعل؟",
+ "Quanto do custo já é pago hoje?": "كم من التكلفة يُدفع اليوم بالفعل؟",
+ "Quanto já está disponível?": "كم المبلغ المتاح بالفعل؟",
+ "Que problema o país quer resolver?": "ما المشكلة التي يريد البلد حلها؟",
+ "Quem vai coordenar?": "من سينسق؟",
+ "Sobre o seu plano": "حول خطتك",
+ "Todas as respostas são opcionais. Elas aparecem no relatório dinâmico e ficam salvas com o plano.": "جميع الإجابات اختيارية. تظهر في التقرير الديناميكي وتُحفظ مع الخطة.",
+ "Valor na moeda do plano ({moeda}).": "المبلغ بعملة الخطة ({moeda}).",
+ "Relatório dinâmico em rascunho: os textos ainda serão revisados antes de uso oficial.": "تقرير ديناميكي في صيغة مسودة: ستُراجَع النصوص قبل الاستخدام الرسمي."
 }

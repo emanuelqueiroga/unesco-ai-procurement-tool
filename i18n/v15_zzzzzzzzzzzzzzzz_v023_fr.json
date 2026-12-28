@@ -1840,5 +1840,20 @@
  "Relatório dinâmico em construção: por enquanto, o sumário executivo, as finanças e o capítulo de letramento em IA para professores.": "Rapport dynamique en construction : pour l’instant, le résumé exécutif, les finances et le chapitre sur la littératie en IA des enseignants.",
  "Escolha ao menos um desafio no plano para ver o relatório.": "Choisissez au moins un défi dans le plan pour voir le rapport.",
  "Relatório dinâmico em construção: por enquanto, o sumário executivo, as finanças e os capítulos dos desafios.": "Rapport dynamique en construction : pour l’instant, la synthèse, les finances et les chapitres des défis.",
- "estudante": "élève"
+ "estudante": "élève",
+ "De onde vem esse recurso?": "D’où vient ce financement ?",
+ "Educação sobre IA: a parte de cada linha que já está em algum orçamento, em %.": "Éduquer à l’IA : la part de chaque ligne déjà inscrite dans un budget, en %.",
+ "Em que mês e ano começa?": "En quel mois et quelle année commence-t-il ?",
+ "Itens de que o plano depende. Marque só o que já existe e funciona.": "Éléments dont dépend le plan. Cochez seulement ce qui existe déjà et fonctionne.",
+ "Nenhum item: o plano não depende de outra opção.": "Aucun : le plan ne dépend d’aucune autre option.",
+ "Nenhuma linha com custo na educação sobre IA.": "Aucune ligne avec un coût dans l’éducation à l’IA.",
+ "O que destes itens o país já tem?": "Lesquels de ces éléments le pays a-t-il déjà ?",
+ "Quanto do custo já é pago hoje?": "Quelle part du coût est déjà payée aujourd’hui ?",
+ "Quanto já está disponível?": "Combien est déjà disponible ?",
+ "Que problema o país quer resolver?": "Quel problème le pays veut-il résoudre ?",
+ "Quem vai coordenar?": "Qui va coordonner ?",
+ "Sobre o seu plano": "À propos de votre plan",
+ "Todas as respostas são opcionais. Elas aparecem no relatório dinâmico e ficam salvas com o plano.": "Toutes les réponses sont facultatives. Elles apparaissent dans le rapport dynamique et sont enregistrées avec le plan.",
+ "Valor na moeda do plano ({moeda}).": "Montant dans la monnaie du plan ({moeda}).",
+ "Relatório dinâmico em rascunho: os textos ainda serão revisados antes de uso oficial.": "Rapport dynamique en brouillon : les textes seront encore révisés avant tout usage officiel."
 }

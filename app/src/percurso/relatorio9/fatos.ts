@@ -59,7 +59,7 @@ export function fatos(s: Estado14): Fatos {
   // opções escolhidas, com a conta do motor
   const opcoes: OpcaoFato[] = [], adicionais: Fatos['adicionais'] = [], escolhidas = new Set<string>();
   for (const f of frentes) for (const i of orc[f]!.itens) {
-    if (i.id === 'adicionais') { for (const l of i.linhas) if ((l.total || 0) > 0) adicionais.push({ chave: l.chave, frente: f, total: cent(l.total as number) }); continue; }
+    if (i.id === 'adicionais') { for (const l of i.linhas) if ((l.total || 0) > 0) adicionais.push({ chave: l.chave, frente: f, total: cent(l.total as number), porFase: l.porFase || {} }); continue; }
     for (const l of i.linhas) {
       const id = i.id + '.' + chaveOpcao(l.rotulo); escolhidas.add(id);
       const time = l.time || [];

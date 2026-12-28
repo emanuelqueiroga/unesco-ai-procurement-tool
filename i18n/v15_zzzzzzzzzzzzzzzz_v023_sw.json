@@ -1841,5 +1841,20 @@
  "Relatório dinâmico em construção: por enquanto, o sumário executivo, as finanças e o capítulo de letramento em IA para professores.": "Ripoti inayojijenga inaandaliwa: kwa sasa, muhtasari kwa watendaji, fedha na sura ya ujuzi wa AI kwa walimu.",
  "Escolha ao menos um desafio no plano para ver o relatório.": "Chagua angalau changamoto moja katika mpango ili kuona ripoti.",
  "Relatório dinâmico em construção: por enquanto, o sumário executivo, as finanças e os capítulos dos desafios.": "Ripoti inayobadilika inaandaliwa: kwa sasa, muhtasari mkuu, fedha na sura za changamoto.",
- "estudante": "mwanafunzi"
+ "estudante": "mwanafunzi",
+ "De onde vem esse recurso?": "Fedha hizi zinatoka wapi?",
+ "Educação sobre IA: a parte de cada linha que já está em algum orçamento, em %.": "Kuelimisha kuhusu AI: sehemu ya kila kipengele ambayo tayari iko kwenye bajeti, kwa %.",
+ "Em que mês e ano começa?": "Inaanza mwezi na mwaka gani?",
+ "Itens de que o plano depende. Marque só o que já existe e funciona.": "Vipengele ambavyo mpango unavitegemea. Weka alama tu kwa kilichopo na kinachofanya kazi.",
+ "Nenhum item: o plano não depende de outra opção.": "Hakuna: mpango hautegemei chaguo jingine.",
+ "Nenhuma linha com custo na educação sobre IA.": "Hakuna kipengele chenye gharama katika kuelimisha kuhusu AI.",
+ "O que destes itens o país já tem?": "Ni vipi kati ya vipengele hivi nchi tayari inavyo?",
+ "Quanto do custo já é pago hoje?": "Kiasi gani cha gharama tayari kinalipwa leo?",
+ "Quanto já está disponível?": "Kiasi gani tayari kinapatikana?",
+ "Que problema o país quer resolver?": "Nchi inataka kutatua tatizo gani?",
+ "Quem vai coordenar?": "Nani ataratibu?",
+ "Sobre o seu plano": "Kuhusu mpango wako",
+ "Todas as respostas são opcionais. Elas aparecem no relatório dinâmico e ficam salvas com o plano.": "Majibu yote ni ya hiari. Yanaonekana kwenye ripoti inayobadilika na yanahifadhiwa pamoja na mpango.",
+ "Valor na moeda do plano ({moeda}).": "Kiasi kwa sarafu ya mpango ({moeda}).",
+ "Relatório dinâmico em rascunho: os textos ainda serão revisados antes de uso oficial.": "Ripoti inayobadilika ni rasimu: maandishi bado yatapitiwa kabla ya matumizi rasmi."
 }

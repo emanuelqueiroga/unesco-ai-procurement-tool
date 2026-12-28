@@ -1840,5 +1840,20 @@
  "Relatório dinâmico em construção: por enquanto, o sumário executivo, as finanças e o capítulo de letramento em IA para professores.": "Dynamic report under construction: for now, the executive summary, finances and the chapter on AI literacy for teachers.",
  "Escolha ao menos um desafio no plano para ver o relatório.": "Choose at least one challenge in the plan to see the report.",
  "Relatório dinâmico em construção: por enquanto, o sumário executivo, as finanças e os capítulos dos desafios.": "Dynamic report under construction: for now, the executive summary, finances and the challenge chapters.",
- "estudante": "student"
+ "estudante": "student",
+ "De onde vem esse recurso?": "Where does this money come from?",
+ "Educação sobre IA: a parte de cada linha que já está em algum orçamento, em %.": "Educating about AI: the share of each line that is already in a budget, in %.",
+ "Em que mês e ano começa?": "In which month and year does it start?",
+ "Itens de que o plano depende. Marque só o que já existe e funciona.": "Items the plan depends on. Tick only what already exists and works.",
+ "Nenhum item: o plano não depende de outra opção.": "None: the plan does not depend on another option.",
+ "Nenhuma linha com custo na educação sobre IA.": "No line with a cost in educating about AI.",
+ "O que destes itens o país já tem?": "Which of these items does the country already have?",
+ "Quanto do custo já é pago hoje?": "How much of the cost is already paid today?",
+ "Quanto já está disponível?": "How much is already available?",
+ "Que problema o país quer resolver?": "What problem does the country want to solve?",
+ "Quem vai coordenar?": "Who will coordinate?",
+ "Sobre o seu plano": "About your plan",
+ "Todas as respostas são opcionais. Elas aparecem no relatório dinâmico e ficam salvas com o plano.": "All answers are optional. They appear in the dynamic report and are saved with the plan.",
+ "Valor na moeda do plano ({moeda}).": "Amount in the plan currency ({moeda}).",
+ "Relatório dinâmico em rascunho: os textos ainda serão revisados antes de uso oficial.": "Dynamic report in draft: the texts will still be reviewed before official use."
 }

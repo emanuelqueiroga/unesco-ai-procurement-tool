@@ -38,7 +38,7 @@ export interface Fatos {
   pais: { iso: string; nome: string }; moeda: string; coordenacao: string; inicio: string; cambio: { valor: number | null; data: string };
   desafios: IdDesafio[]; opcoes: OpcaoFato[]; naoEscolhidas: string[];
   total: number | null; faltam: number;
-  porDesafio: Partial<Record<IdDesafio, number>>; adicionais: { chave: string; frente: Frente; total: number }[];
+  porDesafio: Partial<Record<IdDesafio, number>>; adicionais: { chave: string; frente: Frente; total: number; porFase?: Record<string, number> }[];
   fases: FaseFato[];
   mesesGov: number; mesesLit: number; porAno: { de: number; ate: number; valor: number; gov: number; lit: number }[];
   porFrente: { governanca: number; letramento: number };
@@ -47,7 +47,7 @@ export interface Fatos {
   /** recurso já disponível (rel9, ou o do Modelo 7) */
   disponivel: number | null; fonteRecurso: string;
   /** custos adicionais com o percentual que a conta usa */
-  adicionaisDet: { chave: string; frente: Frente; total: number; pct: number | null }[];
+  adicionaisDet: { chave: string; frente: Frente; total: number; pct: number | null; porFase?: Record<string, number> }[];
   escala: { professores: Valor; estudantes: Valor; escolas: Valor };
   sensibilidade: { id: string; rotulo: string; delta: number; total: number; vars?: Record<string, number> }[];
   /** alternativas de formato da formação de professores, recalculadas pelo motor (F6 e "formar toda a rede online") */
@@ -102,7 +102,9 @@ export interface ConteudoOpcao {
 }
 export interface ConteudoPais {
   iso: string; conferidoEm: string; estado: Estado;
-  dados: { id: string; valor: number; texto: Texto; ano: number; fonte: string; formato?: 'compacto' }[];
+  dados: { id: string; valor: number; texto: Texto; ano: number; fonte: string; formato?: 'compacto' | 'pct' }[];
+  /** capítulo de contexto: números de abertura (ids de `dados`), textos e o que ainda não se sabe */
+  contexto?: { k4: { dado: string; txt: Texto }[]; numeros: { txt: Texto; fontes: string[] }[]; mudou: { txt: Texto; fontes: string[] }[]; naoSabe?: Texto[]; destaque?: { titulo: Texto; txt: Texto; fontes: string[] } };
   situacao: Partial<Record<IdDesafio, { chamada?: Texto; grafico?: { titulo: Texto; itens: { dado: string; forte?: boolean }[] }; textos: { txt: Texto; fontes: string[] }[] }>>;
   porQue?: Partial<Record<IdDesafio, { txt: Texto; fontes: string[] }>>;
   jaExiste: { tema: Texto; oQueE: Texto; mudaNoPlano: Texto; fontes: string[]; cobre?: string[] }[];
@@ -118,14 +120,16 @@ export type Bloco =
   | { k: 'rotulo'; txt: string }
   | { k: 'dec'; titulo?: string; txt: string; refs?: number[]; aviso?: boolean }
   | { k: 'q5'; itens: { p: string; en: string; txt: string; refs?: number[] }[] }
-  | { k: 'tabela'; cab: string[]; linhas: string[][]; total?: string[]; num?: boolean; larg?: string[] }
+  | { k: 'tabela'; cab: string[]; linhas: string[][]; total?: string[]; num?: boolean; larg?: string[]; /** fontes de cada linha, mostradas na segunda coluna */ refs?: (number[] | undefined)[] }
   | { k: 'barras'; itens: { rotulo: string; valor: number; txt: string; forte?: boolean }[]; max?: number }
   | { k: 'passos'; itens: { acao: string; detalhe: string; responsavel?: string; produto: string }[] }
   | { k: 'antesDepois'; antes: string; depois: string }
   | { k: 'cartoes'; itens: { titulo: string; txt: string }[] }
   | { k: 'lista'; itens: string[] }
   | { k: 'rascunho'; txt: string }
-  | { k: 'k4'; itens: { valor: string; txt: string; falta?: boolean }[] }
+  | { k: 'k4'; itens: { valor: string; txt: string; falta?: boolean; refs?: number[] }[] }
+  | { k: 'ficha'; titulo: string; itens: { rot: string; txt: string; largo?: boolean }[] }
+  | { k: 'setas'; itens: string[] }
   | { k: 'gantt'; meses: number; linhas: { rotulo: string; de: number; ate: number; forte?: boolean; marco?: string }[] }
   | { k: 'tornado'; itens: { rotulo: string; delta: number; txt: string; forte?: boolean }[] }
   | { k: 'opcoes'; itens: { titulo: string; valor: string; txt: string }[] };
