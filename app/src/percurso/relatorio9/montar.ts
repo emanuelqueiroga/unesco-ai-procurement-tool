@@ -68,6 +68,8 @@ function varsDesafio(d: IdDesafio, f: Fatos, F: Fmt): Vars & { unidade?: string;
     if (form) Object.assign(v, { formadores: F.n(form.pessoas), horasFormadores: F.n(form.horas) });
     if (f.fases.length > 1) { const p = f.fases[0]; v.profPiloto = F.nc(p.pessoas || 0); }
   }
+  if (d === 'A12' && f.escala.estudantes.v) { const e = f.escala.estudantes.v; Object.assign(v, { estudantes: F.n(e), porEstudante: F.m(Math.round(tot / e * 100) / 100), unidade: t('estudante') }); v.porUnidade = v.porEstudante; }
+  if (d === 'A16' && f.escala.escolas.v) { const e = f.escala.escolas.v; Object.assign(v, { escolas: F.n(e), porEscola: F.m(Math.round(tot / e * 100) / 100), unidade: t('escola') }); v.porUnidade = v.porEscola; }
   return v;
 }
 
@@ -133,21 +135,22 @@ class Montador {
       for (const x of sit.textos) bl.push(...this.p(x.txt, v, x.fontes));
       sec('situacao', ROT.situacao, bl, sit.chamada || C.chamadas.situacao);
     } else {
-      const dados = d === 'A11' ? [[t('Professores'), F.n(f.escala.professores.v || 0), f.escala.professores.fonte || '']] : [];
+      const esc = d === 'A11' ? f.escala.professores : d === 'A12' ? f.escala.estudantes : d === 'A16' ? f.escala.escolas : null;
+      const dados = esc?.v ? [[t(d === 'A11' ? 'Professores' : d === 'A12' ? 'Estudantes' : 'Escolas'), F.n(esc.v), esc.fonte || '']] : [];
       sec('situacao', ROT.situacao, [...(dados.length ? [{ k: 'tabela', cab: [t(ROT.dadosCalculados), '', ''], linhas: dados } as Bloco] : []), { k: 'p', txt: t(ROT.aLevantar) }, { k: 'lista', itens: C.aLevantar.map(x => t(x)) }], C.chamadas.situacao);
     }
     if (!comCusto.length) {
       sec('propoe', ROT.propoe, [{ k: 'dec', txt: t(ROT.nenhumaOpcao) }]);
       return this.fechar(d, C, n, secoes, v);
     }
-    sec('propoe', ROT.propoe, [{ k: 'tabela', cab: ROT.tabPropoe.map(x => t(x)), larg: ['34%', '42%', '24%'], linhas: comCusto.map(o => [t(o.rotulo), op(o.id) ? preencher(op(o.id).mudaNaPratica, v) : t(ROT.aDefinir), op(o.id)?.tamanho ? preencher(op(o.id).tamanho!, v) : '—']) }]);
+    sec('propoe', ROT.propoe, [{ k: 'tabela', cab: ROT.tabPropoe.map(x => t(x)), larg: ['34%', '42%', '24%'], linhas: comCusto.map(o => [t(o.rotulo), op(o.id) ? preencher(op(o.id).mudaNaPratica, v) : t(ROT.aDefinir), op(o.id)?.tamanho ? preencher(op(o.id).tamanho!, v) : this.tamanhoEquipe(o)]) }]);
     const passos = filtra(C.passos, f);
     sec('comoFazer', ROT.comoFazer, passos.length ? [{ k: 'passos', itens: passos.map(p => ({ acao: preencher(p.acao, v), detalhe: preencher(p.detalhe, v), responsavel: p.responsavel ? preencher(ROT.responsavel, { r: t(p.responsavel) }) : undefined, produto: preencher(ROT.produto, { p: t(p.produto) }) })) }] : [], C.chamadas.comoFazer);
     sec('quantoCusta', ROT.quantoCusta, this.quantoCusta(comCusto, v), C.chamadas.quantoCusta);
     const riscos = filtra(C.riscos, f).slice(0, 4);
     sec('riscos', ROT.riscos, riscos.length ? [{ k: 'tabela', cab: ROT.tabRiscos.map(x => t(x)), larg: ['38%', '62%'], linhas: riscos.map(x => [t(x.se), t(x.fazer)]) }] : []);
     const ind = filtra(C.indicadores, f);
-    if (ind.length) { const cab = ROT.tabMedir.map(x => t(x)); if (f.fases.length > 1) cab[3] = t(ROT.tabMedirPiloto);
+    if (ind.length) { const cab = ROT.tabMedir.map(x => t(x)); if (f.fases.length > 1 && d.startsWith('A')) cab[3] = t(ROT.tabMedirPiloto);
       sec('comoMedir', ROT.comoMedir, [{ k: 'tabela', cab, larg: ['20%', '35%', '15%', '30%'], linhas: ind.map(i => [t(i.nome), t(i.como), i.partida ? preencher(i.partida, v) : t(ROT.aDefinir), i.meta ? t(i.meta) : t(ROT.aDefinir)]) },
         ...(ind.some(i => i.propostaDaFerramenta) ? [{ k: 'nota', txt: t(ROT.notaMetas) } as Bloco] : [])], C.chamadas.comoMedir); }
     // experiência de outro país: a primeira que servir, com fontes conferidas e de país diferente do caso
@@ -381,6 +384,31 @@ class Montador {
         const B = BLOCOS.comoContratar;
         return { titulo: B.titulo, blocos: [{ k: 'tabela', cab: B.cab.map(x => t(x)), larg: ['32%', '36%', '32%'], linhas: B.linhas.map(l => l.map(x => t(x))) }] };
       }
+      case 'clausulas': {
+        if (!f.opcoes.some(o => o.id === ID.guia || (!o.semCusto && o.via === 'contratacao'))) return null;
+        const B = BLOCOS.clausulas;
+        return { titulo: B.titulo, blocos: [{ k: 'p', txt: t(B.intro) }, { k: 'lista', itens: B.itens.map(x => t(x)) }] };
+      }
+      case 'perguntaFornecedor': {
+        if (!f.opcoes.some(o => [ID.nuvem, ID.soberana, ID.plataforma, ID.licencas].includes(o.id))) return null;
+        const B = BLOCOS.perguntaFornecedor;
+        return { titulo: B.titulo, blocos: [{ k: 'dec', txt: t(B.txt) }] };
+      }
+      case 'quemFaz': {
+        if (!f.desafios.includes('G23')) return null;
+        const B = BLOCOS.quemFaz;
+        return { titulo: B.titulo, blocos: [{ k: 'tabela', cab: B.cab.map(x => t(x)), larg: ['36%', '16%', '16%', '16%', '16%'], linhas: B.linhas.map(l => l.map(x => t(x))) }] };
+      }
+      case 'ensinarEtapa': {
+        if (!f.opcoes.some(o => o.desafio === 'A12' && !o.semCusto)) return null;
+        const B = BLOCOS.ensinarEtapa;
+        return { titulo: B.titulo, blocos: [{ k: 'tabela', cab: B.cab.map(x => t(x)), larg: ['22%', '34%', '44%'], linhas: B.linhas.map(l => l.map(x => t(x))) }, { k: 'nota', txt: t(B.nota) }] };
+      }
+      case 'disciplina': {
+        if (!f.opcoes.some(o => o.desafio === 'A16' && !o.semCusto)) return null;
+        const B = BLOCOS.disciplina;
+        return { titulo: B.titulo, blocos: [{ k: 'cartoes', itens: B.cartoes.map(([a, b2]) => ({ titulo: t(a), txt: t(b2) })) }, { k: 'dec', txt: t(B.recomendado) }] };
+      }
       case 'decisaoPiloto': {
         if (f.fases.length < 2 || !f.opcoes.some(o => o.id === ID.avalProf)) return null;
         const B = BLOCOS.decisaoPiloto;
@@ -388,6 +416,13 @@ class Montador {
       }
     }
     void v; return null;
+  }
+
+  /** tamanho de uma opção feita por equipe, quando o conteúdo não diz: pessoas e meses vindos do motor */
+  tamanhoEquipe(o: OpcaoFato): string {
+    if (!o.equipe.length) return '—';
+    const F = this.o.F, pessoas = o.equipe.reduce((a, p) => a + p.qtd, 0), meses = Math.max(...o.equipe.map(p => p.meses));
+    return preencher(ROT.tamanhoEquipe, { pessoas: F.n(pessoas), meses: F.n(meses) });
   }
 
   quantoCusta(ops: OpcaoFato[], v: Vars): Bloco[] {
@@ -409,6 +444,12 @@ class Montador {
       }
     } else {
       bl.push({ k: 'tabela', cab: ROT.tabOpcoes.map(x => t(x)), num: true, linhas: ops.map(o => [t(o.rotulo), F.m(o.capex), F.m(o.opex + o.uso), o.total === null ? t(ROT.aDefinir) : F.m(o.total)]), total: [t('Total'), '', '', v.totalDesafio] });
+      // duas leituras calculadas: o peso da maior opção no desafio e o peso do desafio no plano
+      const totD = ops.reduce((a, o) => a + (o.total || 0), 0), maior = ops.slice().sort((a, b) => (b.total || 0) - (a.total || 0))[0], frases: string[] = [];
+      if (ops.length > 1 && totD && (maior.total || 0) / totD >= 0.5) frases.push(preencher(ROT.maiorParte, { o: t(maior.rotulo), pct: F.pct(Math.round((maior.total || 0) / totD * 100)) }));
+      const plano = f.total || 0;
+      if (plano && totD) frases.push(totD / plano < 0.01 ? t(ROT.menosDeUm) : preencher(ROT.parteDoPlano, { pct: F.pct(Math.round(totD / plano * 100)) }));
+      if (frases.length) bl.push({ k: 'p', txt: frases.join(' ') });
     }
     return bl;
   }

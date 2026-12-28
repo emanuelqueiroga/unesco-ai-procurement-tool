@@ -17,6 +17,9 @@ const O: Record<string, [string, string]> = {
   campanhas: ['l23', 'Campanhas de conscientização sobre IA'], avalEst: ['l23', 'Avaliações de letramento em IA'],
   marco: ['l31', 'Marcos nacionais de currículo de IA'], guias: ['l32', 'Livros didáticos e guias do professor'], pilotoCur: ['l33', 'Pilotos do currículo'], apoio: ['l33', 'Apoio à implementação nas escolas'],
   // v022.2.2: opções do capítulo de professores usadas pelas condições do conteúdo (não entram em DEPENDENCIAS nem FALTAS)
+  criancas: ['g11', 'Direitos e proteção de crianças'], idade: ['g13', 'Diretrizes de uso de IA adequado à idade'], acesso: ['g21', 'Controles de acesso e regras de retenção'],
+  ti: ['g31', 'Especialistas em TI (IA, dados, segurança, infraestrutura)'], iaEdu: ['g31', 'Especialistas em IA e educação'], estrutura: ['g33', 'Estruturas institucionais de governança'],
+  consultas: ['l31', 'Consultas às partes interessadas'], integracao: ['l31', 'Integração entre disciplinas'], etapas: ['l33', 'Implementação nacional em etapas'], atualizacao: ['l33', 'Frequência de atualização do currículo'],
   certificacao: ['l14', 'Certificação profissional'], credenciais: ['l14', 'Credenciais digitais'], plataformaForm: ['l13', 'Plataformas digitais de formação'], apoioTec: ['l15', 'Apoio técnico e pedagógico'],
 };
 export const ID: Record<string, string> = Object.fromEntries(Object.entries(O).map(([k, v]) => [k, idOpcao(...v)]));

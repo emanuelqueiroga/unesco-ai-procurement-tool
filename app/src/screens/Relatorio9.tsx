@@ -93,10 +93,11 @@ export function PaginaRelatorio9() {
       for (const c of modelo.capitulos) {
         const ca = raiz.querySelector(`[data-cap="${c.id}"]`)!;
         const abre = h(ca.querySelector('.rp9-cab-abre > header')), normal = Math.max(...[...ca.querySelectorAll('.rp9-cab-normal')].map(x => h(x)), 0);
-        const util = (cab: number) => 297 * MM - cab - (7 + 16 + 6) * MM;
+        const util = (cab: number) => 297 * MM - cab - (7 + 16 + 6) * MM - 8; // 8 px de folga: arredondamentos da medição
         const m: Medidas = { abre: util(abre), normal: util(normal), titulo: {}, blocos: {}, tabelas: {} };
         for (const sc of c.secoes) {
-          m.titulo[sc.id] = h(ca.querySelector(`[data-t="${sc.id}"]`));
+          // na folha, o título que vem depois de outro bloco ganha margem superior (6 mm, que absorve os ~2,5 mm do bloco anterior)
+          m.titulo[sc.id] = h(ca.querySelector(`[data-t="${sc.id}"]`)) + 3.5 * MM;
           m.blocos[sc.id] = sc.blocos.map((b, i) => {
             const el = ca.querySelector(`[data-b="${sc.id}:${i}"]`), alt = h(el);
             if (b.k === 'tabela' && el) { const th = h(el.querySelector('thead')), ls = [...el.querySelectorAll('tbody tr:not(.rp-linha-total)')].map(x => h(x)), tot = h(el.querySelector('.rp-linha-total'));
@@ -120,7 +121,7 @@ export function PaginaRelatorio9() {
       <span className="rp-versoes">{(['v1', 'v2', 'v3', 'v4', 'v7', 'v9'] as const).map(v => <a key={v} href={href.plano(('relatorio-' + v) as any)} aria-current={v === 'v9' ? 'page' : undefined}>{t('Modelo {n}', { n: v.slice(1) })}</a>)}</span>
       <button type="button" onClick={() => window.print()} disabled={!medidas}>{t('Imprimir ou salvar em PDF')}</button>
     </div>
-    <p className="rp9-avisos">{t('Relatório dinâmico em construção: por enquanto, o sumário executivo, as finanças e o capítulo de letramento em IA para professores.')}{lang !== 'pt' ? ' ' + t('O relatório está em português até a tradução ser revisada.') : ''}</p>
+    <p className="rp9-avisos">{t('Relatório dinâmico em construção: por enquanto, o sumário executivo, as finanças e os capítulos dos desafios.')}{lang !== 'pt' ? ' ' + t('O relatório está em português até a tradução ser revisada.') : ''}</p>
     {!modelo.capitulos.length ? <p className="rp-dica">{t('Escolha ao menos um desafio no plano para ver o relatório.')}</p> : null}
     <div className="rp-doc rp-v1 rp-v8">
       {!medidas ? <div className="rp9-medir" ref={medir} aria-hidden="true">{modelo.capitulos.map(c => <div key={c.id} data-cap={c.id}>

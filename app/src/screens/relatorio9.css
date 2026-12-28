@@ -49,6 +49,8 @@
 .rp8-opcoes > div > b { font-family: var(--rp-serif); font-weight: 400; font-size: 18pt; color: var(--rp-azul); }
 .rp8-opcoes dl { margin: 3mm 0 0; } .rp8-opcoes dt { font-size: 7.5pt; color: var(--rp-cinza); margin-block-start: 2mm; } .rp8-opcoes dd { margin: 0; color: var(--rp-ink); }
 .rp8-lista li { margin-block-end: 2.4mm; }
+.rp8-lista li:last-child { margin-block-end: 0; }
+.rp8-lista { margin-block-end: 3.5mm; }
 .rp8-gantt { font-size: 7.8pt; }
 .rp8-gantt > p { font-weight: 600; color: var(--rp-ink); margin: 3mm 0 1mm !important; }
 .rp8-gantt > div { display: grid; grid-template-columns: 60mm 1fr; gap: 3mm; align-items: center; padding-block: .8mm; }

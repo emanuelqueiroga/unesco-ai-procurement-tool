@@ -11,5 +11,8 @@ export const FONTES: Record<string, Fonte> = {
   censo: { id: 'censo', titulo: 'Agência Gov, fevereiro de 2026, sobre o Censo Escolar 2025 (Inep).', url: 'https://agenciagov.ebc.com.br/noticias/202602/censo-escolar-brasil-atingiu-maior-percentual-de-estudantes-em-tempo-integral', consultadaEm: '2026-12', conferida: true },
   estonia: { id: 'estonia', titulo: 'TI-Hüpe, Estônia: medição de resultados, consultada em dezembro de 2026.', url: 'https://tihupe.ee/en/tulemuslikkuse-mootmine/', consultadaEm: '2026-12', conferida: true },
   popova: { id: 'popova', titulo: 'Popova e outros, 2021, e resumo do Center for Global Development.', url: 'https://www.cgdev.org/node/3130193', consultadaEm: '2026-12', conferida: true },
+  sbcBncc: { id: 'sbcBncc', titulo: 'SBC, artigos sobre a BNCC Computação: obrigatoriedade (WEI 2026) e lacunas em IA (SBIE).', url: 'https://sol.sbc.org.br/index.php/wei/article/view/43131', consultadaEm: '2026-12', conferida: true },
+  coreia: { id: 'coreia', titulo: 'Privacy International e The Korea Herald (via Inquirer), sobre os livros com IA na Coreia do Sul.', url: 'https://globalnation.inquirer.net/287225/south-korea-pulls-plug-on-ai-textbooks', consultadaEm: '2026-12', conferida: true },
+  unescoEstudantes: { id: 'unescoEstudantes', titulo: 'UNESCO, AI competency framework for students, 2024. A conferir antes da versão final.', url: 'https://www.unesco.org/en/articles/ai-competency-framework-students', consultadaEm: '2026-12', conferida: false },
   unescoProfessores: { id: 'unescoProfessores', titulo: 'UNESCO, AI competency framework for teachers, 2024. A conferir antes da versão final.', url: 'https://www.unesco.org/en/articles/ai-competency-framework-teachers', consultadaEm: '2026-12', conferida: false },
 };
