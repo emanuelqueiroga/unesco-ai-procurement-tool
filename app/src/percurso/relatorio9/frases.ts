@@ -50,8 +50,8 @@ export const FRASES: Record<string, Variante[]> = {
   ],
   /** F7: número de escolas */
   F7: [
-    { se: (f, x) => x.escolasEstimadas && x.apoioEscolas && x.escolasOficial !== null && x.difEscolas > 0.2, txt: 'O número de escolas é uma estimativa ({escolas}). O dado oficial do país registra {oficial} escolas, numa abrangência que pode ser maior que a do plano. Informe o número real no Contexto.' },
-    { se: (f, x) => x.escolasEstimadas && x.apoioEscolas, txt: 'O número de escolas é uma estimativa ({escolas}). Informe o número real no Contexto.' },
+    { se: (f, x) => x.escolasEstimadas && x.apoioEscolas && x.escolasOficial !== null && x.difEscolas > 0.2, txt: 'O número de escolas é uma estimativa ({escolas}). O dado oficial do país registra {oficial} escolas, numa abrangência que pode ser maior que a do plano. Informe o número real na tela das fases, em “Escolas alcançadas pelo plano”.' },
+    { se: (f, x) => x.escolasEstimadas && x.apoioEscolas, txt: 'O número de escolas é uma estimativa ({escolas}). Informe o número real na tela das fases, em “Escolas alcançadas pelo plano”.' },
     { se: () => true, txt: null },
   ],
   /** F8: confiança */

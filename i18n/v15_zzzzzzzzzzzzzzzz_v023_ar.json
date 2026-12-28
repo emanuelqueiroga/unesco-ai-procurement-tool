@@ -1862,5 +1862,8 @@
  "Documento gerado pela ferramenta, com valores sugeridos. Não é um documento oficial do governo nem da UNESCO.": "وثيقة أنشأتها الأداة بقيم مقترحة. ليست وثيقة رسمية للحكومة ولا لليونسكو.",
  "Educação sobre IA": "التعليم حول الذكاء الاصطناعي",
  "anos do primário ({p}) + anos do secundário ({q}) do país (UIS via Banco Mundial, {a}, grau A)": "سنوات التعليم الابتدائي ({p}) + سنوات التعليم الثانوي ({q}) في البلد (معهد اليونسكو للإحصاء عبر البنك الدولي، {a}، الدرجة A)",
- "mediana dos países com dado (UIS via Banco Mundial, grau B)": "وسيط البلدان التي تتوفر لها بيانات (معهد اليونسكو للإحصاء عبر البنك الدولي، الدرجة B)"
+ "mediana dos países com dado (UIS via Banco Mundial, grau B)": "وسيط البلدان التي تتوفر لها بيانات (معهد اليونسكو للإحصاء عبر البنك الدولي، الدرجة B)",
+ "Escolas alcançadas pelo plano": "المدارس التي تشملها الخطة",
+ "Vazio = {v} ({o}). Vale para todas as opções que custam por escola.": "فارغ = {v} ({o}). ينطبق على جميع الخيارات المحسوبة لكل مدرسة.",
+ "informado na tela das fases": "مُدخل في شاشة المراحل"
 }

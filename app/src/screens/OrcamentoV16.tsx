@@ -9,7 +9,8 @@ import { BotaoLinkPlano } from './CompartilharV16';
 import { CampoNumero } from '../percurso/CampoNumero';
 import { t } from '../percurso/textos';
 import { href } from '../percurso/rota';
-import { alterarLit } from '../percurso/letramento';
+import { alterarLit, lerLit } from '../percurso/letramento';
+import { escolasSugeridas, CAMPO_ESCOLAS_LIT } from '../percurso/letramentoV23';
 import { alterarEd } from '../percurso/pedagogico';
 import { fasesV16, orcamentoV16, raizOrcamento, resumoFases, matrizFases, resumoProsa, sumarioCapex, riscosV16, totalConhecido, linhasMemoria, pidsDaBase, premissaV16, taxaV16, chavePremissa, type Base } from '../percurso/orcamentoV016';
 import { formatarMoedaEst, type FrenteEstimativa } from '../percurso/estimativasOrcamento';
@@ -39,6 +40,19 @@ export function FasesV16({ s, frente }: { s: CasoStore; frente: FrenteEstimativa
       <CampoNumero label={t('Meses') + ' · ' + f.nome} value={f.meses} onChange={v => salvar(f.id, 'meses', v === '' ? undefined : v)} />
       <CampoNumero label={t('Alcance acumulado (% das pessoas)') + ' · ' + f.nome} value={f.alcance} onChange={v => salvar(f.id, 'alcance', v === '' ? undefined : Math.min(100, v as number))} />
     </div>)}
+    {frente === 'letramento' ? <EscolasLit s={s} /> : null}
+  </div>;
+}
+
+/** v022.2.2 (28/12): número de escolas alcançadas, usado pelas opções que custam por escola (Educando sobre a IA).
+ * Vazio = número do Contexto ou estimativa (estudantes ÷ 400). */
+function EscolasLit({ s }: { s: CasoStore }) {
+  const salvo = lerLit(s, CAMPO_ESCOLAS_LIT), valor = salvo && typeof salvo === 'object' ? salvo.valor : salvo, sug = escolasSugeridas(s);
+  return <div className="pv-fases-escolas">
+    <CampoNumero label={t('Escolas alcançadas pelo plano')} value={typeof valor === 'number' ? valor : ''}
+      placeholder={new Intl.NumberFormat(String(LOC()), { maximumFractionDigits: 0 }).format(sug.v)}
+      hint={t('Vazio = {v} ({o}). Vale para todas as opções que custam por escola.', { v: new Intl.NumberFormat(String(LOC()), { maximumFractionDigits: 0 }).format(sug.v), o: t(sug.origem) })}
+      onChange={v => { const st = useCaso.getState(); st.responder('letramento', alterarLit(st.ctx.letramento, CAMPO_ESCOLAS_LIT, v === '' ? undefined : { valor: v, situacao: 'informado', origem: 'informado' })); }} />
   </div>;
 }
 

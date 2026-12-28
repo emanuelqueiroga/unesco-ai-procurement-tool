@@ -1861,5 +1861,8 @@
  "Documento gerado pela ferramenta, com valores sugeridos. Não é um documento oficial do governo nem da UNESCO.": "Document généré par l’outil, avec des valeurs suggérées. Ce n’est pas un document officiel du gouvernement ni de l’UNESCO.",
  "Educação sobre IA": "Éducation à l’IA",
  "anos do primário ({p}) + anos do secundário ({q}) do país (UIS via Banco Mundial, {a}, grau A)": "années du primaire ({p}) + années du secondaire ({q}) du pays (ISU via Banque mondiale, {a}, degré A)",
- "mediana dos países com dado (UIS via Banco Mundial, grau B)": "médiane des pays disposant de données (ISU via Banque mondiale, degré B)"
+ "mediana dos países com dado (UIS via Banco Mundial, grau B)": "médiane des pays disposant de données (ISU via Banque mondiale, degré B)",
+ "Escolas alcançadas pelo plano": "Écoles atteintes par le plan",
+ "Vazio = {v} ({o}). Vale para todas as opções que custam por escola.": "Vide = {v} ({o}). S’applique à toutes les options calculées par école.",
+ "informado na tela das fases": "saisi sur l’écran des phases"
 }

@@ -57,9 +57,18 @@ export function razaoLit(s: Estado): { v: number; origem: string } {
   return r && r.v > 0 ? { v: r.v, origem: r.mediana ? 'mediana do grupo do país (UIS, grau B)' : 'UIS, grau A' } : { v: ESTUDANTES_POR_PROFESSOR, origem: 'estimativa de referência, grau C' };
 }
 export function escolasLit(s: Estado): { v: number; origem: string } {
+  // v022.2.2 (28/12): o número digitado na tela das fases vale primeiro; depois o do Contexto; por fim a estimativa
+  const digitado = posNum(lerLit(s, CAMPO_ESCOLAS_LIT));
+  if (digitado !== null) return { v: Math.round(digitado), origem: 'informado na tela das fases' };
+  return escolasSugeridas(s);
+}
+/** sugestão do número de escolas, sem o que foi digitado na tela das fases */
+export function escolasSugeridas(s: Estado): { v: number; origem: string } {
   const informado = quantidadeSugerida(s, 'escolas');
   return informado ? { v: informado, origem: 'informado no Contexto' } : { v: Math.max(1, Math.round(estudantesLit(s).v / ESTUDANTES_POR_ESCOLA)), origem: 'estudantes ÷ 400 por escola (estimativa de referência, grau C)' };
 }
+/** campo do número de escolas alcançadas (tela das fases de Educando sobre a IA) */
+export const CAMPO_ESCOLAS_LIT = 'orcamento.parametros.escolas';
 
 type Estado = Pick<Estado14, 'ctx'>;
 type Classe = 'capex' | 'opex' | 'uso';

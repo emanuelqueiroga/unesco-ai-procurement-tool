@@ -68,3 +68,21 @@ describe('séries do país nos materiais para estudantes', () => {
     expect(mat.conta.map(c => c.texto).join(' ')).toContain('12 séries');
   });
 });
+
+describe('número de escolas alcançadas', () => {
+  it('sem número digitado, estudantes ÷ 400; digitado na tela das fases, vale o número e muda o apoio às escolas', async () => {
+    const { escolasLit, CAMPO_ESCOLAS_LIT } = await import('../../src/percurso/letramentoV23');
+    const { alterarLit } = await import('../../src/percurso/letramento');
+    expect(f.escala.escolas.v).toBe(91510); expect(f.escala.escolas.origem).toBe('referencia');
+    const apoio = (x: any) => x.opcoes.find((o: any) => o.id === 'l33.apoio-a-implementacao-nas-escolas').total;
+    const antes = apoio(f);
+    const c = JSON.parse(JSON.stringify(caso)); c.ctx.letramento = alterarLit(c.ctx.letramento, CAMPO_ESCOLAS_LIT, { valor: 178800, situacao: 'informado', origem: 'informado' });
+    useCaso.getState().importar(c);
+    const est = useCaso.getState().estado() as any;
+    expect(escolasLit(est).v).toBe(178800);
+    const g = fatos(est);
+    expect(g.escala.escolas).toMatchObject({ v: 178800, origem: 'informado' });
+    expect(apoio(g) / antes).toBeCloseTo(178800 / 91510, 2);
+    useCaso.getState().importar(JSON.parse(JSON.stringify(caso)));
+  });
+});
