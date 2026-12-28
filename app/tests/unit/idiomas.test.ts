@@ -25,3 +25,24 @@ describe('traduções da interface v14', () => {
     });
   }
 });
+
+// Relatório dinâmico (Modelo 9): o banco de conteúdo é traduzido primeiro para o inglês. Nos demais idiomas o
+// relatório mostra um aviso de que os textos ainda não foram traduzidos; os marcadores, quando há tradução,
+// precisam ser os mesmos do português.
+const chaves9: string[] = JSON.parse(fs.readFileSync(path.join(APP, '..', 'i18n', 'v14_chaves_relatorio9.json'), 'utf8'));
+const marcas9 = (s: string) => (s.match(/\{[\w.]+\}/g) || []).sort().join(',');
+describe('traduções do relatório dinâmico', () => {
+  it('a lista de textos do relatório não está vazia', () => { expect(chaves9.length).toBeGreaterThan(800); });
+  it('en: todos os textos do relatório traduzidos', () => {
+    const d = JSON.parse(fs.readFileSync(path.join(APP, 'src', 'i18n', 'en.json'), 'utf8'));
+    const faltam = chaves9.filter((k) => !(k in d) || !String(d[k]).trim());
+    expect(faltam, faltam.slice(0, 5).join(' | ')).toEqual([]);
+  });
+  for (const l of ['en', 'es', 'fr', 'ar', 'zh', 'bm', 'zu', 'sw']) {
+    it(`${l}: os textos do relatório que têm tradução mantêm os marcadores`, () => {
+      const d = JSON.parse(fs.readFileSync(path.join(APP, 'src', 'i18n', `${l}.json`), 'utf8'));
+      const ruins = chaves9.filter((k) => k in d && marcas9(k) !== marcas9(String(d[k])));
+      expect(ruins, ruins.slice(0, 5).join(' | ')).toEqual([]);
+    });
+  }
+});

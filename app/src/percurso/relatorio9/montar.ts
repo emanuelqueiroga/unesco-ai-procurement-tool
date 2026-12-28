@@ -24,6 +24,10 @@ type Vars = Record<string, string>;
 /* ------------------------------------------------------------------ utilidades */
 /** preenche os marcadores depois da tradução; marcador sem valor fica visível (os testes recusam) */
 export function preencher(txt: string, v: Vars): string { return t(txt).replace(/\{([\w.]+)\}/g, (m, k) => (k in v ? v[k] : m)); }
+/** a primeira variante que o motor consegue preencher por inteiro (a última serve de reserva) */
+function primeira(l: string[], v: Vars): string { for (const x of l) { const r = preencher(x, v); if (!/\{[\w.]+\}/.test(r)) return r; } return l.length ? preencherOu(l[l.length - 1], v, t(ROT.aDefinir)) : ''; }
+/** preenche; se sobrar marcador (valor que o motor não tem, como horas de um curso sem preço), usa a alternativa */
+function preencherOu(txt: string, v: Vars, alt: string): string { const r = preencher(txt, v); return /\{[\w.]+\}/.test(r) ? alt : r; }
 const maiuscula = (s: string) => (s ? s.charAt(0).toLocaleUpperCase() + s.slice(1) : s);
 const minuscula = (s: string) => (s && !(s.length > 1 && s[1] === s[1].toLocaleUpperCase() && /[A-Z]/.test(s[1])) ? s.charAt(0).toLocaleLowerCase() + s.slice(1) : s);
 function listaFrase(itens: string[]): string {
@@ -113,13 +117,13 @@ class Montador {
 
     // abertura em 5W2H (sem número)
     const op = (id: string) => OPCOES[id];
-    const oque = comCusto.map(o => op(o.id)?.resumo).filter(Boolean).map(x => preencher(x as string, v));
+    const oque = comCusto.filter(o => op(o.id)?.resumo).map(o => preencherOu(op(o.id).resumo!, v, minuscula(t(o.rotulo))));
     const porQue = pais?.porQue?.[d] ? this.p(pais.porQue[d]!.txt, v, pais.porQue[d]!.fontes)[0] as any : null;
     const quando = f.fases.length > 1 ? preencher(ROT.quandoPiloto, { de: String(f.fases[0].de), ate: String(f.fases[0].ate), fim: String(f.fases[f.fases.length - 1].ate) })
       : preencher(ROT.quandoSemPiloto, { fim: String(d.startsWith('A') ? f.mesesLit : f.mesesGov) });
     const quanto = comCusto.length ? (v.porUnidade ? preencher(ROT.quantoUnidade, { total: v.totalDesafio, porUnidade: v.porUnidade, unidade: (v as any).unidade }) : preencher(ROT.quantoSo, { total: v.totalDesafio })) : t(ROT.aDefinir);
     const resp5 = [porQue ? porQue.txt : preencher(C.porQue, v), oque.length ? maiuscula(listaFrase(oque)) + '.' : t(ROT.aDefinir), preencher(C.onde, v),
-      preencher(filtra(C.quem, f)[0] || '', v), quando, preencher(filtra(C.como, f)[0] || '', v), quanto];
+      primeira(filtra(C.quem, f), v), quando, primeira(filtra(C.como, f), v), quanto];
     const abertura: Bloco[] = [{ k: 'dec', titulo: t(ROT.ideiaCentral), txt: preencher(C.ideiaCentral, v) },
       { k: 'q5', itens: ROT.q5.map(([p, en], i) => ({ p: t(p), en, txt: resp5[i] || t(ROT.aDefinir), refs: i === 0 && porQue ? porQue.refs : undefined })) }];
     if (C.estado === 'rascunho') abertura.unshift({ k: 'rascunho', txt: t(ROT.rascunho) });
@@ -144,7 +148,7 @@ class Montador {
       sec('propoe', ROT.propoe, [{ k: 'dec', txt: t(ROT.nenhumaOpcao) }]);
       return this.fechar(d, C, n, secoes, v);
     }
-    sec('propoe', ROT.propoe, [{ k: 'tabela', cab: ROT.tabPropoe.map(x => t(x)), larg: ['34%', '42%', '24%'], linhas: comCusto.map(o => [t(o.rotulo), op(o.id) ? preencher(op(o.id).mudaNaPratica, v) : t(ROT.aDefinir), op(o.id)?.tamanho ? preencher(op(o.id).tamanho!, v) : this.tamanhoEquipe(o)]) }]);
+    sec('propoe', ROT.propoe, [{ k: 'tabela', cab: ROT.tabPropoe.map(x => t(x)), larg: ['34%', '42%', '24%'], linhas: comCusto.map(o => [t(o.rotulo), op(o.id) ? preencherOu(op(o.id).mudaNaPratica, v, t(ROT.aDefinir)) : t(ROT.aDefinir), op(o.id)?.tamanho ? preencherOu(op(o.id).tamanho!, v, '—') : this.tamanhoEquipe(o)]) }]);
     const passos = filtra(C.passos, f);
     sec('comoFazer', ROT.comoFazer, passos.length ? [{ k: 'passos', itens: passos.map(p => ({ acao: preencher(p.acao, v), detalhe: preencher(p.detalhe, v), responsavel: p.responsavel ? preencher(ROT.responsavel, { r: t(p.responsavel) }) : undefined, produto: preencher(ROT.produto, { p: t(p.produto) }) })) }] : [], C.chamadas.comoFazer);
     sec('quantoCusta', ROT.quantoCusta, this.quantoCusta(comCusto, v), C.chamadas.quantoCusta);
@@ -256,7 +260,7 @@ class Montador {
       : f.desafios.slice(0, 3).flatMap(d => DESAFIOS[d] ? [{ k: 'p', txt: preencher(DESAFIOS[d]!.porQueImporta[0], v) } as Bloco] : []);
     sec('porQue', RES.porQueAgir, pqb, RES.chamadaPorQue);
     // S.2 o que o plano faz
-    const entrega = (d: IdDesafio) => { const ops = f.opcoes.filter(o => o.desafio === d && !o.semCusto); return ops.length ? maiuscula(listaFrase(ops.map(o => OPCOES[o.id]?.resumo ? preencher(OPCOES[o.id].resumo!, this.varsDe(d)) : minuscula(t(o.rotulo))))) : t(ROT.aDefinir); };
+    const entrega = (d: IdDesafio) => { const ops = f.opcoes.filter(o => o.desafio === d && !o.semCusto); return ops.length ? maiuscula(listaFrase(ops.map(o => OPCOES[o.id]?.resumo ? preencherOu(OPCOES[o.id].resumo!, this.varsDe(d), minuscula(t(o.rotulo))) : minuscula(t(o.rotulo))))) : t(ROT.aDefinir); };
     sec('oQueFaz', RES.oQueFaz, [{ k: 'p', txt: preencher(RES.oQueFazIntro, { n: String(f.desafios.length) }) }, { k: 'tabela', cab: RES.tabOQue.map(x => t(x)), larg: ['38%', '62%'], linhas: f.desafios.map(d => [nomeDesafio(d), entrega(d)]) }]);
     // S.3 onde, S.4 quem, S.5 quando
     const onde: Bloco[] = [];
@@ -487,7 +491,7 @@ class Montador {
       const c = OPCOES[o.id], vd = this.varsDe(o.desafio), it: { rot: string; txt: string; largo?: boolean }[] = [];
       it.push({ rot: t(A.fDesafio), txt: nomeDesafio(o.desafio) }, { rot: t(A.fCusto), txt: o.semCusto ? t(A.semCusto) : o.total === null ? t(ROT.aDefinir) : F.m(o.total) });
       it.push({ rot: t(A.fPrazo), txt: o.meses ? preencher(A.prazoMeses, { meses: F.n(o.meses) }) : '—' }, { rot: t(A.fConfianca), txt: o.grau ? t(A.grau[o.grau]) : '—' });
-      it.push({ rot: t(A.fOQue), txt: c ? preencher(c.oQueFazer || c.mudaNaPratica, vd) : t(ROT.aDefinir), largo: true });
+      it.push({ rot: t(A.fOQue), txt: c ? preencherOu(c.oQueFazer || c.mudaNaPratica, vd, t(ROT.aDefinir)) : t(ROT.aDefinir), largo: true });
       if (o.equipe.length) it.push({ rot: t(A.fEquipe), txt: o.equipe.map(p => preencher(A.papel, { qtd: F.n(p.qtd), papel: minuscula(t(p.papel)), ded: F.n(Math.round(p.dedicacao * 100)), meses: F.n(p.meses) })).join('; ') + '.', largo: true });
       else { const cta = o.conta.find(x => x.texto && /\d/.test(x.texto)); if (cta) it.push({ rot: t(A.fConta), txt: cta.texto, largo: true }); }
       if (c?.entregas?.length) it.push({ rot: t(A.fEntregas), txt: c.entregas.map(x => t(x)).join('; ') + '.', largo: true });

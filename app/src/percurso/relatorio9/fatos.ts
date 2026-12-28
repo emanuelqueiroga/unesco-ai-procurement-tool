@@ -10,6 +10,7 @@ import { professoresPais, estudantesLit, escolasLit, valorParametroLit, PARAM_LI
 import { custoFormacao, FORMACAO_GOV } from '../formacaoGov';
 import { alterarLit } from '../letramento';
 import { ORDEM, ID } from './regras';
+import { SENS, PARTES } from './conteudo/rotulos';
 import { TIPO_OPCAO } from '../roteiroGov';
 import type { Fatos, Frente, IdDesafio, OpcaoFato, Valor, Grau, Rel9, FaseFato } from './tipos';
 
@@ -81,8 +82,8 @@ export function fatos(s: Estado14): Fatos {
           const val = (k: number) => Number(r.partes[k]?.valor);
           const hp = h * p / 100;
           op.formacao = { pessoas: n, horas: h, presencial: p, horasPresenciais: hp, dias: hp > 0 ? Math.ceil(hp / FORMACAO_GOV.horasDia) : 0, turmas: Math.max(1, Math.ceil(n / FORMACAO_GOV.turma)),
-            partes: [{ rotulo: 'Criação do curso', valor: val(1), classe: 'capex' }, { rotulo: 'Instrutores', valor: val(2), classe: 'opex' }, { rotulo: 'Sala, café e almoço', valor: val(3), classe: 'opex' },
-              { rotulo: 'Deslocamento dos instrutores', valor: val(4), classe: 'opex' }, { rotulo: 'Coordenação, material e certificado', valor: val(5), classe: 'opex' }], tempo: r.tempo };
+            partes: [{ rotulo: PARTES.criacao, valor: val(1), classe: 'capex' }, { rotulo: PARTES.instrutores, valor: val(2), classe: 'opex' }, { rotulo: PARTES.sala, valor: val(3), classe: 'opex' },
+              { rotulo: PARTES.deslocamento, valor: val(4), classe: 'opex' }, { rotulo: PARTES.coordenacao, valor: val(5), classe: 'opex' }], tempo: r.tempo };
         }
       }
       opcoes.push(op);
@@ -145,14 +146,14 @@ export function fatos(s: Estado14): Fatos {
     if (resto > 0 && resto <= 2 && cheios >= 1) { const para = FORMACAO_GOV.horasDia * cheios, v = novo(lit(CAMPO_PRESENCIAL, para / fo.horas * 100)); diaMalUsado = { resto, horasPara: para, total: v, economia: cent(tot - v) }; }
     const online = fo.presencial > 0 ? (v => ({ total: v, economia: cent(tot - v) }))(novo(lit(CAMPO_PRESENCIAL, 0))) : null;
     formato = { diaMalUsado, online };
-    if (fo.presencial > 0) poe('online', 'Formação toda online', online!.total);
-    if (fo.presencial > 10) poe('presencial-10', 'Presencial de {a}% para {b}%', novo(lit(CAMPO_PRESENCIAL, fo.presencial - 10)), { a: fo.presencial, b: fo.presencial - 10 });
+    if (fo.presencial > 0) poe('online', SENS.online, online!.total);
+    if (fo.presencial > 10) poe('presencial-10', SENS.presencial, novo(lit(CAMPO_PRESENCIAL, fo.presencial - 10)), { a: fo.presencial, b: fo.presencial - 10 });
     const h = valorParametroLit(s as any, PARAM_LIT.horas).v || 30;
-    for (const k of [0.8, 1.2]) poe('horas-' + k, '{a} para {b} horas por professor', novo(lit('publicos.A11.horas', { valor: h * k })), { a: h, b: h * k });
+    for (const k of [0.8, 1.2]) poe('horas-' + k, SENS.horas, novo(lit('publicos.A11.horas', { valor: h * k })), { a: h, b: h * k });
   }
-  if (prof && orc.letramento) for (const k of [0.8, 1.2]) poe('professores-' + k, k < 1 ? 'Formar 20% menos professores' : 'Formar 20% mais professores', novo(lit('publicos.A11.participantes', { valor: Math.round(prof * k) })));
-  poe('sem-taxa', 'Execução pelo próprio órgão, sem taxa', novo(e => e, { semTaxa: true }));
-  for (const k of [0.8, 1.2]) poe('salarios-' + k, k < 1 ? 'Salários 20% menores' : 'Salários 20% maiores', novo(e => e, { salario: k }));
+  if (prof && orc.letramento) for (const k of [0.8, 1.2]) poe('professores-' + k, k < 1 ? SENS.menosProf : SENS.maisProf, novo(lit('publicos.A11.participantes', { valor: Math.round(prof * k) })));
+  poe('sem-taxa', SENS.semTaxa, novo(e => e, { semTaxa: true }));
+  for (const k of [0.8, 1.2]) poe('salarios-' + k, k < 1 ? SENS.salMenos : SENS.salMais, novo(e => e, { salario: k }));
   sensibilidade.sort((a, b) => a.delta - b.delta);
 
   // dinheiro novo: a cobertura que a governança já registra e a parte já paga informada para a educação sobre IA (rel9)

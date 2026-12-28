@@ -1855,5 +1855,6 @@
  "Sobre o seu plano": "About your plan",
  "Todas as respostas são opcionais. Elas aparecem no relatório dinâmico e ficam salvas com o plano.": "All answers are optional. They appear in the dynamic report and are saved with the plan.",
  "Valor na moeda do plano ({moeda}).": "Amount in the plan currency ({moeda}).",
- "Relatório dinâmico em rascunho: os textos ainda serão revisados antes de uso oficial.": "Dynamic report in draft: the texts will still be reviewed before official use."
+ "Relatório dinâmico em rascunho: os textos ainda serão revisados antes de uso oficial.": "Dynamic report in draft: the texts will still be reviewed before official use.",
+ "O relatório está em inglês até a tradução ser revisada.": "The report is in English until the translation is reviewed."
 }

@@ -1856,5 +1856,6 @@
  "Sobre o seu plano": "关于您的计划",
  "Todas as respostas são opcionais. Elas aparecem no relatório dinâmico e ficam salvas com o plano.": "所有回答都是可选的。它们会出现在动态报告中，并随计划一起保存。",
  "Valor na moeda do plano ({moeda}).": "以计划货币计的金额（{moeda}）。",
- "Relatório dinâmico em rascunho: os textos ainda serão revisados antes de uso oficial.": "动态报告为草稿：文本在正式使用前仍将审核。"
+ "Relatório dinâmico em rascunho: os textos ainda serão revisados antes de uso oficial.": "动态报告为草稿：文本在正式使用前仍将审核。",
+ "O relatório está em inglês até a tradução ser revisada.": "在翻译审核完成之前，报告以英文显示。"
 }

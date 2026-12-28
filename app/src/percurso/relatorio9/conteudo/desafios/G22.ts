@@ -35,7 +35,7 @@ export const G22: ConteudoDesafio = {
   indicadores: [
     { se: { todas: [ID.inventario] }, valor: { nome: 'Inventário', como: 'Sistemas com dados de estudantes no inventário', partida: null, meta: 'Todos os nacionais em 6 meses', propostaDaFerramenta: true } },
     { valor: { nome: 'Responsáveis', como: 'Bases com responsável nomeado', partida: null, meta: '100%', propostaDaFerramenta: true } },
-    { valor: { nome: 'Saída', como: 'Contratos com plano de saída', partida: null, meta: '100% dos novos', propostaDaFerramenta: true } },
+    { valor: { nome: 'Plano de saída', como: 'Contratos com plano de saída', partida: null, meta: '100% dos novos', propostaDaFerramenta: true } },
   ],
   experiencias: [],
   chamadas: { situacao: 'Primeiro conhecer os dados', propoe: 'Inventário e hospedagem segura', quantoCusta: 'O gasto cresce com o volume de dados', perguntaFornecedor: 'Antes de assinar' },

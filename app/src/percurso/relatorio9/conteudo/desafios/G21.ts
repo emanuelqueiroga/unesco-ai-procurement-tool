@@ -40,7 +40,7 @@ export const G21: ConteudoDesafio = {
     { se: { todas: [ID.politica] }, valor: { nome: 'Política de uso', como: 'Redes com política de uso de IA aprovada', partida: null, meta: 'Todas em 12 meses', propostaDaFerramenta: true } },
     { se: { todas: [ID.guia] }, valor: { nome: 'Contratos', como: 'Contratos de IA revistos com as cláusulas mínimas', partida: null, meta: '100% dos vigentes', propostaDaFerramenta: true } },
     { se: { alguma: [ID.criancas, ID.dadosPessoais] }, valor: { nome: 'Normas', como: 'Normas aprovadas e publicadas', partida: '0', meta: 'Dentro do prazo do plano', propostaDaFerramenta: true } },
-    { valor: { nome: 'Conhecimento', como: 'Escolas que conhecem as regras, em amostra', partida: null, meta: null, propostaDaFerramenta: true } },
+    { valor: { nome: 'Conhecimento das regras', como: 'Escolas que conhecem as regras, em amostra', partida: null, meta: null, propostaDaFerramenta: true } },
   ],
   experiencias: [
     { valor: { pais: 'KOR', nome: 'Coreia do Sul', fontes: ['coreia'],

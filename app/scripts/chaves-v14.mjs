@@ -60,6 +60,28 @@ const lista = [...chaves].filter((k) => !/\n|\('|'\)/.test(k) && (deChamada.has(
 writeFileSync(join(APP, '..', 'i18n', 'v14_chaves.json'), JSON.stringify(lista, null, 1) + '\n');
 console.log(`${lista.length} chaves da interface v14 → i18n/v14_chaves.json`);
 
+// relatório dinâmico (Modelo 9): o banco de conteúdo passa textos a t() por variável. A lista fica à parte,
+// porque a regra é outra: inglês completo; nos demais idiomas o relatório avisa que ainda não foi traduzido.
+{
+  const pasta = join(APP, 'src/percurso/relatorio9');
+  const arqs = [...arquivos(join(pasta, 'conteudo')), join(pasta, 'frases.ts')];
+  const r9 = new Set();
+  for (const f of arqs) {
+    const src = readFileSync(f, 'utf8').split('\n').filter((l) => !/^\s*(\/\/|import )/.test(l)).join('\n');
+    for (const m of src.matchAll(new RegExp(lit, 'g'))) {
+      const v = limpa(m[1]);
+      if (!/\p{L}{2}/u.test(v) || /^https?:/.test(v) || /^[a-z0-9]+(\.[a-z0-9-]+)+$/.test(v) || /^[A-Z]{2,4}$/.test(v) || /^\d{4}-\d{2}/.test(v)) continue;
+      if (/^[a-zA-Z0-9]+$/.test(v) && !/^\p{Lu}\p{Ll}/u.test(v)) continue; // chaves internas (rascunho, tabela, piloto, pl2338)
+      r9.add(v);
+    }
+    // palavras soltas em minúsculas que são texto (objetivos do título, "ou"): pares chave: 'palavra' fora das chaves internas
+    for (const m of src.matchAll(/(\w+):\s*'([a-zà-ú]+)'/g)) if (!/^(estado|k|fato|apos|id|classe|pais|via|fonte|formato|dado|frente|tipo|situacao)$/.test(m[1])) r9.add(m[2]);
+  }
+  const l9 = [...r9].sort((a, b) => a.localeCompare(b, 'pt'));
+  writeFileSync(join(APP, '..', 'i18n', 'v14_chaves_relatorio9.json'), JSON.stringify(l9, null, 1) + '\n');
+  console.log(`${l9.length} textos do relatório dinâmico → i18n/v14_chaves_relatorio9.json`);
+}
+
 if (process.argv.includes('--faltam')) {
   const saida = {};
   for (const l of ['en', 'es', 'fr', 'ar', 'zh', 'bm', 'zu', 'sw']) {

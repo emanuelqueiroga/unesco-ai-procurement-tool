@@ -32,7 +32,7 @@ export const A16: ConteudoDesafio = {
     { valor: { se: 'O conteúdo envelhecer', fazer: 'Ensinar princípios e marcar a data de revisão' } },
   ],
   indicadores: [
-    { se: { todas: [ID.marco] }, valor: { nome: 'Marco', como: 'Marco nacional aprovado', partida: 'Não', meta: 'Sim, dentro do prazo do plano', propostaDaFerramenta: true } },
+    { se: { todas: [ID.marco] }, valor: { nome: 'Marco curricular', como: 'Marco nacional aprovado', partida: 'Não', meta: 'Sim, dentro do prazo do plano', propostaDaFerramenta: true } },
     { valor: { nome: 'Adoção', como: 'Redes com currículo de IA adotado', partida: null, meta: null, propostaDaFerramenta: true } },
     { se: { todas: [ID.pilotoCur] }, valor: { nome: 'Piloto', como: 'Escolas do piloto que completaram a sequência', partida: '0', meta: '80% das escolas do piloto', propostaDaFerramenta: true } },
   ],

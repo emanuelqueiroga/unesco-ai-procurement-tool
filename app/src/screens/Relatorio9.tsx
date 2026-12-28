@@ -36,7 +36,7 @@ function B({ b, linhas }: { b: Bloco; linhas?: [number, number] }) {
     case 'rotulo': return <p className="rp-rotulo">{b.txt}</p>;
     case 'rascunho': return <p className="rp9-rascunho">{b.txt}</p>;
     case 'dec': return <div className={'dec' + (b.aviso ? ' is-aviso' : '')}><p>{b.titulo ? <b>{b.titulo} </b> : null}{b.txt}<Sup refs={b.refs} /></p></div>;
-    case 'q5': return <dl className="q5">{b.itens.map((x, i) => <div key={i} style={{ display: 'contents' }}><dt>{x.p}<small>{x.en}</small></dt><dd>{x.txt}<Sup refs={x.refs} /></dd></div>)}</dl>;
+    case 'q5': return <dl className="q5">{b.itens.map((x, i) => <div key={i} style={{ display: 'contents' }}><dt>{x.p}{x.en !== x.p ? <small>{x.en}</small> : null}</dt><dd>{x.txt}<Sup refs={x.refs} /></dd></div>)}</dl>;
     case 'lista': return <ul className="rp-lista rp8-lista">{b.itens.map((x, i) => <li key={i}>{x}</li>)}</ul>;
     case 'antesDepois': return <div className="rp8-duas"><div><h4>{t(ROT.antes)}</h4><p>{b.antes}</p></div><div><h4>{t(ROT.depois)}</h4><p>{b.depois}</p></div></div>;
     case 'cartoes': return <div className="flx az">{b.itens.map((x, i) => <div key={i}><b>{x.titulo}</b>{x.txt}</div>)}</div>;
@@ -124,7 +124,7 @@ export function PaginaRelatorio9() {
       <a href={href.plano('sobre-v9')}>{t('Sobre o seu plano')}</a>
       <button type="button" onClick={() => window.print()} disabled={!medidas}>{t('Imprimir ou salvar em PDF')}</button>
     </div>
-    <p className="rp9-avisos">{t('Relatório dinâmico em rascunho: os textos ainda serão revisados antes de uso oficial.')}{lang !== 'pt' ? ' ' + t('O relatório está em português até a tradução ser revisada.') : ''}</p>
+    <p className="rp9-avisos">{t('Relatório dinâmico em rascunho: os textos ainda serão revisados antes de uso oficial.')}{lang === 'es' || lang === 'fr' ? ' ' + t('O relatório está em português até a tradução ser revisada.') : lang !== 'pt' && lang !== 'en' ? ' ' + t('O relatório está em inglês até a tradução ser revisada.') : ''}</p>
     {!modelo.capitulos.length ? <p className="rp-dica">{t('Escolha ao menos um desafio no plano para ver o relatório.')}</p> : null}
     <div className="rp-doc rp-v1 rp-v8">
       {!medidas ? <div className="rp9-medir" ref={medir} aria-hidden="true">{modelo.capitulos.map(c => <div key={c.id} data-cap={c.id}>
