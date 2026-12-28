@@ -903,5 +903,14 @@
  "Quanto custa, por ano": "Cuánto cuesta, por año",
  "Riscos e metas": "Riesgos y metas",
  "Tela": "Pantalla",
- "Viagens, overhead e taxa somam {v}, {p} do total": "Viajes, overhead y tasa suman {v}, el {p} del total"
+ "Viagens, overhead e taxa somam {v}, {p} do total": "Viajes, overhead y tasa suman {v}, el {p} del total",
+ "{a} é o ano mais caro. {p} se repete todo mês.": "{a} es el año más caro. El {p} se repite cada mes.",
+ "{d} concentra {q} do custo.": "{d} concentra el {q} del costo.",
+ "{n} desafios em {p}.": "{n} desafíos en {p}.",
+ "{n} entregas, a maior em {x}.": "{n} entregas; la mayor está en {x}.",
+ "Depois do plano, {v} por ano.": "Después del plan, {v} por año.",
+ "Metas até o mês {m}, com {p}% da rede.": "Metas hasta el mes {m}, con el {p}% del sistema.",
+ "Os três que mais mexem no custo.": "Los tres que más mueven el costo.",
+ "Por quê e onde vai o dinheiro": "Por qué y adónde va el dinero",
+ "Conferir com a rede os números de {x}: hoje vêm de dados internacionais (tabela acima).": "Verificar con el sistema los números de {x}: hoy vienen de datos internacionales (tabla arriba)."
 }

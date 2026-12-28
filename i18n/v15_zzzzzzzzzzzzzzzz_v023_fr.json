@@ -903,5 +903,14 @@
  "Quanto custa, por ano": "Combien cela coûte, par an",
  "Riscos e metas": "Risques et cibles",
  "Tela": "Écran",
- "Viagens, overhead e taxa somam {v}, {p} do total": "Déplacements, frais généraux et frais s'élèvent à {v}, {p} du total"
+ "Viagens, overhead e taxa somam {v}, {p} do total": "Déplacements, frais généraux et frais s'élèvent à {v}, {p} du total",
+ "{a} é o ano mais caro. {p} se repete todo mês.": "{a} est l'année la plus coûteuse. {p} se répète chaque mois.",
+ "{d} concentra {q} do custo.": "{d} concentre {q} du coût.",
+ "{n} desafios em {p}.": "{n} défis dans {p}.",
+ "{n} entregas, a maior em {x}.": "{n} livrables ; le plus important est dans {x}.",
+ "Depois do plano, {v} por ano.": "Après le plan, {v} par an.",
+ "Metas até o mês {m}, com {p}% da rede.": "Cibles d'ici le mois {m}, avec {p} % du système.",
+ "Os três que mais mexem no custo.": "Les trois qui font le plus varier le coût.",
+ "Por quê e onde vai o dinheiro": "Pourquoi, et où va l'argent",
+ "Conferir com a rede os números de {x}: hoje vêm de dados internacionais (tabela acima).": "Vérifier avec le système les nombres de {x} : ils proviennent aujourd’hui de données internationales (tableau ci-dessus)."
 }

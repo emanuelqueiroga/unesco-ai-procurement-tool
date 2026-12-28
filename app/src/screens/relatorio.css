@@ -462,3 +462,19 @@
 .rp5-exec .rp5-numeros { flex-wrap: wrap; gap: 3mm 7mm; }
 .rp5-num-depois b { color: var(--rp-cinza) !important; }
 .rp5-exec .rp4s-pontos { grid-template-columns: repeat(4, 1fr); }
+
+/* sumário executivo: frase curta à esquerda, gráfico à direita */
+.rp5-exec-linha { grid-template-columns: 52mm 1fr !important; align-items: start; }
+.rp5-exec-txt p { margin: 0 0 1mm; font-size: 8pt; line-height: 1.4; color: var(--rp-txt); }
+.rp5-exec-txt b { color: var(--rp-ink); }
+.rp5-exec .rp4s-barras li, .rp5-exec .rp5-cascata li { grid-template-columns: 40mm 1fr 24mm; font-size: 7.4pt; }
+.rp5-exec .rp4s-rot b { font-size: 7.4pt; }
+.rp5-exec .rp4s-metas { grid-template-columns: repeat(3, 1fr); }
+.rp5-exec-passos { border-block-start: 1px solid var(--rp-linha); padding-block-start: 2mm; }
+.rp4s-colunas--mini { block-size: 40mm; margin: 0; gap: 6mm; }
+.rp4s-colunas--mini .rp4s-col { inline-size: 18mm; }
+.rp4s-colunas--mini .rp4s-col-tot { font-size: 7.4pt; }
+.rp4s-colunas--mini .rp4s-seg { font-size: 0; }
+.rp5-exec { gap: 2mm; }
+.rp5-exec .rp4s-barras { gap: 1.4mm; }
+.rp5-exec .rp5-cascata { gap: 1.1mm; }

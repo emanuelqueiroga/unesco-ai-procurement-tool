@@ -902,5 +902,14 @@
  "Riscos e metas": "风险与指标",
  "Tela": "界面",
  "Viagens, overhead e taxa somam {v}, {p} do total": "差旅、管理费用和服务费合计 {v}，占总额的 {p}",
- "Investimento": "投资"
+ "Investimento": "投资",
+ "{a} é o ano mais caro. {p} se repete todo mês.": "{a}是成本最高的一年。{p} 每月重复发生。",
+ "{d} concentra {q} do custo.": "{d}占成本的 {q}。",
+ "{n} desafios em {p}.": "{p}中的 {n} 项挑战。",
+ "{n} entregas, a maior em {x}.": "{n} 项交付；最大的在 {x}。",
+ "Depois do plano, {v} por ano.": "计划结束后，每年 {v}。",
+ "Metas até o mês {m}, com {p}% da rede.": "到第 {m} 个月的指标，覆盖系统的 {p}%。",
+ "Os três que mais mexem no custo.": "对成本影响最大的三项。",
+ "Por quê e onde vai o dinheiro": "原因及资金去向",
+ "Conferir com a rede os números de {x}: hoje vêm de dados internacionais (tabela acima).": "与教育系统核对{x}的数量：目前来自国际数据（见上表）。"
 }

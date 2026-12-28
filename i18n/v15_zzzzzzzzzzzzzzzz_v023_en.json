@@ -903,5 +903,14 @@
  "Quanto custa, por ano": "What it costs, by year",
  "Riscos e metas": "Risks and targets",
  "Tela": "Screen",
- "Viagens, overhead e taxa somam {v}, {p} do total": "Travel, overhead and fee add up to {v}, {p} of the total"
+ "Viagens, overhead e taxa somam {v}, {p} do total": "Travel, overhead and fee add up to {v}, {p} of the total",
+ "{a} é o ano mais caro. {p} se repete todo mês.": "{a} is the costliest year. {p} recurs every month.",
+ "{d} concentra {q} do custo.": "{d} accounts for {q} of the cost.",
+ "{n} desafios em {p}.": "{n} challenges in {p}.",
+ "{n} entregas, a maior em {x}.": "{n} deliverables; the largest is in {x}.",
+ "Depois do plano, {v} por ano.": "After the plan, {v} per year.",
+ "Metas até o mês {m}, com {p}% da rede.": "Targets by month {m}, with {p}% of the system.",
+ "Os três que mais mexem no custo.": "The three that move the cost most.",
+ "Por quê e onde vai o dinheiro": "Why, and where the money goes",
+ "Conferir com a rede os números de {x}: hoje vêm de dados internacionais (tabela acima).": "Check the numbers of {x} with the school system: today they come from international data (table above)."
 }

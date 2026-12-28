@@ -393,11 +393,11 @@ function BarrasH({ itens, f }: { itens: { rotulo: string; sub?: string; valor: n
   </li>)}</ul>;
 }
 /** Colunas empilhadas por ano (investimento, operação e utilidades), com o ano seguinte, se continuar, mais claro. */
-function ColunasAnos({ c, f }: { c: CasoNegocio; f: F }) {
+function ColunasAnos({ c, f, H = 46, mini }: { c: CasoNegocio; f: F; H?: number; mini?: boolean }) {
   const cols = [...c.anos.map(a => ({ rotulo: a.rotulo, sub: a.meses, v: a.v, depois: false })), { rotulo: t('Ano seguinte'), sub: t('se continuar'), v: c.depois, depois: true }];
-  const max = Math.max(...cols.map(x => x.v.total), 1), H = 46;
+  const max = Math.max(...cols.map(x => x.v.total), 1);
   const tipos: [keyof Tipos, string][] = [['u', t('Utilidades')], ['x', 'OpEx'], ['k', 'CapEx']];
-  return <div className="rp4s-colunas">{cols.map((col, k) => <div key={col.rotulo} className={'rp4s-col' + (col.depois ? ' is-depois' : '')}>
+  return <div className={'rp4s-colunas' + (mini ? ' rp4s-colunas--mini' : '')}>{cols.map((col, k) => <div key={col.rotulo} className={'rp4s-col' + (col.depois ? ' is-depois' : '')}>
     <span className="rp4s-col-tot">{f(col.v.total)}</span>
     <span className="rp4s-pilha" style={{ blockSize: Math.max(1, col.v.total / max * H) + 'mm' }}>{tipos.map(([tp, nome]) => {
       const h = col.v[tp] / max * H; return h > 0.2 ? <span key={tp} className={'rp4s-seg rp4s-seg--' + tp} style={{ blockSize: h + 'mm' }}>{k === 0 && h > 4 ? nome : ''}</span> : null;
@@ -618,29 +618,30 @@ function VCamadas({ r, f, F, modo }: { r: Relatorio; f: F; F: F; modo: 'desafio'
   const govCats = c.marcos.filter(m => m.frente === 'governanca');
   const riscosV = c.riscos.filter(x => typeof x.valor === 'number' && x.valor > 0).sort((a, b) => (b.valor || 0) - (a.valor || 0));
 
-  // ---------------- sumário executivo: o pedido, por quê, o que será feito, quanto custa, riscos e próximos passos
+  // ---------------- sumário executivo: cada pergunta com uma frase curta e um gráfico que a sustenta
   const passos = [
     { q: t('Agora'), o: r.decisoes.map(x => x.texto).join('; ') },
     { q: t('Antes de contratar'), o: r.d.condicoes.map(x => x.titulo).join('; ') },
     { q: t('A cada 6 meses'), o: t('Comparar custo real e entregas com o plano') },
     { q: t('Mês {m}', { m: r.meses }), o: t('Decidir o que continua ({v} por ano)', { v: f(c.depois.total) }) },
   ];
+  const anoMax0 = c.anos.slice().sort((a, b) => b.v.total - a.v.total)[0];
   pags.push({ secao: t('Sumário executivo'), sub: t('O pedido, por quê, o que será feito, quanto custa, riscos e próximos passos'), kicker: t('Sumário executivo'),
     titulo: t('Pedido: aprovar {v} para um plano de {n} meses', { v: f(r.d.total), n: r.meses }), corpo: <div className="rp5-exec">
     <div className="rp5-exec-pedido"><p className="rp5-exec-rot">{t('O que se pede')}</p><ol>{r.decisoes.map(x => <li key={x.texto}><b>{x.texto}.</b> <span>{x.efeito}</span></li>)}</ol></div>
-    <div className="rp5-exec-linha"><p className="rp5-exec-rot">{t('Por quê')}</p><div><p>{(cm.prioridades.length > 1 ? t('Prioridades escolhidas: {p}.', { p: cm.prioridades.map(p => p.nome).join(' · ') }) : t('Prioridade escolhida: {p}.', { p: cm.prioridades[0]?.nome || '' })) + ' ' + t('O plano enfrenta {n} desafios:', { n: r.desafios.length })}</p>
-      {c.desafios.length > 3 ? <ul className="rp5-exec-lista">{cm.prioridades.map(p => <li key={p.frente}><b>{p.nome}:</b> {c.desafios.filter(d => d.frente === p.frente).map(d => d.nome).join('; ')}.</li>)}</ul>
-        : <ul className="rp5-exec-lista">{c.desafios.map(d => <li key={d.frente + d.nome}><b>{nf(d.frente) + d.nome}.</b> {d.motivo}</li>)}</ul>}</div></div>
-    <div className="rp5-exec-linha"><p className="rp5-exec-rot">{t('O que será feito')}</p><div>
-      {metas.length ? <div className="rp4s-metas rp5-exec-metas">{metas.map(x => <div key={x.r}><b>{x.v}</b><span>{x.r}</span></div>)}<p>{t('até o mês {m}, com {p}% da rede', { m: c.metas!.mes, p: c.metas!.alc })}</p></div> : null}
-      {govCats.length ? <p>{t('Governança: {n} entregas em {d} desafios ao longo de {m} meses; a maior é {x}.', { n: govCats.length, d: c.desafios.filter(d => d.frente === 'governanca').length, m: Math.max(...govCats.map(m => m.fim)), x: (() => { const g = cm.categorias.filter(x => x.frente === 'governanca').sort((a, b) => b.tot.total - a.tot.total)[0]; return g ? g.n + ' ' + g.nome : ''; })() })}</p> : null}
-    </div></div>
-    <div className="rp5-exec-linha"><p className="rp5-exec-rot">{t('Quanto custa')}</p><div>
-      <p className="rp5-numeros"><span><b>{f(r.d.total)}</b>{t('em {n} meses', { n: r.meses })}</span>{c.anos.map(a => <span key={a.rotulo}><b>{f(a.v.total)}</b>{a.rotulo}</span>)}<span className="rp5-num-depois"><b>{f(c.depois.total)}</b>{t('por ano depois, se continuar')}</span></p>
-      <p className="rp-nota">{t('{p} é operação e utilidades, que se repetem; {d} concentra {q} do custo.', { p: pctT(r.d.recorrentePct), d: (multi ? topD.nomeFrente + ' · ' : '') + topD.nome, q: pctT(topD.pct) })} {notaOrcamento(r, f)}</p>
-    </div></div>
-    <div className="rp5-exec-linha"><p className="rp5-exec-rot">{t('Riscos')}</p><ul className="rp5-exec-lista">{riscosV.slice(0, 3).map(x => <li key={x.risco}><b>{x.risco}</b> ({x.exposicao}). {x.mitigacao}</li>)}</ul></div>
-    <div className="rp5-exec-linha"><p className="rp5-exec-rot">{t('Próximos passos')}</p><ol className="rp4s-pontos">{passos.map((x, k) => <li key={x.q} className={k === 0 ? 'is-forte' : undefined}><b>{x.q}</b><span>{x.o}</span></li>)}</ol></div>
+    <div className="rp5-exec-linha"><div className="rp5-exec-txt"><p className="rp5-exec-rot">{t('Por quê e onde vai o dinheiro')}</p>
+      <p>{t('{n} desafios em {p}.', { n: r.desafios.length, p: cm.prioridades.map(p => p.nome).join(' · ') })} <b>{t('{d} concentra {q} do custo.', { d: (multi ? topD.nomeFrente + ' · ' : '') + topD.nome, q: pctT(topD.pct) })}</b></p></div>
+      <Cascata f={f} total={r.d.total} itens={[...(multi ? cm.prioridades.map(p => ({ rotulo: p.nome, valor: p.valor, forte: p.valor === Math.max(...cm.prioridades.map(x => x.valor)) })) : desOrd.map(d => ({ rotulo: d.nome, valor: d.total, forte: d === topD }))), ...(c.adicionais > 0 ? [{ rotulo: t('Viagens, overhead e taxa administrativa'), valor: c.adicionais }] : [])]} /></div>
+    <div className="rp5-exec-linha"><div className="rp5-exec-txt"><p className="rp5-exec-rot">{t('O que será feito')}</p>
+      <p>{metas.length ? t('Metas até o mês {m}, com {p}% da rede.', { m: c.metas!.mes, p: c.metas!.alc }) : t('{n} entregas, a maior em {x}.', { n: govCats.length, x: (() => { const g = cm.categorias.slice().sort((a, b) => b.tot.total - a.tot.total)[0]; return g ? g.n + ' ' + g.nome : ''; })() })}</p></div>
+      {metas.length ? <div className="rp4s-metas rp5-exec-metas">{metas.map(x => <div key={x.r}><b>{x.v}</b><span>{x.r}</span></div>)}</div>
+        : <BarrasH f={f} itens={cm.categorias.slice().sort((a, b) => b.tot.total - a.tot.total).slice(0, 3).map((x, k) => ({ rotulo: x.n + ' ' + x.nome, valor: x.tot.total, forte: k === 0 }))} />}</div>
+    <div className="rp5-exec-linha"><div className="rp5-exec-txt"><p className="rp5-exec-rot">{t('Quanto custa')}</p>
+      <p>{t('{a} é o ano mais caro. {p} se repete todo mês.', { a: anoMax0.rotulo, p: pctT(r.d.recorrentePct) })} <b>{t('Depois do plano, {v} por ano.', { v: f(c.depois.total) })}</b></p></div>
+      <ColunasAnos c={c} f={f} H={26} mini /></div>
+    {riscosV.length ? <div className="rp5-exec-linha"><div className="rp5-exec-txt"><p className="rp5-exec-rot">{t('Riscos')}</p><p>{t('Os três que mais mexem no custo.')}</p></div>
+      <BarrasH f={f} itens={riscosV.slice(0, 3).map((x, k) => ({ rotulo: x.risco, valor: x.valor || 0, valorTxt: x.exposicao, forte: k === 0 }))} /></div> : null}
+    <div className="rp5-exec-passos"><p className="rp5-exec-rot">{t('Próximos passos')}</p><ol className="rp4s-pontos">{passos.map((x, k) => <li key={x.q} className={k === 0 ? 'is-forte' : undefined}><b>{x.q}</b><span>{x.o}</span></li>)}</ol></div>
   </div> });
 
   // ---------------- etapa 1 · contexto (telas: local, prioridades, desafios)
@@ -655,7 +656,7 @@ function VCamadas({ r, f, F, modo }: { r: Relatorio; f: F; F: F; modo: 'desafio'
     </dl></Bloco>
     {cm.escala.length ? <Bloco tit={t('Tamanho da rede')}><table className="rp-tabela rp5-escala"><tbody>{cm.escala.map(x => <tr key={x.rotulo}><th scope="row">{x.rotulo}</th><td className="rp-num">{nInt(x.valor)}</td><td>{x.origem}</td></tr>)}</tbody></table></Bloco> : null}
     <Bloco tit={t('Quanto custa')}><p className="rp5-numeros">{est ? <span><b>{f(r.d.total / est.valor)}</b>{t('por estudante, no plano todo')}</span> : null}{prof ? <span><b>{f(r.d.total / prof.valor)}</b>{t('por professor, no plano todo')}</span> : null}<span><b>{f(r.d.total / (r.meses || 1))}</b>{t('por mês, em média')}</span></p></Bloco>
-    <Gestao itens={[...cm.escala.filter(x => !/informado/i.test(x.origem)).map(x => t('Conferir o número de {x} com os dados da própria rede. Hoje vem de: {o}.', { x: x.rotulo.toLocaleLowerCase(), o: x.origem })),
+    <Gestao itens={[...(cm.escala.some(x => !/informado/i.test(x.origem)) ? [t('Conferir com a rede os números de {x}: hoje vêm de dados internacionais (tabela acima).', { x: cm.escala.filter(x => !/informado/i.test(x.origem)).map(x => x.rotulo.toLocaleLowerCase()).join(', ') })] : []),
       cm.moeda !== 'USD' ? t('Atualizar o câmbio na data da aprovação.') : '', cm.rede ? '' : t('Informar o nome da rede de ensino responsável pelo plano.')]} />
   </> });
   pags.push({ etapa: 0, tela: t('Prioridades e desafios'), kicker: kick(0, t('Prioridades e desafios')),
@@ -675,10 +676,10 @@ function VCamadas({ r, f, F, modo }: { r: Relatorio; f: F; F: F; modo: 'desafio'
       const vt = { k: g.cats.reduce((a, x) => a + x.tot.k, 0), x: g.cats.reduce((a, x) => a + x.tot.x, 0), u: g.cats.reduce((a, x) => a + x.tot.u, 0) };
       pags.push({ etapa: 1, tela: nf(g.frente) + g.nome, ...(gi ? {} : { secao: kick(1), sub: t('Uma página por desafio: categorias, opções e custos') }), kicker: kick(1, nf(g.frente) + g.nome),
         titulo: g.cats.length > 1 ? t('{d} custa {v}; {c} responde por {p}', { d: g.nome, v: f(v), c: topC.n + ' ' + topC.nome, p: pctT(topC.tot.total / (v || 1)) }) : t('{d} custa {v}', { d: g.nome, v: f(v) }), corpo: <>
-        <Bloco tit={t('O que foi decidido')}><ul className="rp5-cats">{g.cats.map((x, k) => <li key={x.n}><span className="rp4s-obj-n">{x.n}</span><span><b>{x.nome}</b><small>{x.linhas.map(l => l.nome).join(' · ')}</small></span><em>{x.frente === 'letramento' && k > 0 ? '' : x.meta}</em></li>)}</ul></Bloco>
+        <Bloco tit={t('O que foi decidido')}><ul className="rp5-cats">{g.cats.map((x, k) => <li key={x.n}><span className="rp4s-obj-n">{x.n}</span><span><b>{x.nome}</b><small>{x.objetivo}</small></span><em>{x.frente === 'letramento' && k > 0 ? '' : x.meta}</em></li>)}</ul></Bloco>
         <Bloco tit={t('Quanto custa')}><BarrasH f={f} itens={g.cats.slice().sort((a, b) => b.tot.total - a.tot.total).map(x => ({ rotulo: x.n + ' ' + x.nome, sub: (x.linhas.length === 1 ? t('1 opção') : t('{n} opções', { n: x.linhas.length })) + (x.lote ? ' · ' + x.lote.natureza : ''), valor: x.tot.total, nota: pctT(x.tot.total / (v || 1)), forte: x === topC }))} />
           <p className="rp-nota">{tipos(vt)}</p></Bloco>
-        <Gestao itens={[...tarefasCat(g.cats).slice(0, 4), ...[...new Set(g.cats.map(x => x.lote ? t('{n}: {a}.', { n: x.lote.natureza, a: x.lote.abordagem.toLocaleLowerCase() }) : ''))].filter(Boolean).slice(0, 2)]} />
+        <Gestao itens={[...tarefasCat(g.cats).slice(0, 2), ...[...new Set(g.cats.map(x => x.lote ? t('{n}: {a}.', { n: x.lote.natureza, a: x.lote.abordagem.toLocaleLowerCase() }) : ''))].filter(Boolean).slice(0, 2)]} />
       </> });
     });
   } else {

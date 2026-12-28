@@ -902,5 +902,14 @@
  "Riscos e metas": "Hatari na malengo",
  "Tela": "Skrini",
  "Viagens, overhead e taxa somam {v}, {p} do total": "Safari, gharama za ziada na ada zinafikia {v}, {p} ya jumla",
- "Investimento": "Uwekezaji"
+ "Investimento": "Uwekezaji",
+ "{a} é o ano mais caro. {p} se repete todo mês.": "{a} ni mwaka wenye gharama kubwa zaidi. {p} inajirudia kila mwezi.",
+ "{d} concentra {q} do custo.": "{d} inabeba {q} ya gharama.",
+ "{n} desafios em {p}.": "Changamoto {n} katika {p}.",
+ "{n} entregas, a maior em {x}.": "Matokeo {n}; kubwa zaidi iko katika {x}.",
+ "Depois do plano, {v} por ano.": "Baada ya mpango, {v} kwa mwaka.",
+ "Metas até o mês {m}, com {p}% da rede.": "Malengo kufikia mwezi {m}, kwa {p}% ya mfumo.",
+ "Os três que mais mexem no custo.": "Matatu yanayobadilisha gharama zaidi.",
+ "Por quê e onde vai o dinheiro": "Kwa nini, na fedha zinakwenda wapi",
+ "Conferir com a rede os números de {x}: hoje vêm de dados internacionais (tabela acima).": "Hakiki na mfumo idadi ya {x}: leo zinatoka kwenye data za kimataifa (jedwali hapo juu)."
 }

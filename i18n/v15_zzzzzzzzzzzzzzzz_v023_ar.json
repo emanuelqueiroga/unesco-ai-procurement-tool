@@ -902,5 +902,14 @@
  "Riscos e metas": "المخاطر والأهداف",
  "Tela": "الشاشة",
  "Viagens, overhead e taxa somam {v}, {p} do total": "تبلغ تكاليف السفر والنفقات العامة والرسوم {v}، أي {p} من الإجمالي",
- "Investimento": "الاستثمار"
+ "Investimento": "الاستثمار",
+ "{a} é o ano mais caro. {p} se repete todo mês.": "{a} هي السنة الأعلى تكلفة. ويتكرر {p} كل شهر.",
+ "{d} concentra {q} do custo.": "يستحوذ {d} على {q} من التكلفة.",
+ "{n} desafios em {p}.": "{n} تحديات في {p}.",
+ "{n} entregas, a maior em {x}.": "{n} مخرجات؛ أكبرها في {x}.",
+ "Depois do plano, {v} por ano.": "بعد الخطة، {v} سنويًا.",
+ "Metas até o mês {m}, com {p}% da rede.": "الأهداف بحلول الشهر {m}، مع {p}% من النظام.",
+ "Os três que mais mexem no custo.": "الثلاثة الأكثر تأثيرًا في التكلفة.",
+ "Por quê e onde vai o dinheiro": "لماذا، وأين يذهب المال",
+ "Conferir com a rede os números de {x}: hoje vêm de dados internacionais (tabela acima).": "مراجعة أعداد {x} مع النظام التعليمي: مصدرها اليوم بيانات دولية (الجدول أعلاه)."
 }
