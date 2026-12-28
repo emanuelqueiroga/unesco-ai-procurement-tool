@@ -130,3 +130,9 @@
 .rp8-torn li.is-incerteza > span:first-child { font-style: italic; color: var(--rp-cinza); }
 .rp9-alertas ul { margin: 1.5mm 0 0; padding-inline-start: 5mm; }
 .rp9-alertas li + li { margin-block-start: 1mm; }
+
+/* tela Sobre: decisão sobre o que já existe e subtítulos (lote 6) */
+.rp9-sobre-decisao { margin: 1mm 0 3mm 6mm; padding: 2mm 3mm; border-inline-start: 2px solid var(--rp-ambar, #b45309); }
+.rp9-sobre-decisao p { margin: 0 0 1mm; font-weight: 600; }
+.rp9-sobre-decisao label { display: block; margin: .8mm 0; }
+.rp9-sobre-sub { font-size: 1.05em; margin: 4mm 0 1mm; }

@@ -514,7 +514,8 @@ class Montador {
     // 1.3 o que já existe: o que o conteúdo do país registra e o que o usuário informou
     const ex: Bloco[] = [], linhas: string[][] = [], refs: (number[] | undefined)[] = [];
     for (const x of pais?.jaExiste || []) { const c = this.citar(x.fontes); if (!c) continue; linhas.push([t(x.tema), t(x.oQueE), t(x.mudaNoPlano)]); refs.push(c.refs.length ? c.refs : undefined); }
-    for (const id of f.respostas.jaExiste || []) { linhas.push([t(rotuloCatalogo(id)), t(CTX.informadoTema), t(CTX.informadoMuda)]); refs.push(undefined); }
+    const decisao = (id: string) => (f.opcoes.some(o => o.id === id) ? f.respostas.jaExisteDecisao?.[id] || 'manter' : 'manter');
+    for (const id of f.respostas.jaExiste || []) { const d = decisao(id); linhas.push([t(rotuloCatalogo(id)), t(CTX.informadoTema), t(d === 'atualizar' ? CTX.informadoAtualizar : d === 'retirar' ? CTX.informadoRetirar : CTX.informadoMuda)]); refs.push(undefined); }
     if (linhas.length) { ex.push({ k: 'p', txt: t(CTX.existeIntro) }, { k: 'tabela', cab: CTX.tabExiste.map(x => t(x)), larg: ['19%', '46%', '35%'], linhas, refs });
       if (pais?.contexto?.destaque) { const d = pais.contexto.destaque, c = this.citar(d.fontes); if (c) ex.push({ k: 'dec', titulo: t(d.titulo), txt: preencher(d.txt, v), refs: c.refs, aviso: c.aviso }); } }
     else ex.push({ k: 'p', txt: t(CTX.existeIntro) + ' ' + t(CTX.nadaExiste) });
@@ -679,6 +680,8 @@ class Montador {
     const R = f.respostas, P = A.pend, pend: string[][] = [];
     if (!f.inicio) pend.push(P.inicio); if (!f.coordenacao) pend.push(P.coordenacao); if (f.novo === null) pend.push(P.jaPago);
     if (f.disponivel === null) pend.push(P.disponivel); if (!R.problema) pend.push(P.problema); if (!(R.jaExiste || []).length && this.r.deps.length) pend.push(P.jaExiste);
+    const retirar = (R.jaExiste || []).filter(id => R.jaExisteDecisao?.[id] === 'retirar' && f.opcoes.some(o => o.id === id));
+    if (retirar.length) pend.push(P.retirar.map(x => preencher(x, { itens: listaFrase(retirar.map(id => minuscula(t(rotuloCatalogo(id))))) })));
     if (f.escala.escolas.origem === 'referencia' && f.desafios.some(d => d.startsWith('A'))) pend.push(P.escolas);
     if (f.faltam) pend.push(P.faltam);
     pend.push(P.partida);

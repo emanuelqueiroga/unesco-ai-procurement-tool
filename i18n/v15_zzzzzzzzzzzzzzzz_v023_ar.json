@@ -1866,5 +1866,11 @@
  "Escolas alcançadas pelo plano": "المدارس التي تشملها الخطة",
  "Vazio = {v} ({o}). Vale para todas as opções que custam por escola.": "فارغ = {v} ({o}). ينطبق على جميع الخيارات المحسوبة لكل مدرسة.",
  "informado na tela das fases": "مُدخل في شاشة المراحل",
- "(página {n})": "(الصفحة {n})"
+ "(página {n})": "(الصفحة {n})",
+ "desmarcar a opção": "إلغاء تحديد الخيار",
+ "Este item também está no plano. O que fazer?": "هذا البند موجود أيضًا في الخطة. ماذا نفعل؟",
+ "Já existe: {v}": "موجود بالفعل: {v}",
+ "Opções com equipe: marque as pessoas que já existem em “Ajustar a equipe”.": "الخيارات التي لها فريق: حدّد الأشخاص الموجودين بالفعل في «تعديل الفريق».",
+ "Opções sem equipe: a parte de cada uma que já está em algum orçamento, em %.": "الخيارات بلا فريق: الجزء من كل منها المدرج بالفعل في ميزانية ما، بالنسبة المئوية.",
+ "Se uma opção tiver as duas coisas, o relatório conta a maior, nunca a soma.": "إذا كان للخيار الأمران معًا، يحتسب التقرير الأكبر، لا المجموع أبدًا."
 }

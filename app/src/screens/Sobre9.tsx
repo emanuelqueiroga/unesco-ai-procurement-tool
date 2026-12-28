@@ -33,6 +33,12 @@ export function PaginaSobre9() {
   };
   const texto = (k: 'problema' | 'coordenacao' | 'inicio' | 'fonteRecurso') => ({ value: String(atual[k] || ''), onChange: (e: { target: { value: string } }) => gravar({ [k]: e.target.value }) });
   const linhasLit = f.opcoes.filter(o => o.frente === 'letramento' && (o.total || 0) > 0);
+  // P2.3: governança. Com papéis: o que já existe é marcado em "Ajustar a equipe"; sem papéis: % já pago
+  const govEquipe = f.opcoes.filter(o => o.frente === 'governanca' && (o.total || 0) > 0 && o.equipe.length);
+  const govSem = f.opcoes.filter(o => o.frente === 'governanca' && (o.total || 0) > 0 && !o.equipe.length);
+  const noPlano = new Set(f.opcoes.map(o => o.id)), decisao = atual.jaExisteDecisao || {};
+  const pago = (o: typeof f.opcoes[number]) => <td><input type="number" min={0} max={100} step={1} aria-label={t(o.rotulo)} defaultValue={atual.jaPago?.[o.id] ?? ''}
+    onBlur={e => { const v = e.target.value.trim(), n = Number(v); const jp = { ...(atual.jaPago || {}) }; if (v === '' || !isFinite(n)) delete jp[o.id]; else jp[o.id] = Math.min(100, Math.max(0, n)); gravar({ jaPago: jp }); }} /> %</td>;
   const jaExiste = new Set(atual.jaExiste || []);
   return <div className="rp-tela">
     <div className="rp-barra-acoes" role="toolbar" aria-label={t('Sobre o seu plano')}>
@@ -54,17 +60,29 @@ export function PaginaSobre9() {
       <fieldset>
         <legend>{t('O que destes itens o país já tem?')}</legend>
         <p className="rp9-sobre-dica">{t('Itens de que o plano depende. Marque só o que já existe e funciona.')}</p>
-        {deps.length ? deps.map(id => <label key={id} className="rp9-sobre-marca"><input type="checkbox" checked={jaExiste.has(id)}
-          onChange={e => { const n = new Set(jaExiste); if (e.target.checked) n.add(id); else n.delete(id); gravar({ jaExiste: [...n] }); }} /> {t(rotulo(id))}</label>)
+        {deps.length ? deps.map(id => <div key={id}><label className="rp9-sobre-marca"><input type="checkbox" checked={jaExiste.has(id)}
+          onChange={e => { const n = new Set(jaExiste); if (e.target.checked) n.add(id); else n.delete(id); gravar({ jaExiste: [...n] }); }} /> {t(rotulo(id))}</label>
+          {jaExiste.has(id) && noPlano.has(id) ? <div className="rp9-sobre-decisao" role="radiogroup" aria-label={t('Este item também está no plano. O que fazer?')}>
+            <p>{t('Este item também está no plano. O que fazer?')}</p>
+            {(['retirar', 'atualizar', 'manter'] as const).map(k => <label key={k}><input type="radio" name={'dec-' + id} checked={(decisao[id] || 'manter') === k}
+              onChange={() => gravar({ jaExisteDecisao: { ...decisao, [id]: k } })} /> {t(k === 'retirar' ? 'Retirar do plano' : k === 'atualizar' ? 'Manter para atualizar' : 'Manter como está')}
+              {k === 'retirar' ? <> · <a href={href.tela('gov-opcoes')}>{t('desmarcar a opção')}</a></> : null}</label>)}
+          </div> : null}</div>)
           : <p>{t('Nenhum item: o plano não depende de outra opção.')}</p>}
       </fieldset>
       <fieldset>
         <legend>{t('Quanto do custo já é pago hoje?')}</legend>
-        <p className="rp9-sobre-dica">{t('Educação sobre IA: a parte de cada linha que já está em algum orçamento, em %.')}</p>
-        {linhasLit.length ? <table className="rp-tabela"><tbody>{linhasLit.map(o => <tr key={o.id}><th scope="row">{t(o.rotulo)}</th><td>{F.m(o.total || 0)}</td>
-          <td><input type="number" min={0} max={100} step={1} aria-label={t(o.rotulo)} defaultValue={atual.jaPago?.[o.id] ?? ''}
-            onBlur={e => { const v = e.target.value.trim(), n = Number(v); const jp = { ...(atual.jaPago || {}) }; if (v === '' || !isFinite(n)) delete jp[o.id]; else jp[o.id] = Math.min(100, Math.max(0, n)); gravar({ jaPago: jp }); }} /> %</td></tr>)}</tbody></table>
-          : <p>{t('Nenhuma linha com custo na educação sobre IA.')}</p>}
+        {govEquipe.length || govSem.length ? <>
+          <h2 className="rp9-sobre-sub">{t('Governança')}</h2>
+          {govEquipe.length ? <><p className="rp9-sobre-dica">{t('Opções com equipe: marque as pessoas que já existem em “Ajustar a equipe”.')}</p>
+            <table className="rp-tabela"><tbody>{govEquipe.map(o => <tr key={o.id}><th scope="row">{t(o.rotulo)}</th><td>{F.m(o.total || 0)}</td>
+              <td>{o.existente ? t('Já existe: {v}', { v: F.m(o.existente) }) : ''} <a href={href.tela('gov-recursos')}>{t('Ajustar a equipe')}</a></td></tr>)}</tbody></table></> : null}
+          {govSem.length ? <><p className="rp9-sobre-dica">{t('Opções sem equipe: a parte de cada uma que já está em algum orçamento, em %.')}</p>
+            <table className="rp-tabela"><tbody>{govSem.map(o => <tr key={o.id}><th scope="row">{t(o.rotulo)}</th><td>{F.m(o.total || 0)}</td>{pago(o)}</tr>)}</tbody></table></> : null}
+          <p className="rp9-sobre-dica">{t('Se uma opção tiver as duas coisas, o relatório conta a maior, nunca a soma.')}</p></> : null}
+        {linhasLit.length ? <><h2 className="rp9-sobre-sub">{t('Educação sobre IA')}</h2>
+          <p className="rp9-sobre-dica">{t('Educação sobre IA: a parte de cada linha que já está em algum orçamento, em %.')}</p>
+          <table className="rp-tabela"><tbody>{linhasLit.map(o => <tr key={o.id}><th scope="row">{t(o.rotulo)}</th><td>{F.m(o.total || 0)}</td>{pago(o)}</tr>)}</tbody></table></> : null}
       </fieldset>
       <p><a className="rp9-sobre-volta" href={href.plano('relatorio-v9')}>{t('Voltar ao relatório')}</a></p>
     </main>

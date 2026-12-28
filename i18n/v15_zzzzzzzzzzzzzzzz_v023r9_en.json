@@ -1341,5 +1341,9 @@
  "Operação nos {per}": "Operation in {per}",
  "Barra escura: elaboração. Barra clara: acompanhamento ou operação.": "Dark bar: drafting. Light bar: follow-up or operation.",
  "O custo foi calculado com todas as opções começando no mês 1. A ordem acima organiza o trabalho e não muda os valores.": "The cost was calculated with all options starting in month 1. The order above organises the work and does not change the amounts.",
- "Alguma etapa passaria do prazo do plano e foi cortada no último mês: vale rever o prazo.": "Some step would go beyond the plan's duration and was cut at the last month: the duration is worth reviewing."
+ "Alguma etapa passaria do prazo do plano e foi cortada no último mês: vale rever o prazo.": "Some step would go beyond the plan's duration and was cut at the last month: the duration is worth reviewing.",
+ "Já existe; o plano prevê atualizá-lo": "Already exists; the plan provides for updating it",
+ "Já existe; marcado para sair do plano, mas o valor ainda está no total": "Already exists; marked to leave the plan, but the amount is still in the total",
+ "Retirar do plano o que já existe: {itens}": "Remove from the plan what already exists: {itens}",
+ "O valor continua no total até a opção ser desmarcada": "The amount stays in the total until the option is unticked"
 }

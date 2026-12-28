@@ -14,6 +14,8 @@ export interface OpcaoFato {
   total: number | null; porFase: Record<string, number>;
   equipe: { papel: string; qtd: number; dedicacao: number; meses: number; custo: number }[];
   meses: number | null; capex: number; opex: number; uso: number;
+  /** governança: parte do custo já coberta por servidores marcados em "Ajustar a equipe" */
+  existente?: number;
   /** meses de elaboração ('Meses de trabalho' da conta); nulo quando a opção não tem essa etapa */
   elaborar?: number | null;
   /** governança: a opção trabalha durante todo o plano (operação contínua) */
@@ -37,6 +39,8 @@ export interface Rel9 {
   jaExiste?: string[];
   /** educação sobre IA: porcentagem do custo de cada linha que já é paga hoje (id → 0..100) */
   jaPago?: Record<string, number>;
+  /** P1.2: item marcado como já existente que também está no plano: retirar, manter para atualizar ou manter como está (padrão) */
+  jaExisteDecisao?: Record<string, 'retirar' | 'atualizar' | 'manter'>;
 }
 export interface Fatos {
   pais: { iso: string; nome: string }; moeda: string; coordenacao: string; inicio: string; cambio: { valor: number | null; data: string };

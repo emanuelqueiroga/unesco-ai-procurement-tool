@@ -72,6 +72,7 @@ export function fatos(s: Estado14): Fatos {
         capex: cent((l.capex as number) || 0), opex: cent((l.opex as number) || 0), uso: cent((l.uso as number) || 0), grau: grauDe(l),
         conta: (l.conta?.partes || []).map(p => ({ rotulo: p.rotulo, valor: p.valor, texto: p.texto })), fontes: [...fontes.entries()].map(([titulo, url]) => ({ titulo, url })), via: viaDe(f, i.id, l.rotulo) };
       if (l.grau !== undefined) op.grau = l.grau;
+      if (l.total !== null && typeof (l as any).desembolso === 'number') op.existente = cent(Math.max(0, (l.total as number) - (l as any).desembolso));
       // prazo: meses de elaboração (conta do motor) e se a opção segue durante todo o plano
       const mt = op.conta.find(x => x.rotulo === 'Meses de trabalho'), mtn = mt ? Number(String(mt.valor).replace(',', '.')) : NaN;
       op.elaborar = Number.isFinite(mtn) && mtn > 0 ? mtn : null;
@@ -175,7 +176,8 @@ export function fatos(s: Estado14): Fatos {
   // dinheiro novo: a cobertura que a governança já registra e a parte já paga informada para a educação sobre IA (rel9)
   const rel9a = ((s.caso as any)?.rel9 || {}) as Rel9;
   const cobGov = (orc.governanca as any)?.existentes || 0;
-  const cobLit = cent(Object.entries(rel9a.jaPago || {}).reduce((n, [id, p]) => n + ((opcoes.find(o => o.id === id)?.total || 0) * Math.min(100, Math.max(0, p)) / 100), 0));
+  // P2.3: por opção vale o maior entre o que "Ajustar a equipe" já cobre e o % informado; nunca a soma dos dois
+  const cobLit = cent(Object.entries(rel9a.jaPago || {}).reduce((n, [id, p]) => { const o = opcoes.find(x => x.id === id); return o ? n + Math.max(0, (o.total || 0) * Math.min(100, Math.max(0, p)) / 100 - (o.existente || 0)) : n; }, 0));
   const informouCobertura = cobGov > 0 || Object.keys(rel9a.jaPago || {}).length > 0;
   const adicionaisDet = adicionais.map(a => { const l = orc[a.frente]!.itens.find(i => i.id === 'adicionais')?.linhas.find(x => x.chave === a.chave); const m = /^([\d.,]+)\s*%/.exec(String(l?.memoria || '')); return { ...a, pct: m ? Number(lerNumero(m[1])) : null }; });
   const rel9 = ((s.caso as any)?.rel9 && (s.caso as any).rel9.versao === 1 ? (s.caso as any).rel9 : { versao: 1 }) as Rel9;

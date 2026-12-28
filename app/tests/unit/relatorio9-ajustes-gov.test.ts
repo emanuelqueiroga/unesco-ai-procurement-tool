@@ -190,3 +190,31 @@ describe('ajustes do relatório dinâmico · lote 5 (P2.1, cronograma)', () => {
     expect(gg.linhas).toHaveLength(3); expect(gg.linhas[0].depois).toBeTruthy();
   });
 });
+
+describe('ajustes do relatório dinâmico · lote 6 (P1.2 e P2.3)', () => {
+  const marca = (dec?: string) => (c: any) => { c.caso.rel9 = { versao: 1, jaExiste: [ID.guia], ...(dec ? { jaExisteDecisao: { [ID.guia]: dec } } : {}) }; };
+  const linhaGuia = (m: ModeloRelatorio) => (sec(m, 'contexto', 'existe')!.blocos.find(b => b.k === 'tabela') as any).linhas.find((l: string[]) => l[0].startsWith('Diretrizes de contratação'));
+  it('P1.2: item já existente e no plano: manter como está é o padrão; atualizar e retirar mudam o texto; o total não muda', () => {
+    expect(linhaGuia(rel(marca()).m)[2]).toBe('Tratado como já existente: não precisa entrar no plano');
+    expect(linhaGuia(rel(marca('atualizar')).m)[2]).toBe('Já existe; o plano prevê atualizá-lo');
+    const { m, f } = rel(marca('retirar'));
+    expect(linhaGuia(m)[2]).toMatch(/marcado para sair do plano/);
+    expect(texto(sec(m, 'anexos', 'pendencias'))).toContain('Retirar do plano o que já existe: diretrizes de contratação');
+    expect(f.total).toBe(4624136.44);
+    expect(texto(sec(rel(marca('atualizar')).m, 'anexos', 'pendencias'))).not.toContain('Retirar do plano');
+  });
+  it('P2.3: % já pago numa opção de governança sem equipe entra no dinheiro novo', () => {
+    const hosp = 'g22.' + 'hospedagem-segura-e-armazenamento-de-dados';
+    const { f } = rel(c => { c.caso.rel9 = { versao: 1, jaPago: { [hosp]: 50 } }; });
+    expect(f.coberto).toBe(504005.42); expect(f.novo).toBe(4120131.02);
+  });
+  it('P2.3: com equipe já existente e % informado, conta o maior, nunca a soma', () => {
+    const pol = 'g13.politicas-de-uso-de-ia-por-professores-e-estudantes';
+    const coord = (pct?: number) => (c: any) => { c.ctx.govOrcamento.itens.g13.custos = { 'politicas-de-uso-de-ia-por-professores-e-estudantes': { papeis: { 'Coordenação': { existente: true } } } };
+      if (pct !== undefined) c.caso.rel9 = { versao: 1, jaPago: { [pol]: pct } }; };
+    const so = rel(coord()).f; expect(so.opcoes.find(o => o.id === pol)!.existente).toBe(10106.67); expect(so.coberto).toBe(10106.67);
+    expect(rel(coord(5)).f.coberto).toBe(10106.67);           // 5% = 4.123,85 < equipe: fica a equipe
+    expect(rel(coord(50)).f.coberto).toBe(41238.5);           // 50% = 41.238,50 > equipe: fica o %, sem somar
+    expect(rel(coord(50)).f.total).toBe(4624136.44);
+  });
+});

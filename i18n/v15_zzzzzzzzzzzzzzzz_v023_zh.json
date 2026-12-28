@@ -1866,5 +1866,11 @@
  "Escolas alcançadas pelo plano": "计划覆盖的学校",
  "Vazio = {v} ({o}). Vale para todas as opções que custam por escola.": "留空 = {v}（{o}）。适用于所有按学校计算成本的选项。",
  "informado na tela das fases": "在阶段页面中填写",
- "(página {n})": "（第 {n} 页）"
+ "(página {n})": "（第 {n} 页）",
+ "desmarcar a opção": "取消勾选该选项",
+ "Este item também está no plano. O que fazer?": "该项也在计划中。如何处理？",
+ "Já existe: {v}": "已有：{v}",
+ "Opções com equipe: marque as pessoas que já existem em “Ajustar a equipe”.": "有团队的选项：在“调整团队”中标记已有人员。",
+ "Opções sem equipe: a parte de cada uma que já está em algum orçamento, em %.": "无团队的选项：每项已列入某项预算的比例（%）。",
+ "Se uma opção tiver as duas coisas, o relatório conta a maior, nunca a soma.": "如果一个选项两者都有，报告取较大者，绝不相加。"
 }

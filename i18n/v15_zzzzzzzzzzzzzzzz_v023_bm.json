@@ -1872,5 +1872,11 @@
  "Escolas alcançadas pelo plano": "Schools reached by the plan",
  "Vazio = {v} ({o}). Vale para todas as opções que custam por escola.": "Empty = {v} ({o}). Applies to all options costed per school.",
  "informado na tela das fases": "entered on the phases screen",
- "(página {n})": "(page {n})"
+ "(página {n})": "(page {n})",
+ "desmarcar a opção": "untick the option",
+ "Este item também está no plano. O que fazer?": "This item is also in the plan. What should be done?",
+ "Já existe: {v}": "Already exists: {v}",
+ "Opções com equipe: marque as pessoas que já existem em “Ajustar a equipe”.": "Options with a team: mark the people who already exist in “Adjust the team”.",
+ "Opções sem equipe: a parte de cada uma que já está em algum orçamento, em %.": "Options without a team: the share of each one already in some budget, in %.",
+ "Se uma opção tiver as duas coisas, o relatório conta a maior, nunca a soma.": "If an option has both, the report counts the larger one, never the sum."
 }
