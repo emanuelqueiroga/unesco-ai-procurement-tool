@@ -142,3 +142,13 @@
   .rp-versoes { flex-wrap: wrap; margin-inline-start: 0; }
   .rp-barra-acoes { padding: 10px 14px; gap: 8px 14px; }
 }
+
+/* QA (WCAG AA): o sobretítulo da capa precisa de contraste 4,5:1 sobre o azul */
+.rp-v8 .rp1-capa .rp-kicker { color: #e6f0f9; }
+
+/* QA (390 px): as tabelas da tela "Sobre o seu plano" não alargam a página */
+@media (max-width: 640px) {
+  .rp9-sobre .rp-tabela { display: block; max-inline-size: 100%; overflow-x: auto; }
+  .rp9-sobre .rp-tabela th { overflow-wrap: anywhere; }
+  .rp9-sobre input[type="number"] { inline-size: 4.5em; }
+}

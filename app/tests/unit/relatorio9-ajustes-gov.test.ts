@@ -146,7 +146,7 @@ describe('ajustes do relatório dinâmico · lote 4 (P2.2 e P2.4)', () => {
     expect(tx).toContain('Durante todo o plano (24 meses)');
     expect(tx).not.toContain('Ao longo de 24 meses');
     const q = (d: string) => (rel().m.capitulos.find(c => c.id === d)!.secoes[0].blocos.find(b => b.k === 'q5') as any).itens[4].txt;
-    expect(q('G21')).toBe('Elaboração do mês 1 ao mês 8; operação e acompanhamento até o mês 24.');
+    expect(q('G21')).toBe('Elaboração do mês 1 ao mês 8; acompanhamento até o mês 24.');
     expect(q('G22')).toBe('Elaboração do mês 9 ao mês 14; operação e acompanhamento até o mês 24.');
     const r = sec(rel().m, 'resumo', 'abertura')!.blocos.find(b => b.k === 'q5') as any;
     expect(r.itens[4].txt).toBe('Elaboração do mês 1 ao mês 14; operação e acompanhamento até o mês 24. Início: a definir.');
@@ -290,5 +290,18 @@ describe('ajustes do relatório dinâmico · rodada 2', () => {
   });
   it('R12: data da cotação no formato do idioma', () => {
     expect(nb(sec(rel().m, 'anexos', 'orcamento'))).toContain('cotação de 28 de dezembro de 2026');
+  });
+});
+
+describe('ajustes do relatório dinâmico · teste exaustivo', () => {
+  it('plano curto: as opções que só operariam depois do fim aparecem nas pendências, com o motivo', () => {
+    const { m } = rel(c => { c.ctx.govOrcamento.duracao = 12; });
+    expect(texto(sec(m, 'anexos', 'pendencias'))).toContain('Começaria depois do mês 12: inventário e curadoria de dados e hospedagem segura e armazenamento de dados');
+  });
+  it('o gasto por período segue o cronograma: a nuvem só entra no segundo ano', () => {
+    const so = rel(soNuvem).f.porAno, gov = rel().f.porAno;
+    expect(Math.abs(so[0].valor - so[1].valor)).toBeLessThan(1);           // sem dependência: igual nos dois anos
+    expect(gov[1].valor).toBeGreaterThan(gov[0].valor * 0.7);                // com dependência: a nuvem pesa no segundo ano
+    expect(Math.round((gov[0].valor + gov[1].valor) * 100)).toBe(Math.round(rel().f.total! * 100));
   });
 });

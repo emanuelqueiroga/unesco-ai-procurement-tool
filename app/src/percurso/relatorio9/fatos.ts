@@ -126,8 +126,10 @@ export function fatos(s: Estado14): Fatos {
     for (const i of orc.governanca.itens) if (i.id !== 'adicionais') for (const l of i.linhas) {
       if (l.total === null) continue;
       const mm = Array(H).fill(0) as number[]; let soma = 0;
-      for (const p of l.time || []) { const n = (p as any).mesesDentro || p.meses || H, a = ((p as any).inicio || 1) - 1; for (let k = a; k < Math.min(H, a + n); k++) mm[k] += (p.custo || 0) / n; soma += p.custo || 0; }
-      for (let k = 0; k < H; k++) mm[k] += (l.total - soma) / H;
+      // rodada 2: o gasto segue o cronograma. A equipe começa quando a opção começa; nuvem, máquinas e curadoria, nos meses de operação
+      const ps = (orc.governanca as any).cronograma?.[i.id + '.' + chaveOpcao(l.rotulo)], desl = ps ? ps.de - 1 : 0, op0 = ps && ps.opera > 1 ? Math.min(H, ps.opera) - 1 : 0;
+      for (const p of l.time || []) { const n = (p as any).mesesDentro || p.meses || H, a = Math.min(H - 1, ((p as any).inicio || 1) - 1 + desl); const ate = Math.min(H, a + n), q = ate - a; for (let k = a; k < ate; k++) mm[k] += (p.custo || 0) / q; soma += p.custo || 0; }
+      for (let k = op0; k < H; k++) mm[k] += (l.total - soma) / (H - op0);
       const parte = l.total ? ((l as any).pessoas ?? l.total) / l.total : 0;
       for (let k = 0; k < H; k++) { dir[k] += mm[k]; pes[k] += mm[k] * parte; }
     }

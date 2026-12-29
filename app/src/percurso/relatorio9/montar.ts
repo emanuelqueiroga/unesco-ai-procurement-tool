@@ -55,6 +55,13 @@ function linhasExemplo(o: OpcaoFato, F: Fmt): string[][] {
   }
   const resto = Math.round((tot - soma) * 100) / 100;
   if (Math.abs(resto) >= 0.01) add(t(FIN.outrosComponentes), '', resto);
+  // QA: o que se lê também soma o total. Valores arredondados na moeda (sem centavos, por exemplo) podem diferir
+  // em uma unidade; a diferença vai para a maior linha (método dos maiores restos, como nos anexos)
+  const vis = linhas.map(l => lerMoeda(l[2]) || 0), totVis = lerMoeda(F.m(tot));
+  if (totVis !== null && linhas.length) {
+    const dif = Math.round((totVis - vis.reduce((n, x) => n + x, 0)) * 100) / 100;
+    if (Math.abs(dif) >= 0.005) { const i = vis.indexOf(Math.max(...vis)); linhas[i][2] = F.m(Math.round((vis[i] + dif) * 100) / 100); }
+  }
   return linhas;
 }
 /** a primeira variante que o motor consegue preencher por inteiro (a última serve de reserva) */
@@ -83,7 +90,8 @@ function prazoOpcao(o: OpcaoFato, F: Fmt, M: number): string {
 function quandoGov(ops: OpcaoFato[], fim: number, F: Fmt): string {
   if (!ops.length) return preencher(ROT.quandoContinuo, { fim: F.n(fim) });
   const ps = ops.map(o => passoOpcao(o, fim)), de = Math.min(...ps.map(p => p.de)), e = Math.max(0, ...ps.map(p => p.elabAte || 0)), ult = Math.max(...ps.map(p => p.ate));
-  if (e && ult > e) return preencher(ROT.quandoElabAcomp, { de: F.n(de), e: F.n(e), fim: F.n(ult) });
+  const opera = ps.some(p => p.tipo === 'operacao' || p.seg?.tipo === 'operacao');
+  if (e && ult > e) return preencher(opera ? ROT.quandoElabAcomp : ROT.quandoElabSoAcomp, { de: F.n(de), e: F.n(e), fim: F.n(ult) });
   if (e) return preencher(ROT.quandoElab, { de: F.n(de), e: F.n(e) });
   return de === 1 ? preencher(ROT.quandoContinuo, { fim: F.n(ult) }) : preencher(ROT.quandoOpera, { de: F.n(de), fim: F.n(ult) });
 }
@@ -194,7 +202,7 @@ class Montador {
     const op = (id: string) => OPCOES[id];
     const oque = comCusto.filter(o => op(o.id)?.resumo).map(o => preencherOu(op(o.id).resumo!, v, minuscula(t(o.rotulo))));
     const porQue = pais?.porQue?.[d] ? this.p(pais.porQue[d]!.txt, v, pais.porQue[d]!.fontes)[0] as any : null;
-    const quando = d.startsWith('G') ? quandoGov(comCusto, f.mesesGov, F) : f.fases.length > 1 ? preencher(ROT.quandoPiloto, { de: String(f.fases[0].de), ate: String(f.fases[0].ate), fim: String(f.fases[f.fases.length - 1].ate) })
+    const quando = d.startsWith('G') ? quandoGov(comCusto, f.mesesGov, F) : f.fases.length > 1 ? preencher(d === 'A11' ? ROT.quandoPiloto : ROT.quandoPilotoAlcance, { de: String(f.fases[0].de), ate: String(f.fases[0].ate), fim: String(f.fases[f.fases.length - 1].ate) })
       : preencher(ROT.quandoSemPiloto, { fim: String(d.startsWith('A') ? f.mesesLit : f.mesesGov) });
     const quanto = comCusto.length ? (v.porUnidade ? preencher(ROT.quantoUnidade, { total: v.totalDesafio, porUnidade: v.porUnidade, unidade: (v as any).unidade }) : preencher(ROT.quantoSo, { total: v.totalDesafio })) : t(ROT.aDefinir);
     const resp5 = [porQue ? porQue.txt : preencher(C.porQue, v), oque.length ? maiuscula(listaFrase(oque)) + '.' : t(ROT.aDefinir), preencher(C.onde, v),
@@ -358,7 +366,7 @@ class Montador {
     if (pais?.resumo?.onde) onde.push(...this.p(pais.resumo.onde.txt, v, pais.resumo.onde.fontes));
     onde.push({ k: 'p', txt: preencher(RES.ondeTxt, { estudantes: F.n(f.escala.estudantes.v || 0), professores: F.n(f.escala.professores.v || 0) }) + ' ' + preencher(RES.ondeEscolas, { escolas: F.n(f.escala.escolas.v || 0) }) }, ...this.fraseB('F7', v, true));
     sec('onde', RES.onde, onde, RES.chamadaOnde);
-    sec('quem', RES.quem, [{ k: 'tabela', cab: RES.tabQuem.map(x => t(x)), larg: ['18%', '47%', '35%'], linhas: (f.fases.length > 1 ? RES.quemLinhas : RES.quemLinhasSemFases).map(l => l.map(x => preencher(x, { coord, executores: execTxt }))) }]);
+    sec('quem', RES.quem, [{ k: 'tabela', cab: RES.tabQuem.map(x => t(x)), larg: ['18%', '47%', '35%'], linhas: (f.fases.length > 1 ? RES.quemLinhas : RES.quemLinhasSemFases).map(l => l.map(x => preencher(x, { coord, executores: x.includes('{executores}') ? maiuscula(execTxt) : execTxt }))) }]); // célula de tabela começa com maiúscula (P3.7)
     const meses = Math.max(f.mesesGov, f.mesesLit), gantt: { rotulo: string; de: number; ate: number; forte?: boolean; marco?: string; depois?: { de: number; ate: number } }[] = [];
     // P2.1: uma linha por desafio de governança (barra escura: elaboração; clara: acompanhamento)
     const crono = this.cronograma();
@@ -693,6 +701,9 @@ class Montador {
     const retirar = (R.jaExiste || []).filter(id => R.jaExisteDecisao?.[id] === 'retirar' && f.opcoes.some(o => o.id === id));
     if (retirar.length) pend.push(P.retirar.map(x => preencher(x, { itens: listaFrase(retirar.map(id => minuscula(t(rotuloCatalogo(id))))) })));
     if (f.escala.escolas.origem === 'referencia' && f.desafios.some(d => d.startsWith('A'))) pend.push(P.escolas);
+    // QA: opção que só operaria depois do fim do plano (o motor deixa sem valor, com aviso)
+    const fora = f.opcoes.filter(o => o.total === null && o.passo?.excede);
+    if (fora.length) pend.push(P.depoisDoFim.map(x => preencher(x, { itens: listaFrase(fora.map(o => minuscula(t(o.rotulo)))), fim: String(f.mesesGov) })));
     if (f.faltam) pend.push(P.faltam);
     pend.push(P.partida);
     sec('pendencias', A.pendencias, [{ k: 'tabela', cab: A.tabPendencias.map(x => t(x)), larg: ['48%', '52%'], linhas: pend.map(l => l.map(x => preencher(x, { n: String(f.faltam) }))) }, { k: 'nota', txt: t(A.pendNota) }]);

@@ -1373,5 +1373,9 @@
  "Todos os nacionais até o mês {mes.inventario}": "All national ones by month {mes.inventario}",
  "Faltam {falta}. Não há corte recomendado: o que resta no plano protege direitos e dados ou destrava o resto. Vale rever o prazo, quem executa ou o recurso.": "{falta} is missing. No cut is recommended: what remains in the plan protects rights and data or unlocks the rest. It is worth reviewing the timeline, who implements it or the funding.",
  "Faltam {falta}. As maiores reduções possíveis são: {reducoes}.{perdas}": "{falta} is missing. The largest possible reductions are: {reducoes}.{perdas}",
- "Operação ou acompanhamento": "Operation or follow-up"
+ "Operação ou acompanhamento": "Operation or follow-up",
+ "Elaboração do mês {de} ao mês {e}; acompanhamento até o mês {fim}.": "Drafting from month {de} to month {e}; follow-up until month {fim}.",
+ "Piloto nos meses {de} a {ate}; alcance completo até o mês {fim}.": "Pilot in months {de} to {ate}; full reach by month {fim}.",
+ "Começaria depois do mês {fim}: {itens}": "Would start after month {fim}: {itens}",
+ "O que essas opções precisam só fica pronto depois do fim do plano. Aumente a duração ou mude a ordem": "What these options need is only ready after the end of the plan. Extend the duration or change the order"
 }

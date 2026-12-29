@@ -124,6 +124,7 @@ export const ANX = {
     retirar: ['Retirar do plano o que já existe: {itens}', 'O valor continua no total até a opção ser desmarcada'],
     escolas: ['Número de escolas alcançadas', 'O cálculo usa uma estimativa, que muda o custo do apoio às escolas'],
     faltam: ['{n} valores sem preço no cálculo', 'O total é um mínimo até esses valores serem informados'],
+    depoisDoFim: ['Começaria depois do mês {fim}: {itens}', 'O que essas opções precisam só fica pronto depois do fim do plano. Aumente a duração ou mude a ordem'],
     partida: ['Ponto de partida dos indicadores', 'Sem ele, não se mede avanço'],
   } as Record<string, string[]>,
   pendNota: 'As respostas entram pela tela “Sobre o seu plano”, que fica ligada a este relatório.',
