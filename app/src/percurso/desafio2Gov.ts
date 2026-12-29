@@ -58,10 +58,18 @@ const centavos = (v: number) => Math.round(v * 100) / 100;
 const pos = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
 const naoNeg = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 
+/** v022.2.2 (rodada 2, R6): mês em que começa a operação contínua de cada opção, pelo cronograma do plano
+ *  (cronogramaGov). Vazio = tudo a partir do mês 1. Preenchido só durante orcamentoV16. */
+let OPERA: Record<string, number> = {};
+export function comOperaD2<T>(m: Record<string, number>, fn: () => T): T { const ant = OPERA; OPERA = m; try { return fn(); } finally { OPERA = ant; } }
+
 /** Custo da opção do desafio 2: equipe (quando há) + partes, separado em CapEx e OpEx. */
 export function calcularD2(s: Pick<Estado14, 'ctx'>, rotulo: string, salvo: CustoSalvo, fases: FaseCalc[], taxa: number | null,
   fmt: (v: number) => string, num: (v: number) => string, moeda?: string): LinhaOpcao {
-  const H = fases.reduce((n, x) => n + x.meses, 0), q = salvo.q || {}, esc = salvo.escolha || {};
+  // H = meses de operação contínua (nuvem, máquinas, curadoria, serviços): do mês em que a opção passa a operar,
+  // pelo cronograma, até o fim do plano. Valores por ano informados pela pessoa seguem o plano inteiro (Hplano).
+  const Hplano = fases.reduce((n, x) => n + x.meses, 0), inicioOp = Math.max(1, OPERA[rotulo] || 1), H = Math.max(0, Hplano - inicioOp + 1);
+  const q = salvo.q || {}, esc = salvo.escolha || {};
   const iso = (s as any).caso?.pais as string | undefined;
   const usd = (v: number) => taxa === null ? null : v * taxa;
   const taxaEUR = (getTabelaMoedas() as any)?.taxas?.EUR as number | undefined;
@@ -74,8 +82,8 @@ export function calcularD2(s: Pick<Estado14, 'ctx'>, rotulo: string, salvo: Cust
   const numero = (id: string, r: string, opts: Partial<EntradaD2> = {}) => { entradas.push({ id, rotulo: t(r), tipo: 'numero', valor: naoNeg(q[id]) ? q[id] : '', decimais: true, ...opts }); return naoNeg(q[id]) ? q[id] : null; };
   const add = (p: Parte) => { if (p.valor !== null) p.valor = centavos(p.valor); partes.push(p); };
   const maquinas = (id: string, r: string, n: number, classe: Classe, extra: FonteConta[] = []) => add({ id, rotulo: t(r), classe, estimado: true,
-    valor: usd(n * vmMes * H), texto: t('{n} máquinas virtuais (2 núcleos, 8 GB) × {p} por hora × 730 horas × {h} meses', { n: n2(n), p: usdF(PRECOS_NUVEM.vmHora), h: n2(H) }), fontes: [FONTES_D2.azure, ...extra] });
-  const anual = (id: string, r: string, classe: Classe, valorAno: number | null) => { if (valorAno !== null && valorAno > 0) add({ id, rotulo: t(r), classe, estimado: false, valor: valorAno * H / 12, texto: t('{v} por ano, informado por você, × {h} meses', { v: fmt(valorAno), h: n2(H) }), fontes: [] }); };
+    valor: usd(n * vmMes * H), texto: t(n === 1 ? '{n} máquina virtual (2 núcleos, 8 GB) × {p} por hora × 730 horas × {h} meses' : '{n} máquinas virtuais (2 núcleos, 8 GB) × {p} por hora × 730 horas × {h} meses', { n: n2(n), p: usdF(PRECOS_NUVEM.vmHora), h: n2(H) }), fontes: [FONTES_D2.azure, ...extra] });
+  const anual = (id: string, r: string, classe: Classe, valorAno: number | null) => { if (valorAno !== null && valorAno > 0) add({ id, rotulo: t(r), classe, estimado: false, valor: valorAno * Hplano / 12, texto: t('{v} por ano, informado por você, × {h} meses', { v: fmt(valorAno), h: n2(Hplano) }), fontes: [] }); };
   const total1 = (id: string, r: string, classe: Classe, valor: number | null) => { if (valor !== null && valor > 0) add({ id, rotulo: t(r), classe, estimado: false, valor, texto: t('valor total informado por você'), fontes: [] }); };
   const diaria = (c: { valor: number }) => c.valor * 12 / XROAD.diasAno;
   // v018.1: sugestões pelo tamanho da rede (matrículas do país)
@@ -211,6 +219,8 @@ export function calcularD2(s: Pick<Estado14, 'ctx'>, rotulo: string, salvo: Cust
   const classeEq: Classe = OPCOES_D2[rotulo]?.equipe || 'opex';
   if (base) falta.unshift(...base.falta);
   if (partes.some(p => p.valor === null)) falta.push(t('câmbio ou salário de referência'));
+  // R6: a operação começaria depois do fim do plano: aviso (pendência), nunca custo zero
+  if (inicioOp > Hplano && partes.length) falta.push(t('a operação começaria no mês {m}, depois do fim do plano ({h} meses): reveja a duração ou a ordem', { m: inicioOp, h: Hplano }));
   const somaPartes = (c?: Classe) => partes.filter(p => p.valor !== null && (!c || p.classe === c)).reduce((n, p) => n + (p.valor as number), 0);
   const ok = !falta.length;
   const totEq = base?.total ?? 0;
@@ -222,8 +232,9 @@ export function calcularD2(s: Pick<Estado14, 'ctx'>, rotulo: string, salvo: Cust
   const somaPessoas = (c?: Classe) => partes.filter(p => p.pessoas && p.valor !== null && (!c || p.classe === c)).reduce((n, p) => n + (p.valor as number), 0);
   const pessoas = ok ? centavos(totEq + somaPessoas()) : null, pessoasCapex = ok ? centavos((classeEq === 'capex' ? totEq : 0) + somaPessoas('capex')) : null;
   const porFase: Record<string, number> = {};
-  if (total !== null) { let resto = total; fases.forEach((x, i) => { const v = i === fases.length - 1 ? centavos(resto) : centavos(total * x.meses / (H || 1)); porFase[x.id] = v; resto -= v; }); }
+  if (total !== null) { let resto = total; fases.forEach((x, i) => { const v = i === fases.length - 1 ? centavos(resto) : centavos(total * x.meses / (Hplano || 1)); porFase[x.id] = v; resto -= v; }); }
   const contaPartes: ParteConta[] = [...(base?.conta?.partes || [])];
+  if (inicioOp > 1 && partes.length) contaPartes.unshift({ rotulo: t('Meses de operação'), valor: n2(H), texto: t('do mês {a} ao mês {b}: a operação começa quando o que esta opção precisa está pronto (cronograma do plano)', { a: inicioOp, b: Hplano }), fontes: [] });
   if (base?.total != null) contaPartes.unshift({ rotulo: t('Equipe de referência') + ' (' + rotuloClasse(classeEq) + ')', valor: fmt(base.total), texto: base.conta?.formula || '', fontes: [] });
   for (const p of partes) contaPartes.push({ rotulo: p.rotulo + ' (' + rotuloClasse(p.classe) + ')', valor: p.valor === null ? '—' : fmt(p.valor), texto: p.texto, fontes: p.fontes });
   const formula = total === null ? '' : [base?.total != null ? t('equipe') + ' ' + fmt(base.total) : '', ...partes.filter(p => p.valor !== null).map(p => p.rotulo.toLocaleLowerCase() + ' ' + fmt(p.valor as number))].filter(Boolean).join(' + ') + ' = ' + fmt(total)

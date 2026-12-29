@@ -1872,5 +1872,9 @@
  "Já existe: {v}": "已有：{v}",
  "Opções com equipe: marque as pessoas que já existem em “Ajustar a equipe”.": "有团队的选项：在“调整团队”中标记已有人员。",
  "Opções sem equipe: a parte de cada uma que já está em algum orçamento, em %.": "无团队的选项：每项已列入某项预算的比例（%）。",
- "Se uma opção tiver as duas coisas, o relatório conta a maior, nunca a soma.": "如果一个选项两者都有，报告取较大者，绝不相加。"
+ "Se uma opção tiver as duas coisas, o relatório conta a maior, nunca a soma.": "如果一个选项两者都有，报告取较大者，绝不相加。",
+ "{n} máquina virtual (2 núcleos, 8 GB) × {p} por hora × 730 horas × {h} meses": "{n} 台虚拟机（2 核，8 GB）× 每小时 {p} × 730 小时 × {h} 个月",
+ "Meses de operação": "运行月数",
+ "do mês {a} ao mês {b}: a operação começa quando o que esta opção precisa está pronto (cronograma do plano)": "从第 {a} 个月到第 {b} 个月：此选项所需的条件就绪后开始运行（计划时间表）",
+ "a operação começaria no mês {m}, depois do fim do plano ({h} meses): reveja a duração ou a ordem": "运行将在第 {m} 个月开始，晚于计划结束（{h} 个月）：请调整时长或顺序"
 }

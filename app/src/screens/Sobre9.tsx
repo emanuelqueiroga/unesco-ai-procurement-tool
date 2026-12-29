@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { useCaso } from '../store/caso';
 import { t } from '../percurso/textos';
 import { href } from '../percurso/rota';
+import { telaOpcoesGov } from '../store/perguntas';
 import { lerNumero } from '../domain';
 import { fatos } from '../percurso/relatorio9/fatos';
 import { regras } from '../percurso/relatorio9/regras';
@@ -66,7 +67,7 @@ export function PaginaSobre9() {
             <p>{t('Este item também está no plano. O que fazer?')}</p>
             {(['retirar', 'atualizar', 'manter'] as const).map(k => <label key={k}><input type="radio" name={'dec-' + id} checked={(decisao[id] || 'manter') === k}
               onChange={() => gravar({ jaExisteDecisao: { ...decisao, [id]: k } })} /> {t(k === 'retirar' ? 'Retirar do plano' : k === 'atualizar' ? 'Manter para atualizar' : 'Manter como está')}
-              {k === 'retirar' ? <> · <a href={href.tela('gov-opcoes')}>{t('desmarcar a opção')}</a></> : null}</label>)}
+              {k === 'retirar' ? <> · <a href={href.tela(telaOpcoesGov(id.split('.')[0]))}>{t('desmarcar a opção')}</a></> : null}</label>)}
           </div> : null}</div>)
           : <p>{t('Nenhum item: o plano não depende de outra opção.')}</p>}
       </fieldset>
@@ -76,7 +77,7 @@ export function PaginaSobre9() {
           <h2 className="rp9-sobre-sub">{t('Governança')}</h2>
           {govEquipe.length ? <><p className="rp9-sobre-dica">{t('Opções com equipe: marque as pessoas que já existem em “Ajustar a equipe”.')}</p>
             <table className="rp-tabela"><tbody>{govEquipe.map(o => <tr key={o.id}><th scope="row">{t(o.rotulo)}</th><td>{F.m(o.total || 0)}</td>
-              <td>{o.existente ? t('Já existe: {v}', { v: F.m(o.existente) }) : ''} <a href={href.tela('gov-recursos')}>{t('Ajustar a equipe')}</a></td></tr>)}</tbody></table></> : null}
+              <td>{o.existente ? t('Já existe: {v}', { v: F.m(o.existente) }) : ''} <a href={href.tela(telaOpcoesGov(o.categoria))}>{t('Ajustar a equipe')}</a></td></tr>)}</tbody></table></> : null}
           {govSem.length ? <><p className="rp9-sobre-dica">{t('Opções sem equipe: a parte de cada uma que já está em algum orçamento, em %.')}</p>
             <table className="rp-tabela"><tbody>{govSem.map(o => <tr key={o.id}><th scope="row">{t(o.rotulo)}</th><td>{F.m(o.total || 0)}</td>{pago(o)}</tr>)}</tbody></table></> : null}
           <p className="rp9-sobre-dica">{t('Se uma opção tiver as duas coisas, o relatório conta a maior, nunca a soma.')}</p></> : null}

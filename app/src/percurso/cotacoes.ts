@@ -14,7 +14,9 @@ const EMBUTIDA = moedas as TabelaMoedas;
 const CHAVE = 'aiep-cotacoes-dia-v1';
 const FONTE_ER = EMBUTIDA.fonte;   // "ExchangeRate-API (open.er-api.com), taxas de referência com base em USD"
 const FONTE_FA = 'currency-api (Fawaz Ahmed), taxas de referência com base em USD';
-const hoje = () => new Date().toISOString().slice(0, 10);
+/** Rodada 2 (R12): a data da cotação no fuso de quem usa (antes, em UTC, aparecia o dia seguinte à noite). */
+const dataLocal = (d: Date) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const hoje = () => dataLocal(new Date());
 
 function lerGuardada(): Guardada | null {
   try {
@@ -40,7 +42,7 @@ async function json(url: string, sinal: AbortSignal) {
 async function exchangeRateApi(sinal: AbortSignal): Promise<TabelaMoedas> {
   const j = await json('https://open.er-api.com/v6/latest/USD', sinal);
   if (j?.result !== 'success' || !j.rates || !j.time_last_update_unix) throw new Error('ExchangeRate-API sem taxas');
-  return { fonte: FONTE_ER, data: new Date(j.time_last_update_unix * 1000).toISOString().slice(0, 10), taxas: j.rates };
+  return { fonte: FONTE_ER, data: dataLocal(new Date(j.time_last_update_unix * 1000)), taxas: j.rates };
 }
 async function currencyApi(sinal: AbortSignal): Promise<TabelaMoedas> {
   let erro: unknown = null;

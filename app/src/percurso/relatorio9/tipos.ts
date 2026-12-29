@@ -20,6 +20,8 @@ export interface OpcaoFato {
   elaborar?: number | null;
   /** governança: a opção trabalha durante todo o plano (operação contínua) */
   continuo?: boolean;
+  /** cronograma do motor (rodada 2): início, fim da elaboração e mês em que começa a operação contínua (nulo se não opera) */
+  passo?: { de: number; elabAte: number | null; operaDe: number | null; excede: boolean };
   grau: Grau; conta: { rotulo: string; valor: string; texto: string }[];
   /** categoria l11: muda a escala, não tem valor próprio */
   semCusto?: 'parametro';

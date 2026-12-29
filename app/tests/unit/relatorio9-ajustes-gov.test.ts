@@ -1,5 +1,6 @@
 // Relatório dinâmico: ajustes pedidos depois do teste só com governança (lista "Ajustes do relatório dinâmico:
-// governança"). Caso de referência: Brasil, só governança, as 9 opções, R$ 4.624.136,44 em 24 meses.
+// governança"). Caso de referência: Brasil, só governança, as 9 opções, R$ 3.535.506,62 em 24 meses (R$ 4.624.136,44 antes da rodada 2:
+// nuvem e curadoria passaram a ser pagas só nos meses de operação do cronograma).
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import caso from '../fixtures/relatorio9/caso-demo.json';
 import cotacoes from '../fixtures/relatorio9/cotacoes-2026-12-28.json';
@@ -23,13 +24,14 @@ const nada = () => undefined;
 const sec = (m: ModeloRelatorio, c: string, s: string) => m.capitulos.find(x => x.id === c)?.secoes.find(x => x.id === s);
 const texto = (x: unknown) => JSON.stringify(x);
 const soNuvem = (c: any) => { c.ctx.problemas = ['G22']; c.ctx.govOrcamento.categorias = ['g22']; c.ctx.govOrcamento.itens = { g22: { opcoes: ['Hospedagem segura e armazenamento de dados'] } }; };
+const soInventario = (c: any) => { c.ctx.problemas = ['G22']; c.ctx.govOrcamento.categorias = ['g21']; c.ctx.govOrcamento.itens = { g21: { opcoes: ['Inventário e curadoria de dados'] } }; };
 const soPolitica = (c: any) => { c.ctx.problemas = ['G21']; c.ctx.govOrcamento.categorias = ['g13']; c.ctx.govOrcamento.itens = { g13: { opcoes: ['Políticas de uso de IA por professores e estudantes'] } }; };
 
 beforeAll(() => { setTabelaMoedas(cotacoes as any); });
 afterEach(() => { setTabelaMoedas(cotacoes as any); });
 
 describe('ajustes do relatório dinâmico · prioridade 1', () => {
-  it('caso de referência: R$ 4.624.136,44 em 24 meses', () => { const { f } = rel(); expect(f.total).toBe(4624136.44); expect(f.mesesGov).toBe(24); });
+  it('caso de referência: R$ 3.535.506,62 em 24 meses', () => { const { f } = rel(); expect(f.total).toBe(3535506.62); expect(f.mesesGov).toBe(24); });
   it('P1.1: em todo exemplo de "como o custo é calculado", as linhas somam o total', () => {
     for (const [base, aj] of [[gov, undefined], [gov, soNuvem], [gov, soPolitica], [nada, undefined]] as const) {
       const { m } = rel(aj as any, base as any);
@@ -41,7 +43,7 @@ describe('ajustes do relatório dinâmico · prioridade 1', () => {
       }
     }
     // inventário: equipe, curadoria contínua e catálogo
-    const inv = texto(sec(rel().m, 'financas', 'conta'));
+    const inv = texto(sec(rel(soInventario).m, 'financas', 'conta'));
     expect(inv).toContain('Curadoria contínua'); expect(inv).toContain('Catálogo de dados');
   });
   it('P1.6: custo por estudante nunca aparece como zero e é igual no sumário e nas finanças', () => {
@@ -136,15 +138,19 @@ describe('ajustes do relatório dinâmico · lote 3 (P1.5, P1.7 e textos)', () =
 });
 
 describe('ajustes do relatório dinâmico · lote 4 (P2.2 e P2.4)', () => {
-  it('P2.2: prazo em meses de elaboração e acompanhamento, vindo da conta', () => {
+  it('P2.2 e R2: prazos em meses do cronograma, iguais em fichas, capítulos e sumário', () => {
     const tx = texto(rel().m);
-    expect(tx).toContain('6 meses de elaboração; acompanhamento até o mês 12');
+    expect(tx).toContain('Elaboração nos meses 1 a 6; acompanhamento até o mês 12');
+    expect(tx).toContain('Elaboração nos meses 9 a 14; operação até o mês 24');
+    expect(tx).toContain('Operação nos meses 15 a 24');
     expect(tx).toContain('Durante todo o plano (24 meses)');
     expect(tx).not.toContain('Ao longo de 24 meses');
-    const q = (sec(rel().m, 'G21', 'abertura') || rel().m.capitulos.find(c => c.id === 'G21')!.secoes[0]).blocos.find(b => b.k === 'q5') as any;
-    expect(q.itens[4].txt).toBe('Elaboração em até 8 meses de trabalho, a partir do início; acompanhamento até o mês 24.');
+    const q = (d: string) => (rel().m.capitulos.find(c => c.id === d)!.secoes[0].blocos.find(b => b.k === 'q5') as any).itens[4].txt;
+    expect(q('G21')).toBe('Elaboração do mês 1 ao mês 8; operação e acompanhamento até o mês 24.');
+    expect(q('G22')).toBe('Elaboração do mês 9 ao mês 14; operação e acompanhamento até o mês 24.');
     const r = sec(rel().m, 'resumo', 'abertura')!.blocos.find(b => b.k === 'q5') as any;
-    expect(r.itens[4].txt).toMatch(/^Elaboração em até 8 meses de trabalho.*Início: a definir\.$/);
+    expect(r.itens[4].txt).toBe('Elaboração do mês 1 ao mês 14; operação e acompanhamento até o mês 24. Início: a definir.');
+    expect(texto(sec(rel().m, 'G22', 'comoMedir'))).toContain('Todos os nacionais até o mês 14');
   });
   it('P2.2: com fases da educação, os desafios de governança não falam de piloto', () => {
     const { m } = rel(undefined, nada);
@@ -171,15 +177,16 @@ describe('ajustes do relatório dinâmico · lote 5 (P2.1, cronograma)', () => {
   const crono = (m: ModeloRelatorio) => sec(m, 'implementacao', 'cronograma')!.blocos;
   it('uma linha por opção, na ordem do que vem antes, sem mudar o custo', () => {
     const { m, f } = rel();
-    const g = crono(m).find(b => b.k === 'gantt') as any;
+    const g = { linhas: crono(m).filter(b => b.k === 'gantt').flatMap((b: any) => b.linhas) };
+    expect(crono(m).filter(b => b.k === 'gantt')).toHaveLength(3); // R5: um gráfico por desafio
     expect(g.linhas).toHaveLength(f.opcoes.filter(o => o.frente === 'governanca').length);
     const linha = (r: string) => g.linhas.find((x: any) => x.rotulo === r);
     const inv = linha('Inventário e curadoria de dados'), dp = linha('Proteção de dados pessoais e privacidade'), hosp = linha('Hospedagem segura e armazenamento de dados'), guia = linha('Diretrizes de contratação de IA e avaliação de fornecedores');
     expect(inv.de).toBe(dp.ate + 1);                       // D4: dados pessoais antes do inventário
     expect(hosp.de).toBeGreaterThan(Math.max(inv.ate, guia.ate)); // D2 e D3
     expect(dp.depois).toEqual({ de: 9, ate: 24 });          // elaboração 1 a 8, acompanhamento até 24
-    expect(texto(crono(m))).toContain('O custo foi calculado com todas as opções começando no mês 1');
-    expect(f.total).toBe(4624136.44);
+    expect(texto(crono(m))).toContain('são pagas só nos meses de operação');
+    expect(f.total).toBe(3535506.62);
   });
   it('mês e ano quando há data de início; sumário com uma linha por desafio', () => {
     const { m } = rel(c => { c.caso.rel9 = { versao: 1, inicio: '2027-03' }; });
@@ -195,18 +202,18 @@ describe('ajustes do relatório dinâmico · lote 6 (P1.2 e P2.3)', () => {
   const marca = (dec?: string) => (c: any) => { c.caso.rel9 = { versao: 1, jaExiste: [ID.guia], ...(dec ? { jaExisteDecisao: { [ID.guia]: dec } } : {}) }; };
   const linhaGuia = (m: ModeloRelatorio) => (sec(m, 'contexto', 'existe')!.blocos.find(b => b.k === 'tabela') as any).linhas.find((l: string[]) => l[0].startsWith('Diretrizes de contratação'));
   it('P1.2: item já existente e no plano: manter como está é o padrão; atualizar e retirar mudam o texto; o total não muda', () => {
-    expect(linhaGuia(rel(marca()).m)[2]).toBe('Tratado como já existente: não precisa entrar no plano');
+    expect(linhaGuia(rel(marca()).m)[2]).toMatch(/^O país já tem este item\. Ele continua no plano, com custo de R\$\s145\.720,14\.$/);
     expect(linhaGuia(rel(marca('atualizar')).m)[2]).toBe('Já existe; o plano prevê atualizá-lo');
     const { m, f } = rel(marca('retirar'));
     expect(linhaGuia(m)[2]).toMatch(/marcado para sair do plano/);
     expect(texto(sec(m, 'anexos', 'pendencias'))).toContain('Retirar do plano o que já existe: diretrizes de contratação');
-    expect(f.total).toBe(4624136.44);
+    expect(f.total).toBe(3535506.62);
     expect(texto(sec(rel(marca('atualizar')).m, 'anexos', 'pendencias'))).not.toContain('Retirar do plano');
   });
   it('P2.3: % já pago numa opção de governança sem equipe entra no dinheiro novo', () => {
     const hosp = 'g22.' + 'hospedagem-segura-e-armazenamento-de-dados';
     const { f } = rel(c => { c.caso.rel9 = { versao: 1, jaPago: { [hosp]: 50 } }; });
-    expect(f.coberto).toBe(504005.42); expect(f.novo).toBe(4120131.02);
+    expect(f.coberto).toBe(210002.26); expect(f.novo).toBe(3325504.36);
   });
   it('P2.3: com equipe já existente e % informado, conta o maior, nunca a soma', () => {
     const pol = 'g13.politicas-de-uso-de-ia-por-professores-e-estudantes';
@@ -215,7 +222,7 @@ describe('ajustes do relatório dinâmico · lote 6 (P1.2 e P2.3)', () => {
     const so = rel(coord()).f; expect(so.opcoes.find(o => o.id === pol)!.existente).toBe(10106.67); expect(so.coberto).toBe(10106.67);
     expect(rel(coord(5)).f.coberto).toBe(10106.67);           // 5% = 4.123,85 < equipe: fica a equipe
     expect(rel(coord(50)).f.coberto).toBe(41238.5);           // 50% = 41.238,50 > equipe: fica o %, sem somar
-    expect(rel(coord(50)).f.total).toBe(4624136.44);
+    expect(rel(coord(50)).f.total).toBe(3535506.62);
   });
 });
 
@@ -224,5 +231,64 @@ describe('ajustes do relatório dinâmico · lote 7 (P4.5 e P4.6, um idioma só)
     const { idiomaRelatorio9 } = await import('../../src/screens/Relatorio9');
     expect(idiomaRelatorio9('pt')).toBe('pt'); expect(idiomaRelatorio9('en')).toBe('en');
     for (const l of ['es', 'fr', 'ar', 'zh', 'sw', 'bm', 'zu']) expect(idiomaRelatorio9(l)).toBe('en');
+  });
+});
+
+describe('ajustes do relatório dinâmico · rodada 2', () => {
+  const nb = (x: unknown) => texto(x).replace(/\u00a0/g, ' ');
+  it('R1: todo link para a tela de uma categoria da governança existe (nenhum cai na tela inicial)', async () => {
+    const { href } = await import('../../src/percurso/rota');
+    const { telaOpcoesGov } = await import('../../src/store/perguntas');
+    const { f } = rel();
+    for (const o of f.opcoes) expect(href.tela(telaOpcoesGov(o.categoria))).not.toBe('#/');
+  });
+  it('R3: com recurso insuficiente, nada de direitos, crianças, dados pessoais ou segurança é sugerido; o resto é "adiar"', () => {
+    const pouco = (base: any) => (c: any) => { base?.(c); c.caso.rel9 = { versao: 1, disponivel: 1000 }; };
+    for (const aj of [undefined, soNuvem, soPolitica]) {
+      const fin = nb(rel(pouco(aj)).m);
+      const fr = (fin.match(/As maiores reduções possíveis são: [^"]*/) || [''])[0];
+      expect(fr).not.toMatch(/crianças|dados pessoais|segurança|Retirar/);
+    }
+    expect(nb(rel(pouco(undefined)).m)).toMatch(/Adiar hospedagem segura e armazenamento de dados \(R\$ [\d,]+ mil\)/);
+    expect(nb(rel(pouco(undefined)).m)).toContain('O que se perde enquanto estiver adiado:');
+    const soDireitos = (c: any) => { c.ctx.problemas = ['G21']; c.ctx.govOrcamento.categorias = ['g11']; c.ctx.govOrcamento.itens = { g11: { opcoes: ['Direitos e proteção de crianças', 'Proteção de dados pessoais e privacidade'] } }; c.caso.rel9 = { versao: 1, disponivel: 1000 }; };
+    expect(nb(rel(soDireitos).m)).toContain('Não há corte recomendado');
+  });
+  it('R4: "Retirar" e desmarcar a opção tira o item do custo, do capítulo, da ficha e do cronograma', () => {
+    const { m, f } = rel(c => { c.caso.rel9 = { versao: 1, jaExiste: [ID.guia], jaExisteDecisao: { [ID.guia]: 'retirar' } }; c.ctx.govOrcamento.itens.g13.opcoes = ['Políticas de uso de IA por professores e estudantes']; });
+    expect(f.opcoes.some(o => o.id === ID.guia)).toBe(false);
+    const fora = texto(m.capitulos.filter(c => c.id !== 'contexto'));
+    expect(fora).not.toContain('Diretrizes de contratação de IA e avaliação de fornecedores","Dá às redes');
+    expect(texto(sec(m, 'implementacao', 'cronograma'))).not.toContain('Diretrizes de contratação');
+    expect(texto(sec(m, 'anexos', 'fichas'))).not.toContain('"titulo":"Diretrizes de contratação');
+    expect(texto(sec(m, 'contexto', 'existe'))).toContain('Tratado como já existente: não precisa entrar no plano');
+  });
+  it('R6: nuvem sozinha paga 24 meses; com inventário, só os meses de operação; ano completo informado', () => {
+    const hosp = (f: Fatos) => f.opcoes.find(o => o.id === 'g22.hospedagem-segura-e-armazenamento-de-dados')!.total;
+    expect(hosp(rel(soNuvem).f)).toBe(1008010.84);
+    const comInv = (c: any) => { c.ctx.problemas = ['G22']; c.ctx.govOrcamento.categorias = ['g21', 'g22']; c.ctx.govOrcamento.itens = { g21: { opcoes: ['Inventário e curadoria de dados'] }, g22: { opcoes: ['Hospedagem segura e armazenamento de dados'] } }; };
+    expect(hosp(rel(comInv).f)).toBe(756008.13);                     // inventário 1 a 6; nuvem 7 a 24 = 18 meses
+    expect(hosp(rel().f)).toBe(420004.52);                           // dados pessoais 1 a 8; inventário 9 a 14; nuvem 15 a 24
+    const { m } = rel();
+    expect(nb(sec(m, 'G22', 'quantoCusta'))).toContain('Um ano completo custa R$ 509.695,82'); // armazenamento 504.005,42 + catálogo 5.690,40
+    expect(nb(sec(m, 'G22', 'quantoCusta'))).toContain('volume constante, em 349,1 TB');
+  });
+  it('R6: plano curto demais para a nuvem: aviso, nunca custo zero', () => {
+    const { f } = rel(c => { c.ctx.govOrcamento.duracao = 12; });
+    const h = f.opcoes.find(o => o.id === 'g22.hospedagem-segura-e-armazenamento-de-dados')!;
+    expect(h.total).toBeNull(); expect(f.faltam).toBeGreaterThan(0);
+  });
+  it('R8, R13, R14 e R15: alcance nos capítulos, singular, minúscula e uma opção só', () => {
+    const { m } = rel();
+    expect(nb(sec(m, 'G22', 'propoe'))).toContain('349,1 TB de dados guardados · meses 15 a 24');
+    expect(nb(sec(m, 'G23', 'propoe'))).toContain('2 pessoas em tempo integral · meses 1 a 24');
+    expect(nb(sec(m, 'G23', 'propoe'))).not.toContain('"—"');
+    expect(nb(rel(soInventario).m)).toContain('1 máquina virtual (2 núcleos');
+    expect(nb(m)).toContain('Execução: áreas jurídica');
+    const op = sec(rel(soPolitica).m, 'resumo', 'riscosOpcoes')?.blocos.find(b => b.k === 'opcoes') as any;
+    expect((op?.itens || []).map((x: any) => x.titulo)).not.toContain('Autorizar tudo');
+  });
+  it('R12: data da cotação no formato do idioma', () => {
+    expect(nb(sec(rel().m, 'anexos', 'orcamento'))).toContain('cotação de 28 de dezembro de 2026');
   });
 });

@@ -128,3 +128,25 @@ describe('relatório dinâmico · paginação, lote 7 (P4.2 e P4.3)', () => {
     for (const f of fs) expect(f.usado).toBeLessThanOrEqual(f.capacidade);
   });
 });
+
+describe('relatório dinâmico · paginação, rodada 2 (R9 e R10)', () => {
+  const sec = (id: string, blocos: any[]) => ({ id, n: '1', titulo: id, chamada: 'Ch ' + id, blocos });
+  const cap = (secoes: any[]): CapituloModelo => ({ id: 'G21', n: 3, kicker: 'k', titulo: 'T', perguntas: [], estado: 'rascunho', secoes: [{ id: 'abertura', n: '', titulo: '', chamada: 'T', blocos: [{ k: 'p', txt: 'a' }] }, ...secoes] });
+  it('a continuação leva o título da seção que está na folha', () => {
+    const fs = paginar(cap([sec('s1', [{ k: 'p', txt: 'x' }]), sec('s2', [{ k: 'p', txt: 'y' }, { k: 'p', txt: 'z' }])]),
+      { abre: 600, normal: 600, titulo: { s1: 30, s2: 30 }, blocos: { abertura: [100], s1: [200], s2: [200, 250] }, tabelas: {} });
+    expect(fs[1].continua).toBe(true); expect(fs[1].chamada).toBe('Ch s2');
+  });
+  it('rótulo não fecha a folha; tabela de 3 linhas não se divide; frase curta depois da tabela vai junto', () => {
+    const tab = (n: number) => ({ k: 'tabela', cab: ['x'], linhas: Array.from({ length: n }, () => ['l']) });
+    let fs = paginar(cap([sec('s1', [{ k: 'p', txt: 'x' }, { k: 'rotulo', txt: 'Exemplo' }, tab(6)])]),
+      { abre: 600, normal: 600, titulo: { s1: 30 }, blocos: { abertura: [100], s1: [400, 20, 320] }, tabelas: { 's1:2': { cab: 20, linhas: Array(6).fill(50), resto: 0 } } });
+    const ult = fs[0].itens[fs[0].itens.length - 1]; expect(ult.bloco).not.toBe(1);
+    fs = paginar(cap([sec('s1', [{ k: 'p', txt: 'x' }, tab(3)])]),
+      { abre: 600, normal: 600, titulo: { s1: 30 }, blocos: { abertura: [100], s1: [400, 170] }, tabelas: { 's1:1': { cab: 20, linhas: Array(3).fill(50), resto: 0 } } });
+    expect(fs.flatMap(f => f.itens).filter(i => i.bloco === 1).every(i => !i.linhas || i.linhas[1] - i.linhas[0] === 3)).toBe(true);
+    fs = paginar(cap([sec('s1', [{ k: 'p', txt: 'x' }, tab(8), { k: 'p', txt: 'frase' }])]),
+      { abre: 560, normal: 600, titulo: { s1: 30 }, blocos: { abertura: [10], s1: [100, 420, 40] }, tabelas: { 's1:1': { cab: 20, linhas: Array(8).fill(50), resto: 0 } } });
+    expect(fs[1].itens[0].bloco).toBe(1);
+  });
+});

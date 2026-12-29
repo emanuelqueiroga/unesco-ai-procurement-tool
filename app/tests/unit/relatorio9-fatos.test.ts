@@ -17,7 +17,7 @@ beforeAll(() => {
 const c = (v: number) => Math.round(v * 100);
 
 describe('relatório dinâmico · fatos (demonstração)', () => {
-  it('o total confere com a plataforma: R$ 2.596.159.266,94 (pacote: 2.596.067.515,32 com 9 séries)', () => { expect(f.total).toBe(2596159266.94); expect(f.faltam).toBe(0); expect(f.moeda).toBe('BRL'); expect(f.cambio.valor).toBe(5.6486); });
+  it('o total confere com a plataforma: R$ 2.595.070.637,12 desde a rodada 2, com a nuvem e a curadoria pagas pelo cronograma (R$ 2.596.159.266,94 antes; pacote: 2.596.067.515,32 com 9 séries)', () => { expect(f.total).toBe(2595070637.12); expect(f.faltam).toBe(0); expect(f.moeda).toBe('BRL'); expect(f.cambio.valor).toBe(5.6486); });
   it('desafios na ordem fixa e opções com id categoria.chave', () => {
     expect(f.desafios).toEqual(['G21', 'G22', 'G23', 'A11', 'A12', 'A16']);
     expect(f.opcoes.map(o => o.id)).toContain(ID.curso);

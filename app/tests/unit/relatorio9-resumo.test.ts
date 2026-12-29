@@ -41,9 +41,9 @@ describe('relatório dinâmico · sumário executivo', () => {
     const { res } = caps(); const op = sec(res, 'riscosOpcoes').blocos.find(b => b.k === 'opcoes') as any;
     expect(op.itens.map((x: any) => x.titulo)).toEqual(['Autorizar tudo', 'Governança e piloto', 'Rever o formato']);
   });
-  it('só o curso: sem governança, a segunda opção é "Só o piloto"; F2 não aparece com um desafio', () => {
+  it('só o curso (uma opção): sem "Autorizar tudo" (rodada 2, R15), depois "Só o piloto"; F2 não aparece com um desafio', () => {
     const { res } = caps(soCurso); const op = sec(res, 'riscosOpcoes').blocos.find(b => b.k === 'opcoes') as any;
-    expect(op.itens.map((x: any) => x.titulo)).toEqual(['Autorizar tudo', 'Rever o formato', 'Só o piloto']);
+    expect(op.itens.map((x: any) => x.titulo)).toEqual(['Rever o formato', 'Só o piloto']);
     expect(tx(res)).not.toMatch(/concentra|é o maior custo/);
   });
   it('F3: o segundo ano exige mais de 1,5 vez o primeiro', () => { const { res } = caps(); expect(tx(sec(res, 'quanto'))).toContain('O segundo ano exige'); });
@@ -80,7 +80,7 @@ describe('relatório dinâmico · finanças', () => {
   });
   it('a conta explicada mostra uma opção de formação e uma da governança', () => {
     const { fin } = caps(); const r = sec(fin, 'conta').blocos.filter(b => b.k === 'rotulo').map((b: any) => b.txt);
-    expect(r).toEqual(['Exemplo: Formação presencial, online ou híbrida', 'Exemplo: Inventário e curadoria de dados']);
+    expect(r).toEqual(['Exemplo: Formação presencial, online ou híbrida', 'Exemplo: Proteção de dados pessoais e privacidade']);
   });
   it('plano de até 12 meses: a pergunta do segundo ano some', () => {
     const { fin } = caps(c => { c.ctx.prioridades = ['governar']; c.ctx.problemas = ['G21']; c.ctx.govOrcamento.duracao = 12; });

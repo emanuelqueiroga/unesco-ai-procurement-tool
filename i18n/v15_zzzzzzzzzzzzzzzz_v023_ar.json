@@ -1872,5 +1872,9 @@
  "Já existe: {v}": "موجود بالفعل: {v}",
  "Opções com equipe: marque as pessoas que já existem em “Ajustar a equipe”.": "الخيارات التي لها فريق: حدّد الأشخاص الموجودين بالفعل في «تعديل الفريق».",
  "Opções sem equipe: a parte de cada uma que já está em algum orçamento, em %.": "الخيارات بلا فريق: الجزء من كل منها المدرج بالفعل في ميزانية ما، بالنسبة المئوية.",
- "Se uma opção tiver as duas coisas, o relatório conta a maior, nunca a soma.": "إذا كان للخيار الأمران معًا، يحتسب التقرير الأكبر، لا المجموع أبدًا."
+ "Se uma opção tiver as duas coisas, o relatório conta a maior, nunca a soma.": "إذا كان للخيار الأمران معًا، يحتسب التقرير الأكبر، لا المجموع أبدًا.",
+ "{n} máquina virtual (2 núcleos, 8 GB) × {p} por hora × 730 horas × {h} meses": "{n} جهاز افتراضي (نواتان، 8 غيغابايت) × {p} للساعة × 730 ساعة × {h} أشهر",
+ "Meses de operação": "أشهر التشغيل",
+ "do mês {a} ao mês {b}: a operação começa quando o que esta opção precisa está pronto (cronograma do plano)": "من الشهر {a} إلى الشهر {b}: يبدأ التشغيل عندما يكون ما يحتاجه هذا الخيار جاهزًا (الجدول الزمني للخطة)",
+ "a operação começaria no mês {m}, depois do fim do plano ({h} meses): reveja a duração ou a ordem": "سيبدأ التشغيل في الشهر {m}، بعد نهاية الخطة ({h} أشهر): راجع المدة أو الترتيب"
 }

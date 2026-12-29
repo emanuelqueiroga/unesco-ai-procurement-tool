@@ -41,7 +41,8 @@ export const FRASES: Record<string, Variante[]> = {
     { se: f => f.disponivel === null, txt: null },
     { se: f => (f.disponivel as number) >= (f.total || 0), txt: 'O recurso informado cobre o plano.' },
     { se: (f, x) => x.cobrePiloto, txt: 'O recurso cobre governança e piloto; faltam {falta} para o restante.' },
-    { se: () => true, txt: 'Faltam {falta}. As maiores reduções possíveis são: {reducoes}.' },
+    { se: f => !f.cortes.length, txt: 'Faltam {falta}. Não há corte recomendado: o que resta no plano protege direitos e dados ou destrava o resto. Vale rever o prazo, quem executa ou o recurso.' },
+    { se: () => true, txt: 'Faltam {falta}. As maiores reduções possíveis são: {reducoes}.{perdas}' },
   ],
   /** F6: formação presencial com o último dia usado por 0 a 2 horas e pelo menos um dia inteiro (recalculado pelo motor) */
   F6: [

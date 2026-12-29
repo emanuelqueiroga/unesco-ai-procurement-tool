@@ -1871,5 +1871,9 @@
  "Já existe: {v}": "Existe déjà : {v}",
  "Opções com equipe: marque as pessoas que já existem em “Ajustar a equipe”.": "Options avec équipe : cochez les personnes qui existent déjà dans « Ajuster l’équipe ».",
  "Opções sem equipe: a parte de cada uma que já está em algum orçamento, em %.": "Options sans équipe : la part de chacune déjà inscrite dans un budget, en %.",
- "Se uma opção tiver as duas coisas, o relatório conta a maior, nunca a soma.": "Si une option a les deux, le rapport retient la plus grande, jamais la somme."
+ "Se uma opção tiver as duas coisas, o relatório conta a maior, nunca a soma.": "Si une option a les deux, le rapport retient la plus grande, jamais la somme.",
+ "{n} máquina virtual (2 núcleos, 8 GB) × {p} por hora × 730 horas × {h} meses": "{n} machine virtuelle (2 cœurs, 8 Go) × {p} par heure × 730 heures × {h} mois",
+ "Meses de operação": "Mois d’exploitation",
+ "do mês {a} ao mês {b}: a operação começa quando o que esta opção precisa está pronto (cronograma do plano)": "du mois {a} au mois {b} : l’exploitation commence quand ce dont cette option a besoin est prêt (calendrier du plan)",
+ "a operação começaria no mês {m}, depois do fim do plano ({h} meses): reveja a duração ou a ordem": "l’exploitation commencerait au mois {m}, après la fin du plan ({h} mois) : revoyez la durée ou l’ordre"
 }

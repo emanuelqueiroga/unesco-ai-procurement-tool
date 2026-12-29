@@ -26,15 +26,22 @@ export function paginar(c: CapituloModelo, m: Medidas): Folha[] {
   for (const s of c.secoes) {
     const hs = s.id === 'abertura' ? 0 : m.titulo[s.id] || 0, bs = m.blocos[s.id] || [];
     // o título só começa se couber junto com o primeiro bloco (ou com o cabeçalho e uma linha da tabela)
-    const t0 = m.tabelas[s.id + ':0'], primeiro = t0 ? Math.min(bs[0] || 0, t0.cab + (t0.linhas[0] || 0) + t0.resto) : (bs[0] || 0);
+    const t0x = m.tabelas[s.id + ':0'], t0 = t0x && t0x.linhas.length >= 4 ? t0x : undefined, primeiro = t0 ? Math.min(bs[0] || 0, t0.cab + (t0.linhas[0] || 0) + t0.resto) : (bs[0] || 0);
     if (hs && f.itens.length && hs + primeiro > resta()) nova();
     // seção curta que não cabe no pouco espaço que sobra começa na folha seguinte, inteira (evita abrir a seção no pé da folha)
     else if (hs && f.itens.length) { const tot = hs + bs.reduce((a, x) => a + x, 0); if (tot > resta() && tot <= m.normal && resta() < f.capacidade * 0.2) nova(); }
     if (hs) { f.itens.push({ secao: s.id, bloco: 'titulo', h: hs }); f.usado += hs; if (!f.chamada) f.chamada = s.chamada; }
     bs.forEach((h, i) => {
+      const k = s.blocos[i]?.k;
+      // rodada 2 (R10): rótulo ("Exemplo: …", nome do desafio) não fecha a folha: vai junto com o começo do bloco seguinte
+      if (k === 'rotulo' && f.itens.length && i + 1 < bs.length) {
+        const tn = m.tabelas[s.id + ':' + (i + 1)], prox = tn && tn.linhas.length >= 4 ? Math.min(bs[i + 1], tn.cab + tn.resto + tn.linhas[0] + tn.linhas[1]) : bs[i + 1];
+        if (h + prox > resta() && h + prox <= m.normal) nova();
+      }
       if (h <= resta()) { f.itens.push({ secao: s.id, bloco: i, h }); f.usado += h; return; }
       const tb = m.tabelas[s.id + ':' + i];
-      if (tb && tb.linhas.length > 1) {
+      // R10: tabela com menos de 4 linhas não se divide (vai inteira para a folha seguinte, se couber nela)
+      if (tb && tb.linhas.length > 1 && !(tb.linhas.length < 4 && h <= m.normal)) {
         let a = 0;
         const n = tb.linhas.length, soma = (x: number, y: number) => tb.linhas.slice(x, y).reduce((p, q) => p + q, 0);
         while (a < n) {
@@ -49,9 +56,15 @@ export function paginar(c: CapituloModelo, m: Medidas): Folha[] {
         }
         return;
       }
-      // nota não abre folha sozinha: o bloco anterior da mesma seção vai junto
-      const ant = f.itens[f.itens.length - 1];
-      if (s.blocos[i]?.k === 'nota' && ant && ant.secao === s.id && typeof ant.bloco === 'number' && !ant.linhas && f.itens.length > 1 && (ant.h || 0) + h <= m.normal) {
+      // nota, opções de decisão e frase curta depois de tabela não abrem folha sozinhas: o bloco anterior vai junto
+      const ant = f.itens[f.itens.length - 1], antK = ant && typeof ant.bloco === 'number' ? s.blocos[ant.bloco]?.k : null;
+      const preso = k === 'nota' || k === 'opcoes' || (k === 'p' && h < 60 && (antK === 'tabela' || antK === 'barras'));
+      if (preso && ant && ant.secao === s.id && ant.linhas && typeof ant.bloco === 'number' && h <= m.normal / 2) {
+        const tb2 = m.tabelas[s.id + ':' + ant.bloco], [a0, b0] = ant.linhas;
+        if (tb2 && b0 - a0 >= 4) { const mov = tb2.linhas[b0 - 2] + tb2.linhas[b0 - 1]; ant.linhas = [a0, b0 - 2]; ant.h = (ant.h || 0) - mov; f.usado -= mov;
+          nova(); const hh = tb2.cab + tb2.resto + mov; f.itens.push({ secao: s.id, bloco: ant.bloco, linhas: [b0 - 2, b0], h: hh }); f.usado += hh; f.itens.push({ secao: s.id, bloco: i, h }); f.usado += h; return; }
+      }
+      if (preso && ant && ant.secao === s.id && typeof ant.bloco === 'number' && !ant.linhas && f.itens.length > 1 && (ant.h || 0) + h <= m.normal) {
         f.itens.pop(); f.usado -= ant.h || 0;
         const tit = f.itens[f.itens.length - 1];
         const levaTitulo = tit && tit.secao === s.id && tit.bloco === 'titulo' && f.itens.length > 1;
@@ -77,6 +90,9 @@ export function paginar(c: CapituloModelo, m: Medidas): Folha[] {
   }
   // folha em que nenhuma seção começa: repete o título anterior, como continuação
   const out = folhas.filter(x => x.itens.length);
-  out.forEach((x, i) => { if (!x.chamada) { x.chamada = out[i - 1]?.chamada || c.titulo; x.continua = true; } });
+  // R9: a continuação leva o título da seção que está na folha, e não o da folha anterior
+  // e a folha que começa no meio de uma seção leva o título dessa seção, como continuação
+  out.forEach(x => { const p0 = x.itens[0]; if (!x.abre && p0 && p0.bloco !== 'titulo' && p0.secao !== 'abertura') x.chamada = ''; });
+  out.forEach((x, i) => { if (!x.chamada) { const sc = c.secoes.find(z => z.id === x.itens[0]?.secao); x.chamada = (sc && sc.id !== 'abertura' ? sc.chamada : '') || out[i - 1]?.chamada || c.titulo; x.continua = true; } });
   return out;
 }

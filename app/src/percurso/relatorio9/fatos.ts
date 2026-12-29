@@ -19,6 +19,8 @@ const cent = (v: number) => Math.round(v * 100) / 100;
 const custoDe = (s: Estado14, f: Frente): Orc | null => ((f === 'governanca' ? temGovernanca(s.ctx) : temLetramento(s.ctx)) ? orcamentoV16(s as any, f) : null);
 const conhecido = (o: Orc | null) => (o ? cent(o.informado + o.estimado) : 0);
 const totalDe = (s: Estado14) => cent(conhecido(custoDe(s, 'governanca')) + conhecido(custoDe(s, 'letramento')));
+/** Opções protegidas (rodada 2, R3): toda a categoria g11 (direitos e salvaguardas), equidade e não discriminação e cópias de segurança. */
+export const PROTEGIDAS = (o: { id: string; categoria: string }) => o.categoria === 'g11' || o.id === ID.equidade || o.id === ID.backup;
 const desafioDaCategoria = (f: Frente, id: string): IdDesafio => ((CATEGORIAS as any)[f].find((c: any) => c.id === id)?.desafio || '') as IdDesafio;
 const FORMACOES = { [ID.curso]: 'professores', [ID.formadores]: 'formadores' } as Record<string, 'professores' | 'formadores'>;
 const VIA_LIT: Record<string, OpcaoFato['via']> = { l12: 'parceria', l13: 'contratacao', l14: 'parceria', l15: 'parceria', l21: 'equipe', l22: 'contratacao', l23: 'parceria', l31: 'ato', l32: 'equipe', l33: 'equipe' };
@@ -77,6 +79,10 @@ export function fatos(s: Estado14): Fatos {
       const mt = op.conta.find(x => x.rotulo === 'Meses de trabalho'), mtn = mt ? Number(String(mt.valor).replace(',', '.')) : NaN;
       op.elaborar = Number.isFinite(mtn) && mtn > 0 ? mtn : null;
       op.continuo = f === 'governanca' && op.elaborar === null && (op.meses || 0) >= mesesF.governanca && mesesF.governanca > 0;
+      // rodada 2 (R2, R6, R7): o mesmo cronograma que o motor usou para cobrar a operação contínua
+      const ps = f === 'governanca' ? (orc.governanca as any)?.cronograma?.[id] : null;
+      if (ps) { const opera = op.conta.some(x => x.rotulo === 'Meses de operação') || op.uso > 0 || op.continuo;
+        op.passo = { de: ps.de, elabAte: ps.elabAte, operaDe: opera ? ps.opera : null, excede: ps.excede }; if (ps.elabAte) op.elaborar = ps.elabAte - ps.de + 1; }
       // formação por componentes: os números da conta, pelo próprio motor (custoFormacao)
       const qual = FORMACOES[id];
       if (qual && l.total !== null && orc.letramento) {
@@ -166,7 +172,8 @@ export function fatos(s: Estado14): Fatos {
   const comCusto = opcoes.filter(o => !o.semCusto && (o.total || 0) > 0), ids = new Set(opcoes.map(o => o.id));
   const preReq = new Set(DEPENDENCIAS.filter(d => d.depois.some(x => ids.has(x)) && ids.has(d.antes)).map(d => d.antes));
   const cortes: Fatos['cortes'] = [];
-  if (comCusto.length > 1) for (const o of comCusto) if (!preReq.has(o.id)) { const v = novo(e => e, { linha: { frente: o.frente, rotulo: o.rotulo, fator: 0 } }); cortes.push({ id: o.id, rotulo: o.rotulo, delta: cent(v - tot), total: v }); }
+  // rodada 2 (R3): direitos, proteção de crianças e de dados, segurança e não discriminação nunca são sugeridos como corte
+  if (comCusto.length > 1) for (const o of comCusto) if (!preReq.has(o.id) && !PROTEGIDAS(o)) { const v = novo(e => e, { linha: { frente: o.frente, rotulo: o.rotulo, fator: 0 } }); cortes.push({ id: o.id, rotulo: o.rotulo, delta: cent(v - tot), total: v }); }
   cortes.sort((a, b) => a.delta - b.delta);
   // começar pelo que destrava o resto (P1.4): só os pré-requisitos escolhidos, com os custos adicionais deles
   const destrava = comCusto.filter(o => preReq.has(o.id));

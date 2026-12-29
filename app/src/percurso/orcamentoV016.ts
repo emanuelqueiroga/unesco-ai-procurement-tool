@@ -9,7 +9,8 @@ import { t } from './textos';
 import { calcularOpcao, chaveOpcao, ehParametro, PARAMETROS, PESSOAS_31, type LinhaOpcao } from './custosV017';
 import { EQUIPES_GOV } from './equipesGov';
 import { linhasAdicionais, linhaFormacao, ID_ADICIONAIS, ADICIONAIS } from './adicionaisGov';
-import { calcularD2, ehOpcaoD2, classeDaOpcao } from './desafio2Gov';
+import { calcularD2, ehOpcaoD2, classeDaOpcao, comOperaD2 } from './desafio2Gov';
+import { cronogramaGov, type PassoCronograma } from './cronogramaGov';
 import { linhaFormacao32, OPCAO_FORMACAO_32 } from './formacaoGov';
 import { lerLit } from './letramento';
 import { calcularLit, temContaLit } from './letramentoV23';
@@ -305,7 +306,7 @@ export function orcamentoV16(s: Estado, f: FrenteEstimativa) {
   const fmt = (v: number) => formatarMoedaEst(v, moeda);
   // v018.1: a formação 3.2 sugere as pessoas do plano
   const sx: any = f === 'governanca' ? { ...s, __pessoasPlano: pessoasDoPlano(s, disponiveis.filter(c => sel.includes(c.id)).map(c => ({ c, marcadas: opcoesEscolhidas(s, f, c), custos: o.itens?.[c.id]?.custos || {} }))) } : s;
-  const itens: ItemV16[] = disponiveis.filter(c => sel.includes(c.id)).map(c => {
+  const calcItens = (): ItemV16[] => disponiveis.filter(c => sel.includes(c.id)).map(c => {
     const x = o.itens?.[c.id] || {}, custos = x.custos && typeof x.custos === 'object' ? x.custos : {};
     const marcadas = opcoesEscolhidas(s, f, c);
     const parametros = marcadas.filter(r => ehParametro(f, c.id, r));
@@ -331,6 +332,19 @@ export function orcamentoV16(s: Estado, f: FrenteEstimativa) {
       estimativa: null, referencia: est.length > 0, emReferencia: est.length > 0, estimado: est.length ? estimadoCat : null,
       respondido: pendentes === 0, compartilhado: false, origem: null, pendentes };
   });
+  // v022.2.2 (rodada 2, R6): na governança, a operação contínua (nuvem, máquinas, curadoria) só é paga a partir do mês
+  // em que a opção opera pelo cronograma (o que ela precisa termina antes). Primeira conta com tudo no mês 1, para ler
+  // os meses de elaboração; segunda conta com o início de cada opção. Valores informados por ano não mudam.
+  let itens: ItemV16[] = calcItens(), cronograma: Record<string, PassoCronograma> = {};
+  if (f === 'governanca' && itens.length) {
+    const H = fases.reduce((n, x) => n + x.meses, 0);
+    const lista = itens.flatMap(i => i.linhas.map(l => ({ id: i.id + '.' + chaveOpcao(l.rotulo), elaborar: l.tipo === 'time' && !l.continua && positivo(l.horas) ? l.horas as number : null, rotulo: l.rotulo })));
+    const ja = Array.isArray((s as any).caso?.rel9?.jaExiste) ? (s as any).caso.rel9.jaExiste as string[] : [];
+    cronograma = cronogramaGov(lista, ja, H);
+    const opera: Record<string, number> = {};
+    for (const x of lista) if (ehOpcaoD2(x.rotulo) && cronograma[x.id].opera > 1) opera[x.rotulo] = cronograma[x.id].opera;
+    if (Object.keys(opera).length) itens = comOperaD2(opera, calcItens);
+  }
   // v018 (governança): viagens, overhead e taxa administrativa, sobre o custo por fase das opções que já têm valor
   // v022.1: o letramento tem os mesmos custos adicionais (sem a formação de pessoas, que já está nas categorias dele)
   if ((f === 'governanca' || f === 'letramento') && itens.length) {
@@ -377,6 +391,8 @@ export function orcamentoV16(s: Estado, f: FrenteEstimativa) {
   for (const l of todas) { const txt = [l.memoria, ...(l.conta?.partes || []).map(p => p.texto), ...((l as any).entradas || []).map((e: any) => e.dica || '')].join(' ');
     const g = new Set([...String(txt).matchAll(/grau ([ABC])/g)].map(m => m[1])); l.grau = g.has('C') ? 'C' : g.has('B') ? 'B' : g.has('A') ? 'A' : null; }
   return { itens, moeda, periodo: resumoFases(s, f), fonte: '', fases: porFase, disponiveis, selecionadas: sel,
+    /** v022.2.2 (rodada 2): cronograma das opções da governança (`categoria.chave` → início, elaboração e operação) */
+    cronograma,
     informado, informados, estimado, estimados, faltam, subtotal: informado, temSubtotal: informados > 0,
     total: !faltam && !estimados ? informado : null, totalComEstimativas: !faltam ? centavos(informado + estimado) : null,
     memoria, premissasEquipe: usadas.filter(l => !l.unitDaReferencia).map(l => ({ pid: l.chave, item: t(l.rotulo) })), todasEquipe: usadas.length > 0 && usadas.every(l => !l.unitDaReferencia),

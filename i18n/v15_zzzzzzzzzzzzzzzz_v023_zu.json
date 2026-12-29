@@ -1878,5 +1878,9 @@
  "Já existe: {v}": "Already exists: {v}",
  "Opções com equipe: marque as pessoas que já existem em “Ajustar a equipe”.": "Options with a team: mark the people who already exist in “Adjust the team”.",
  "Opções sem equipe: a parte de cada uma que já está em algum orçamento, em %.": "Options without a team: the share of each one already in some budget, in %.",
- "Se uma opção tiver as duas coisas, o relatório conta a maior, nunca a soma.": "If an option has both, the report counts the larger one, never the sum."
+ "Se uma opção tiver as duas coisas, o relatório conta a maior, nunca a soma.": "If an option has both, the report counts the larger one, never the sum.",
+ "{n} máquina virtual (2 núcleos, 8 GB) × {p} por hora × 730 horas × {h} meses": "{n} virtual machine (2 cores, 8 GB) × {p} per hour × 730 hours × {h} months",
+ "Meses de operação": "Months of operation",
+ "do mês {a} ao mês {b}: a operação começa quando o que esta opção precisa está pronto (cronograma do plano)": "from month {a} to month {b}: operation starts when what this option needs is ready (plan timeline)",
+ "a operação começaria no mês {m}, depois do fim do plano ({h} meses): reveja a duração ou a ordem": "operation would start in month {m}, after the end of the plan ({h} months): review the duration or the order"
 }

@@ -1872,5 +1872,9 @@
  "Já existe: {v}": "Tayari ipo: {v}",
  "Opções com equipe: marque as pessoas que já existem em “Ajustar a equipe”.": "Chaguo zenye timu: weka alama kwa watu waliopo tayari katika “Rekebisha timu”.",
  "Opções sem equipe: a parte de cada uma que já está em algum orçamento, em %.": "Chaguo bila timu: sehemu ya kila moja ambayo tayari iko kwenye bajeti fulani, kwa %.",
- "Se uma opção tiver as duas coisas, o relatório conta a maior, nunca a soma.": "Chaguo likiwa na vyote viwili, ripoti inahesabu kikubwa zaidi, si jumla."
+ "Se uma opção tiver as duas coisas, o relatório conta a maior, nunca a soma.": "Chaguo likiwa na vyote viwili, ripoti inahesabu kikubwa zaidi, si jumla.",
+ "{n} máquina virtual (2 núcleos, 8 GB) × {p} por hora × 730 horas × {h} meses": "mashine pepe {n} (kori 2, GB 8) × {p} kwa saa × saa 730 × miezi {h}",
+ "Meses de operação": "Miezi ya uendeshaji",
+ "do mês {a} ao mês {b}: a operação começa quando o que esta opção precisa está pronto (cronograma do plano)": "kuanzia mwezi {a} hadi mwezi {b}: uendeshaji huanza pale kinachohitajika na chaguo hili kinapokuwa tayari (ratiba ya mpango)",
+ "a operação começaria no mês {m}, depois do fim do plano ({h} meses): reveja a duração ou a ordem": "uendeshaji ungeanza mwezi {m}, baada ya mwisho wa mpango (miezi {h}): pitia upya muda au mpangilio"
 }

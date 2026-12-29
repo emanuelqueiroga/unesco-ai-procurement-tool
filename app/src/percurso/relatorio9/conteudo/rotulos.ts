@@ -8,20 +8,20 @@ export const ROT = {
   quantoUnidade: '{total}, ou {porUnidade} por {unidade}.',
   quantoSo: '{total}.',
   quandoPiloto: 'Piloto nos meses {de} a {ate}; todos os professores até o mês {fim}.',
-  quandoSemPiloto: 'Ao longo de {fim} meses.', quandoElabAcomp: 'Elaboração em até {e} meses de trabalho, a partir do início; acompanhamento até o mês {fim}.', quandoElab: 'Elaboração em até {e} meses de trabalho, a partir do início.', quandoContinuo: 'Durante todo o plano: {fim} meses.',
+  quandoSemPiloto: 'Ao longo de {fim} meses.', quandoElabAcomp: 'Elaboração do mês {de} ao mês {e}; operação e acompanhamento até o mês {fim}.', quandoElab: 'Elaboração do mês {de} ao mês {e}.', quandoContinuo: 'Durante todo o plano: {fim} meses.', quandoOpera: 'Operação do mês {de} ao mês {fim}.',
   oQueE: 'O que é', porQueImporta: 'Por que importa', situacao: 'Situação do país', propoe: 'O que o plano propõe', comoFazer: 'Como fazer',
   quantoCusta: 'Quanto custa', riscos: 'Riscos e cuidados', comoMedir: 'Como medir', experiencia: 'Experiência de outro país', deFora: 'O que ficou de fora',
   nenhumaOpcao: 'Nenhuma opção escolhida neste desafio. Custo, passos e ficha aparecem quando uma opção for escolhida.',
   aLevantar: 'Informações do país a levantar:',
   dadosCalculados: 'Dados usados no cálculo:',
-  tabPropoe: ['Opção escolhida', 'O que muda na prática', 'Alcance'],
+  tabPropoe: ['Opção escolhida', 'O que muda na prática', 'Alcance'], pessoas: '{n} pessoas',
   tabRiscos: ['Se acontecer', 'O que fazer'],
   tabMedir: ['O que medir', 'Como', 'Partida', 'Meta'], tabMedirPiloto: 'Meta do piloto', aDefinir: 'a definir', menosDe: 'menos de {v}', tamanhoEquipe: '{pessoas} pessoas, {meses} meses', maiorParte: '{o} responde por {pct} do custo deste desafio.', menosDeUm: 'O desafio equivale a menos de 1% do plano: economizar aqui pouco muda o total.', parteDoPlano: 'O desafio equivale a {pct} do plano.',
   notaMetas: 'As metas são propostas para discussão, sem fonte externa. O comitê deve aprová-las antes do piloto.', notaMetasSemFases: 'As metas são propostas para discussão, sem fonte externa. Devem ser aprovadas antes do início.',
   responsavel: 'Responsável: {r}.', produto: 'Produto: {p}.',
   partesCurso: 'Partes do custo do curso',
   custoCurso: 'O curso custa {curso}.', somam: 'Somam-se {lista}.', criacao: 'Criar o curso custa só {criacao}: o dinheiro vai para a entrega, não para o conteúdo.',
-  tabOpcoes: ['Opção', 'Investimento', 'Operação', 'Total'], usoNuvem: 'Uso de nuvem',
+  tabOpcoes: ['Opção', 'Investimento', 'Operação', 'Total'], nuvemTitulo: 'A nuvem é paga enquanto estiver em uso.', nuvemMeses: 'O plano paga a nuvem do mês {de} ao mês {fim}, quando ela começa a operar. Um ano completo custa {ano}, antes dos custos adicionais, e esse gasto continua depois do mês {fim} enquanto os dados estiverem guardados.', nuvemMesesTodo: 'O plano paga a nuvem do mês 1 ao mês {fim}. Um ano completo custa {ano}, antes dos custos adicionais, e esse gasto continua depois do mês {fim} enquanto os dados estiverem guardados.', nuvemVolume: 'O cálculo mantém o volume constante, em {tb} TB.', usoNuvem: 'Uso de nuvem',
   tabAlternativas: ['Alternativa', 'Economia', 'O que se perde ou exige'],
   altLocal: ['Usar escolas e universidades como local', 'A apurar, em até {sala}', 'Exige acordo com as redes; a alimentação permanece'],
   altDia: ['Passar de {de} para {para} horas presenciais', '{economia}', 'Quase nada: cabe em {diasPara} dias em vez de {dias}'],
@@ -114,5 +114,5 @@ export const FIN = {
 
 /** rótulos que o motor do relatório (fatos.ts) usa na sensibilidade e nas partes do curso; traduzidos ao montar */
 export const SENS = { online: 'Formação toda online', presencial: 'Presencial de {a}% para {b}%', horas: '{a} para {b} horas por professor', menosProf: 'Formar 20% menos professores', maisProf: 'Formar 20% mais professores',
-  semTaxa: 'Execução pelo próprio órgão, sem taxa', salMenos: 'Se os salários de referência estiverem 20% abaixo', salMais: 'Se os salários de referência estiverem 20% acima', retirar: 'Retirar {o}' };
+  semTaxa: 'Execução pelo próprio órgão, sem taxa', salMenos: 'Se os salários de referência estiverem 20% abaixo', salMais: 'Se os salários de referência estiverem 20% acima', retirar: 'Adiar {o}', perdasIntro: 'O que se perde enquanto estiver adiado:', perda: '{o}: {muda}.' };
 export const PARTES = { criacao: 'Criação do curso', instrutores: 'Instrutores', sala: 'Sala, café e almoço', deslocamento: 'Deslocamento dos instrutores', coordenacao: 'Coordenação, material e certificado' };

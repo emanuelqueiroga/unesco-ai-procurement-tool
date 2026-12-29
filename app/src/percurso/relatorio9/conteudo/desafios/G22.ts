@@ -33,7 +33,7 @@ export const G22: ConteudoDesafio = {
     { se: { nenhuma: [ID.inventario] }, valor: { se: 'Contratar sem saber que dados serão guardados', fazer: 'Classificar os dados antes de definir o tipo de nuvem' } },
   ],
   indicadores: [
-    { se: { todas: [ID.inventario] }, valor: { nome: 'Inventário', como: 'Sistemas com dados de estudantes no inventário', partida: null, meta: 'Todos os nacionais em 6 meses', propostaDaFerramenta: true } },
+    { se: { todas: [ID.inventario] }, valor: { nome: 'Inventário', como: 'Sistemas com dados de estudantes no inventário', partida: null, meta: 'Todos os nacionais até o mês {mes.inventario}', propostaDaFerramenta: true } },
     { valor: { nome: 'Responsáveis', como: 'Bases com responsável nomeado', partida: null, meta: '100%', propostaDaFerramenta: true } },
     { valor: { nome: 'Plano de saída', como: 'Contratos com plano de saída', partida: null, meta: '100% dos novos', propostaDaFerramenta: true } },
   ],

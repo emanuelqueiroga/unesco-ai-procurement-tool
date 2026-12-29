@@ -61,20 +61,31 @@ function linhasExemplo(o: OpcaoFato, F: Fmt): string[][] {
 function primeira(l: string[], v: Vars): string { for (const x of l) { const r = preencher(x, v); if (!/\{[\w.]+\}/.test(r)) return r; } return l.length ? preencherOu(l[l.length - 1], v, t(ROT.aDefinir)) : ''; }
 /** preenche; se sobrar marcador (valor que o motor não tem, como horas de um curso sem preço), usa a alternativa */
 function preencherOu(txt: string, v: Vars, alt: string): string { const r = preencher(txt, v); return /\{[\w.]+\}/.test(r) ? alt : r; }
-/** Prazo de uma opção: meses de elaboração e até quando há acompanhamento (P2.2). */
-function prazoOpcao(o: OpcaoFato, F: Fmt): string {
-  const m = o.meses || 0, e = o.elaborar || 0;
-  if (e && m > e) return preencher(ANX.prazoElabAcomp, { e: F.n(e), m: F.n(m) });
-  if (e) return preencher(ANX.prazoElab, { e: F.n(e) });
-  if (o.continuo) return preencher(ANX.prazoContinuo, { m: F.n(m) });
-  return m ? preencher(ANX.prazoMeses, { meses: F.n(m) }) : '—';
+/** Rodada 2 (R2): o passo de uma opção no cronograma do motor. Barra principal: elaboração (ou operação, quando não
+ *  há elaboração); segunda barra: operação contínua até o fim do plano ou acompanhamento da equipe. */
+export interface PassoRel { de: number; elabAte: number | null; ate: number; tipo: 'elaboracao' | 'operacao' | 'acompanhamento'; seg: { de: number; ate: number; tipo: 'operacao' | 'acompanhamento' } | null; excede: boolean }
+export function passoOpcao(o: OpcaoFato, M: number): PassoRel {
+  const de = Math.min(o.passo?.de ?? 1, M), ea = o.passo ? o.passo.elabAte : o.elaborar ? de + o.elaborar - 1 : null, elabAte = ea === null ? null : Math.min(ea, M);
+  const operaDe = o.passo ? o.passo.operaDe : (o.continuo || o.uso > 0 ? de : null), excede = !!o.passo?.excede;
+  if (elabAte === null) return { de, elabAte, ate: M, tipo: operaDe !== null || o.continuo ? 'operacao' : 'acompanhamento', seg: null, excede };
+  if (operaDe !== null && operaDe <= M && M > elabAte) return { de, elabAte, ate: M, tipo: 'elaboracao', seg: { de: Math.max(operaDe, elabAte + 1), ate: M, tipo: 'operacao' }, excede };
+  const acomp = Math.min(M, de - 1 + (o.meses || 0));
+  return acomp > elabAte ? { de, elabAte, ate: acomp, tipo: 'elaboracao', seg: { de: elabAte + 1, ate: acomp, tipo: 'acompanhamento' }, excede } : { de, elabAte, ate: elabAte, tipo: 'elaboracao', seg: null, excede };
 }
-/** "Quando" de um conjunto de opções de governança: elaboração mais longa e último mês de acompanhamento (P2.2). */
+/** Prazo de uma opção, nos meses do cronograma (R2). */
+function prazoOpcao(o: OpcaoFato, F: Fmt, M: number): string {
+  const p = passoOpcao(o, M), v = { de: F.n(p.de), e: F.n(p.elabAte || 0), m: F.n(p.ate) };
+  if (p.elabAte === null) return p.de === 1 && p.ate === M ? preencher(ANX.prazoContinuo, v) : preencher(p.tipo === 'operacao' ? ANX.prazoOpera : ANX.prazoAcomp, v);
+  if (!p.seg) return preencher(ANX.prazoElab, v);
+  return preencher(p.seg.tipo === 'operacao' ? ANX.prazoElabOpera : ANX.prazoElabAcomp, v);
+}
+/** "Quando" de um conjunto de opções de governança, pelo cronograma (R2). */
 function quandoGov(ops: OpcaoFato[], fim: number, F: Fmt): string {
-  const e = Math.max(0, ...ops.map(o => o.elaborar || 0)), ult = Math.max(0, ...ops.map(o => o.meses || 0));
-  if (e && ult > e) return preencher(ROT.quandoElabAcomp, { e: F.n(e), fim: F.n(ult) });
-  if (e) return preencher(ROT.quandoElab, { e: F.n(e) });
-  return preencher(ROT.quandoContinuo, { fim: F.n(ult || fim) });
+  if (!ops.length) return preencher(ROT.quandoContinuo, { fim: F.n(fim) });
+  const ps = ops.map(o => passoOpcao(o, fim)), de = Math.min(...ps.map(p => p.de)), e = Math.max(0, ...ps.map(p => p.elabAte || 0)), ult = Math.max(...ps.map(p => p.ate));
+  if (e && ult > e) return preencher(ROT.quandoElabAcomp, { de: F.n(de), e: F.n(e), fim: F.n(ult) });
+  if (e) return preencher(ROT.quandoElab, { de: F.n(de), e: F.n(e) });
+  return de === 1 ? preencher(ROT.quandoContinuo, { fim: F.n(ult) }) : preencher(ROT.quandoOpera, { de: F.n(de), fim: F.n(ult) });
 }
 /** Alcance de uma opção, lido da conta do motor: pessoas em tempo integral, turmas ou volume de dados (P2.4). */
 function alcanceOpcao(o: OpcaoFato, F: Fmt): string | null {
@@ -87,6 +98,8 @@ function alcanceOpcao(o: OpcaoFato, F: Fmt): string | null {
   if (tb) return preencher(ANX.alcTB, { tb: tb[1] });
   return null;
 }
+/** R12: data AAAA-MM-DD no formato do idioma (dia, mês e ano), sem mudar de dia por fuso. */
+function dataIdioma(iso: string): string { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); if (!m) return iso || '—'; try { return new Intl.DateTimeFormat(String(LOC()), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(+m[1], +m[2] - 1, +m[3])); } catch { return iso; } }
 const maiuscula = (s: string) => (s ? s.charAt(0).toLocaleUpperCase() + s.slice(1) : s);
 const minuscula = (s: string) => (s && !(s.length > 1 && s[1] === s[1].toLocaleUpperCase() && /[A-Z]/.test(s[1])) ? s.charAt(0).toLocaleLowerCase() + s.slice(1) : s);
 function listaFrase(itens: string[]): string {
@@ -172,6 +185,8 @@ class Montador {
     const minhas = f.opcoes.filter(o => o.desafio === d), comCusto = minhas.filter(o => !o.semCusto);
     const v: Vars = { pais: f.pais.nome, ...varsDesafio(d, f, F) } as Vars;
     if (pais) for (const x of pais.dados) v['d.' + x.id] = F.n(x.valor);
+    // rodada 2 (R2): metas com o mês do cronograma
+    const inv = f.opcoes.find(o => o.id === ID.inventario); if (inv) { const p = passoOpcao(inv, f.mesesGov); if (p.elabAte) v['mes.inventario'] = F.n(p.elabAte); }
     const secoes: { id: string; titulo: string; chamada?: string; blocos: Bloco[] }[] = [];
     const sec = (id: string, titulo: string, blocos: Bloco[], chamada?: string) => { if (blocos.length) secoes.push({ id, titulo: t(titulo), chamada: chamada ? preencher(chamada, v) : undefined, blocos }); };
 
@@ -208,7 +223,7 @@ class Montador {
       sec('propoe', ROT.propoe, [{ k: 'dec', txt: t(ROT.nenhumaOpcao) }]);
       return this.fechar(d, C, n, secoes, v);
     }
-    sec('propoe', ROT.propoe, [{ k: 'tabela', cab: ROT.tabPropoe.map(x => t(x)), larg: ['34%', '42%', '24%'], linhas: comCusto.map(o => [t(o.rotulo), op(o.id) ? preencherOu(op(o.id).mudaNaPratica, v, t(ROT.aDefinir)) : t(ROT.aDefinir), op(o.id)?.tamanho ? preencherOu(op(o.id).tamanho!, v, '—') : this.tamanhoEquipe(o)]) }]);
+    sec('propoe', ROT.propoe, [{ k: 'tabela', cab: ROT.tabPropoe.map(x => t(x)), larg: ['34%', '42%', '24%'], linhas: comCusto.map(o => [t(o.rotulo), op(o.id) ? preencherOu(op(o.id).mudaNaPratica, v, t(ROT.aDefinir)) : t(ROT.aDefinir), o.frente === 'governanca' ? this.alcanceCurto(o) : op(o.id)?.tamanho ? preencherOu(op(o.id).tamanho!, v, '—') : this.tamanhoEquipe(o)]) }]);
     const passos = filtra(C.passos, f);
     sec('comoFazer', ROT.comoFazer, passos.length ? [{ k: 'passos', itens: passos.map(p => ({ acao: preencher(p.acao, v), detalhe: preencher(p.detalhe, v), responsavel: p.responsavel ? preencher(ROT.responsavel, { r: t(p.responsavel) }) : undefined, produto: preencher(ROT.produto, { p: t(p.produto) }) })) }] : [], C.chamadas.comoFazer);
     sec('quantoCusta', ROT.quantoCusta, this.quantoCusta(comCusto, v), C.chamadas.quantoCusta);
@@ -216,7 +231,7 @@ class Montador {
     sec('riscos', ROT.riscos, riscos.length ? [{ k: 'tabela', cab: ROT.tabRiscos.map(x => t(x)), larg: ['38%', '62%'], linhas: riscos.map(x => [t(x.se), t(x.fazer)]) }] : []);
     const ind = filtra(C.indicadores, f);
     if (ind.length) { const cab = ROT.tabMedir.map(x => t(x)); if (f.fases.length > 1 && d.startsWith('A')) cab[3] = t(ROT.tabMedirPiloto);
-      sec('comoMedir', ROT.comoMedir, [{ k: 'tabela', cab, larg: ['20%', '35%', '15%', '30%'], linhas: ind.map(i => [t(i.nome), t(i.como), i.partida ? preencher(i.partida, v) : t(ROT.aDefinir), i.meta ? t(i.meta) : t(ROT.aDefinir)]) },
+      sec('comoMedir', ROT.comoMedir, [{ k: 'tabela', cab, larg: ['20%', '35%', '15%', '30%'], linhas: ind.map(i => [t(i.nome), t(i.como), i.partida ? preencher(i.partida, v) : t(ROT.aDefinir), i.meta ? preencherOu(i.meta, v, t(ROT.aDefinir)) : t(ROT.aDefinir)]) },
         ...(ind.some(i => i.propostaDaFerramenta) ? [{ k: 'nota', txt: t(f.fases.length > 1 ? ROT.notaMetas : ROT.notaMetasSemFases) } as Bloco] : [])], C.chamadas.comoMedir); }
     // experiência de outro país: a primeira que servir, com fontes conferidas e de país diferente do caso
     const exp = filtra(C.experiencias, f).find(x => x.pais !== f.pais.iso && x.fontes.every(id => FONTES[id]?.conferida));
@@ -274,10 +289,12 @@ class Montador {
     const meses = Math.max(f.mesesGov, f.mesesLit), dis = f.disponivel;
     // P1.3: só escolhas do gestor (execução sem taxa, formato, escala, retirar uma opção que não é pré-requisito); nunca salários
     const reducoes = [...f.sensibilidade.filter(z => z.tipo === 'escolha' && z.delta < 0).map(z => ({ r: this.rotuloSens(z), d: z.delta })),
-      ...f.cortes.map(c => ({ r: preencher(SENS.retirar, { o: minuscula(t(c.rotulo)) }), d: c.delta }))].sort((a, b) => a.d - b.d).slice(0, 3).map(x => x.r + ' (' + F.mc(-x.d) + ')');
+      ...f.cortes.map(c => ({ r: preencher(SENS.retirar, { o: minuscula(t(c.rotulo)) }), d: c.delta, id: c.id }))].sort((a, b) => a.d - b.d).slice(0, 3);
+    // R3: o que se perde ao adiar cada opção sugerida
+    const perdas = reducoes.filter((x: any) => x.id && OPCOES[x.id]?.mudaNaPratica).map((x: any) => preencher(SENS.perda, { o: t(rotuloCatalogo(x.id)), muda: minuscula(t(OPCOES[x.id].mudaNaPratica as string)).replace(/\.$/, '') }));
     return { total: F.m(tot), totalC: F.mc(tot), totalL: (F.ml || F.mc)(tot), meses: String(meses), n: String(f.faltam), desafio: m ? nomeDesafio(m) : '', pct: F.pct(Math.round(x.maiorPct * 100)), nd: String(x.nDesafios),
       x: x.ano2 !== null && x.ano1 ? F.n(Math.round(x.ano2 / x.ano1 * 10) / 10) : '', novo: f.novo !== null ? F.m(f.novo) : '', coberto: F.m(f.coberto),
-      falta: dis !== null ? F.m(Math.max(0, tot - dis)) : '', reducoes: listaFrase(reducoes), escolas: F.n(f.escala.escolas.v || 0), oficial: x.escolasOficial !== null ? F.n(x.escolasOficial) : '' };
+      falta: dis !== null ? F.m(Math.max(0, tot - dis)) : '', reducoes: listaFrase(reducoes.map(x => x.r + ' (' + F.mc(-x.d) + ')')), perdas: perdas.length ? ' ' + t(SENS.perdasIntro) + ' ' + perdas.join(' ') : '', escolas: F.n(f.escala.escolas.v || 0), oficial: x.escolasOficial !== null ? F.n(x.escolasOficial) : '' };
   }
   rotuloSens(z: Fatos['sensibilidade'][number]): string { const F = this.o.F; return preencher(z.rotulo, Object.fromEntries(Object.entries(z.vars || {}).map(([k, x]) => [k, F.n(x)]))); }
   fraseB(cod: string, v: Vars, dec = false): Bloco[] {
@@ -301,7 +318,7 @@ class Montador {
     const vias = new Set(f.opcoes.filter(o => !o.semCusto).map(o => o.via));
     if (vias.has('parceria') && vias.has('equipe')) { vias.delete('equipe'); vias.delete('parceria'); vias.add('parceriaEquipe' as any); }
     const executores = [...vias].map(x => t(RES.executores[x]));
-    const execTxt = maiuscula(executores.join('; '));
+    const execTxt = minuscula(executores.join('; ')); // R14: minúscula depois de dois-pontos
     const coord = f.coordenacao || t(RES.aDefinirB);
     const inicio = f.inicio ? this.mesAno(f.inicio) : t(RES.aDefinirB);
     const quando = f.fases.length ? preencher(RES.quandoFases, { fases: maiuscula(listaFrase(f.fases.map(x => preencher(RES.fase, { nome: t(x.nome).toLocaleLowerCase(), ate: String(x.ate) })))), inicio }) : quandoGov(f.opcoes.filter(o => o.frente === 'governanca' && !o.semCusto), f.mesesGov, F) + ' ' + preencher(RES.quandoFases, { fases: '', inicio }).replace(/^\.\s*/, '');
@@ -380,33 +397,19 @@ class Montador {
     const base = de === ate ? preencher(IMP.mesUm, { de: String(de) }) : preencher(IMP.meses, { de: String(de), ate: String(ate) });
     return this.f.inicio ? base + ' (' + (de === ate ? this.mesCurto(de) : this.mesCurto(de) + ' – ' + this.mesCurto(ate)) + ')' : base;
   }
-  /** P2.1: cronograma de cada opção de governança. Elaboração e acompanhamento, na ordem de "o que vem antes de quê".
-   *  Só ordena: o custo foi calculado com tudo começando no mês 1 e não muda. */
-  cronograma(): { o: OpcaoFato; de: number; elabAte: number | null; ate: number; excede: boolean }[] {
+  /** P2.1 e rodada 2: cronograma de cada opção de governança, o mesmo que o motor usa para cobrar a operação contínua. */
+  cronograma(): ({ o: OpcaoFato } & PassoRel)[] {
     const f = this.f, M = f.mesesGov || Math.max(0, ...f.opcoes.map(o => o.meses || 0));
-    const ops = f.opcoes.filter(o => o.frente === 'governanca' && !o.semCusto && o.total !== null), tem = new Set(ops.map(o => o.id)), ja = new Set(f.respostas.jaExiste || []);
-    const inicio = new Map<string, number>(), fimElab = new Map<string, number>();
-    const visitar = (o: OpcaoFato, pilha: Set<string>): number => {
-      if (fimElab.has(o.id)) return fimElab.get(o.id)!;
-      pilha.add(o.id); let ini = 1;
-      for (const d of DEPENDENCIAS) if (d.depois.includes(o.id) && tem.has(d.antes) && !ja.has(d.antes) && !pilha.has(d.antes)) ini = Math.max(ini, visitar(ops.find(x => x.id === d.antes)!, pilha) + 1);
-      pilha.delete(o.id); inicio.set(o.id, ini);
-      const fe = o.elaborar ? ini + o.elaborar - 1 : ini - 1; fimElab.set(o.id, fe); return fe;
-    };
-    ops.forEach(o => visitar(o, new Set()));
-    const ordemD = (o: OpcaoFato) => ORDEM_D.indexOf(o.desafio);
-    return ops.map(o => {
-      const de = inicio.get(o.id)!, fe = o.elaborar ? de + o.elaborar - 1 : null;
-      const ate = o.continuo ? M : Math.max(o.meses || 0, fe || 0, de);
-      return { o, de: Math.min(de, M), elabAte: fe === null ? null : Math.min(fe, M), ate: Math.min(ate, M), excede: (fe || 0) > M || de > M };
-    }).sort((a, b) => a.de - b.de || ordemD(a.o) - ordemD(b.o));
+    const ops = f.opcoes.filter(o => o.frente === 'governanca' && !o.semCusto && o.total !== null), ordemD = (o: OpcaoFato) => ORDEM_D.indexOf(o.desafio);
+    return ops.map(o => ({ o, ...passoOpcao(o, M) })).sort((a, b) => a.de - b.de || ordemD(a.o) - ordemD(b.o));
   }
   mesAno(iso: string): string { const [a, m] = iso.split('-').map(Number); try { return new Intl.DateTimeFormat(String(LOC()), { month: 'long', year: 'numeric' }).format(new Date(a, (m || 1) - 1, 1)); } catch { return iso; } }
   /** opções de decisão, no máximo três, na ordem da especificação */
   opcoesDecisao(): { titulo: string; valor: string; txt: string }[] {
     const f = this.f, F = this.o.F, gov = f.desafios.some(d => d.startsWith('G')), piloto = f.fases.length > 1 ? f.fases[0] : null, out: { titulo: string; valor: string; txt: string }[] = [];
     const O = RES.opcoes, mk = (k: string, valor: number, vars: Vars) => out.push({ titulo: t(O[k][0]), valor: F.mc(valor), txt: preencher(O[k][1], vars) });
-    mk(f.fases.length > 1 ? 'tudo' : 'tudoSemFases', f.total || 0, { meses: String(Math.max(f.mesesGov, f.mesesLit)) });
+    // R15: com uma só opção, "Autorizar tudo" repete a decisão pedida
+    if (f.opcoes.filter(o => !o.semCusto && o.total !== null).length > 1) mk(f.fases.length > 1 ? 'tudo' : 'tudoSemFases', f.total || 0, { meses: String(Math.max(f.mesesGov, f.mesesLit)) });
     if (piloto && gov) mk('govPiloto', f.porFrente.governanca + piloto.valor, { m: String(piloto.ate) });
     const cur = f.opcoes.find(o => o.id === ID.curso)?.formacao, red = f.sensibilidade.find(x => x.id === 'presencial-10');
     if (cur && red && red.delta < 0) mk('formato', red.total, { de: F.n(cur.presencial), para: F.n(cur.presencial - 10) });
@@ -514,8 +517,11 @@ class Montador {
     // 1.3 o que já existe: o que o conteúdo do país registra e o que o usuário informou
     const ex: Bloco[] = [], linhas: string[][] = [], refs: (number[] | undefined)[] = [];
     for (const x of pais?.jaExiste || []) { const c = this.citar(x.fontes); if (!c) continue; linhas.push([t(x.tema), t(x.oQueE), t(x.mudaNoPlano)]); refs.push(c.refs.length ? c.refs : undefined); }
-    const decisao = (id: string) => (f.opcoes.some(o => o.id === id) ? f.respostas.jaExisteDecisao?.[id] || 'manter' : 'manter');
-    for (const id of f.respostas.jaExiste || []) { const d = decisao(id); linhas.push([t(rotuloCatalogo(id)), t(CTX.informadoTema), t(d === 'atualizar' ? CTX.informadoAtualizar : d === 'retirar' ? CTX.informadoRetirar : CTX.informadoMuda)]); refs.push(undefined); }
+    // R4: item já existente que também está no plano continua com custo; só sai quando a opção é desmarcada
+    for (const id of f.respostas.jaExiste || []) {
+      const o = f.opcoes.find(x => x.id === id), d = o ? f.respostas.jaExisteDecisao?.[id] || 'manter' : null;
+      const txt = !o ? t(CTX.informadoMuda) : d === 'atualizar' ? t(CTX.informadoAtualizar) : d === 'retirar' ? t(CTX.informadoRetirar) : preencher(CTX.informadoNoPlano, { valor: o.total === null ? t(ROT.aDefinir) : F.m(o.total) });
+      linhas.push([t(rotuloCatalogo(id)), t(CTX.informadoTema), txt]); refs.push(undefined); }
     if (linhas.length) { ex.push({ k: 'p', txt: t(CTX.existeIntro) }, { k: 'tabela', cab: CTX.tabExiste.map(x => t(x)), larg: ['19%', '46%', '35%'], linhas, refs });
       if (pais?.contexto?.destaque) { const d = pais.contexto.destaque, c = this.citar(d.fontes); if (c) ex.push({ k: 'dec', titulo: t(d.titulo), txt: preencher(d.txt, v), refs: c.refs, aviso: c.aviso }); } }
     else ex.push({ k: 'p', txt: t(CTX.existeIntro) + ' ' + t(CTX.nadaExiste) });
@@ -553,16 +559,20 @@ class Montador {
     const antes: Bloco[] = [{ k: 'tabela', cab: IMP.tabAntes.map(x => t(x)), larg: ['26%', '28%', '30%', '16%'], linhas }];
     for (const id of r.alertas) { const d = r.deps.find(x => x.id === id)!; antes.push({ k: 'dec', titulo: t(IMP.alertaTitulo), txt: preencher(IMP.alerta, { antes: rot(d.antes), depois: listaFrase(d.depois.map(x => minuscula(rot(x)))) }) }); }
     sec('antes', IMP.antes, antes, IMP.chamadaAntes);
-    // P2.1: cronograma completo, uma linha por opção
+    // P2.1 e rodada 2: cronograma completo, uma linha por opção, um gráfico por desafio (R5: nenhum gráfico passa da folha)
     const crono = this.cronograma();
     if (crono.length) {
       const M = Math.max(f.mesesGov, ...crono.map(x => x.ate));
-      const g = crono.map(x => (x.elabAte ? { rotulo: t(x.o.rotulo), de: x.de, ate: x.elabAte, forte: true, depois: x.ate > x.elabAte ? { de: x.elabAte + 1, ate: x.ate } : undefined } : { rotulo: t(x.o.rotulo), de: x.de, ate: x.ate }));
-      f.fases.forEach(x => g.push({ rotulo: t(x.nome), de: x.de, ate: x.ate, forte: true, depois: undefined }));
-      const linhasC = crono.map(x => [t(x.o.rotulo), x.elabAte ? this.intervalo(x.de, x.elabAte) : '—', x.elabAte ? (x.ate > x.elabAte ? this.intervalo(x.elabAte + 1, x.ate) : '—') : preencher(IMP.operacao, { per: this.intervalo(x.de, x.ate) })]);
-      sec('cronograma', IMP.cronograma, [{ k: 'p', txt: t(IMP.cronoTxt) }, { k: 'gantt', meses: M, linhas: g }, { k: 'nota', txt: t(IMP.legendaCrono) },
-        { k: 'tabela', cab: IMP.tabCrono.map(x => t(x)), larg: ['40%', '30%', '30%'], linhas: linhasC },
-        { k: 'nota', txt: t(IMP.cronoCusto) + (crono.some(x => x.excede) ? ' ' + t(IMP.cronoExcede) : '') }], IMP.chamadaCrono);
+      const barra = (x: { o: OpcaoFato } & PassoRel) => (x.elabAte ? { rotulo: t(x.o.rotulo), de: x.de, ate: x.elabAte, forte: true, depois: x.seg ? { de: x.seg.de, ate: x.seg.ate } : undefined } : { rotulo: t(x.o.rotulo), de: x.de, ate: x.ate });
+      const blocos: Bloco[] = [{ k: 'p', txt: t(IMP.cronoTxt) }];
+      for (const d of ORDEM_D.filter(d => crono.some(x => x.o.desafio === d))) blocos.push({ k: 'rotulo', txt: nomeDesafio(d) }, { k: 'gantt', meses: M, linhas: crono.filter(x => x.o.desafio === d).map(barra) });
+      if (f.fases.length) blocos.push({ k: 'rotulo', txt: t(IMP.fasesEducacao) }, { k: 'gantt', meses: Math.max(M, ...f.fases.map(x => x.ate)), linhas: f.fases.map(x => ({ rotulo: t(x.nome), de: x.de, ate: x.ate, forte: true })) });
+      blocos.push({ k: 'nota', txt: t(IMP.legendaCrono) });
+      const segTxt = (x: PassoRel) => (x.seg ? preencher(x.seg.tipo === 'operacao' ? IMP.operacao : IMP.acompanhamento, { per: this.intervalo(x.seg.de, x.seg.ate) }) : '—');
+      const linhasC = crono.map(x => [t(x.o.rotulo), x.elabAte ? this.intervalo(x.de, x.elabAte) : '—', x.elabAte ? segTxt(x) : preencher(x.tipo === 'operacao' ? IMP.operacao : IMP.acompanhamento, { per: this.intervalo(x.de, x.ate) })]);
+      blocos.push({ k: 'tabela', cab: IMP.tabCrono.map(x => t(x)), larg: ['40%', '30%', '30%'], linhas: linhasC },
+        { k: 'nota', txt: t(IMP.cronoCusto) + (crono.some(x => x.excede) ? ' ' + t(IMP.cronoExcede) : '') });
+      sec('cronograma', IMP.cronograma, blocos, IMP.chamadaCrono);
     }
     // o ajuste recomendado (só quando o prazo recomendado difere do calculado)
     if (r.mostraSequencia) {
@@ -619,7 +629,7 @@ class Montador {
     for (const o of f.opcoes.slice().sort((a, b) => ordem(a) - ordem(b))) {
       const c = OPCOES[o.id], vd = this.varsDe(o.desafio), it: { rot: string; txt: string; largo?: boolean }[] = [];
       it.push({ rot: t(A.fDesafio), txt: nomeDesafio(o.desafio) }, { rot: t(A.fCusto), txt: o.semCusto ? t(A.semCusto) : o.total === null ? t(ROT.aDefinir) : F.m(o.total) });
-      it.push({ rot: t(A.fPrazo), txt: prazoOpcao(o, F) }, { rot: t(A.fConfianca), txt: o.grau ? t(A.grau[o.grau]) : '—' });
+      it.push({ rot: t(A.fPrazo), txt: o.frente === 'governanca' ? prazoOpcao(o, F, f.mesesGov) : o.meses ? preencher(A.prazoMeses, { meses: F.n(o.meses) }) : '—' }, { rot: t(A.fConfianca), txt: o.grau ? t(A.grau[o.grau]) : '—' });
       const alc = alcanceOpcao(o, F); if (alc) it.push({ rot: t(A.fAlcance), txt: alc, largo: true });
       it.push({ rot: t(A.fOQue), txt: c ? preencherOu(c.oQueFazer || c.mudaNaPratica, vd, t(ROT.aDefinir)) : t(ROT.aDefinir), largo: true });
       if (o.equipe.length) it.push({ rot: t(A.fEquipe), txt: o.equipe.map(p => preencher(A.papel, { qtd: F.n(p.qtd), papel: minuscula(t(p.papel)), ded: F.n(Math.round(p.dedicacao * 100)), meses: F.n(p.meses) })).join('; ') + '.', largo: true });
@@ -647,7 +657,7 @@ class Montador {
         total: [t(A.total), ...fs.map(x => F.m(x.valor)), F.m(f.porFrente.letramento)] });
     }
     if (gov.length && lit.length) orc.push({ k: 'tabela', num: true, larg: ['74%', '26%'], cab: [t(A.totalPlano), ''], linhas: [], total: [t(A.totalPlano), F.m(f.total || 0)] });
-    if (f.cambio.valor) orc.push({ k: 'nota', txt: preencher(A.notaOrcamento, { cambio: F.m(f.cambio.valor), data: f.cambio.data || '—' }) });
+    if (f.cambio.valor) orc.push({ k: 'nota', txt: preencher(A.notaOrcamento, { cambio: F.m(f.cambio.valor), data: dataIdioma(f.cambio.data) }) });
     sec('orcamento', A.orcamento, orc, A.chamadaOrcamento);
     // premissas que mais pesam
     const pr: string[][] = [];
@@ -674,7 +684,7 @@ class Montador {
       const m = /([\d.,]+)\s*TB\s*×\s*[\d.,]+\s*GB\s*×\s*(US\$\s*[\d.,]+)\s*por GB por mês/.exec(x.texto); if (!m) continue;
       pr.push([t(A.pVolume), m[1] + ' TB', o.grau || 'C', t(A.quemTecnologia)], [t(A.pPreco), preencher(A.vPreco, { p: m[2] }), o.grau || 'C', t(A.quemTecnologia)]);
     }
-    if (f.cambio.valor && f.moeda !== 'USD' && contas.some(c => /US\$|£|€/.test(c.x.texto))) pr.push([t(A.pCambio), preencher(A.vCambio, { v: F.m(f.cambio.valor), data: f.cambio.data || '—' }), 'A', t(A.quemOrcamento)]);
+    if (f.cambio.valor && f.moeda !== 'USD' && contas.some(c => /US\$|£|€/.test(c.x.texto))) pr.push([t(A.pCambio), preencher(A.vCambio, { v: F.m(f.cambio.valor), data: dataIdioma(f.cambio.data) }), 'A', t(A.quemOrcamento)]);
     sec('premissas', A.premissas, pr.length ? [{ k: 'tabela', cab: A.tabPremissas.map(x => t(x)), larg: ['34%', '30%', '10%', '26%'], linhas: pr }] : []);
     // pendências: campos vazios da tela "Sobre o seu plano" e valores que faltam
     const R = f.respostas, P = A.pend, pend: string[][] = [];
@@ -756,6 +766,13 @@ class Montador {
   }
 
   /** tamanho de uma opção feita por equipe, quando o conteúdo não diz: pessoas e meses vindos do motor */
+  /** Coluna "Alcance" da governança (R8): o mesmo dado das fichas, com os meses do cronograma. */
+  alcanceCurto(o: OpcaoFato): string {
+    const F = this.o.F, p = passoOpcao(o, this.f.mesesGov), pessoas = o.equipe.reduce((a, x) => a + x.qtd, 0);
+    const alc = alcanceOpcao(o, F) || (pessoas ? preencher(ROT.pessoas, { n: F.n(pessoas) }) : '');
+    const meses = p.de === p.ate ? preencher(IMP.mesUm, { de: String(p.de) }) : preencher(IMP.meses, { de: String(p.de), ate: String(p.ate) });
+    return alc ? alc + ' · ' + meses : maiuscula(meses);
+  }
   tamanhoEquipe(o: OpcaoFato): string {
     if (!o.equipe.length) return '—';
     const F = this.o.F, pessoas = o.equipe.reduce((a, p) => a + p.qtd, 0), meses = Math.max(...o.equipe.map(p => p.meses));
@@ -798,6 +815,13 @@ class Montador {
       const plano = f.total || 0;
       if (plano && totD) frases.push(totD / plano < 0.01 ? t(ROT.menosDeUm) : preencher(ROT.parteDoPlano, { pct: F.pct(Math.round(totD / plano * 100)) }));
       if (frases.length) bl.push({ k: 'p', txt: frases.join(' ') });
+    }
+    // R6: a nuvem é paga só nos meses de operação; mostrar o ano completo e o que segue depois do plano
+    const M = f.mesesGov, nuvem = ops.filter(o => o.uso > 0 && o.passo?.operaDe && o.passo.operaDe <= M);
+    if (nuvem.length) {
+      const ano = nuvem.reduce((n, o) => n + o.uso / (M - (o.passo!.operaDe as number) + 1) * 12, 0), de = Math.min(...nuvem.map(o => o.passo!.operaDe as number));
+      const tb = nuvem.map(o => o.conta.map(x => /([\d.,]+)\s*TB\s*×/.exec(x.texto)).find(Boolean)).find(Boolean);
+      bl.push({ k: 'dec', titulo: t(ROT.nuvemTitulo), txt: [preencher(de > 1 ? ROT.nuvemMeses : ROT.nuvemMesesTodo, { de: String(de), fim: String(M), ano: F.m(Math.round(ano * 100) / 100) }), tb ? preencher(ROT.nuvemVolume, { tb: tb[1] }) : ''].filter(Boolean).join(' ') });
     }
     return bl;
   }
