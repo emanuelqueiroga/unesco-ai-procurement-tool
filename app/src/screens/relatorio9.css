@@ -136,3 +136,9 @@
 .rp9-sobre-decisao p { margin: 0 0 1mm; font-weight: 600; }
 .rp9-sobre-decisao label { display: block; margin: .8mm 0; }
 .rp9-sobre-sub { font-size: 1.05em; margin: 4mm 0 1mm; }
+
+/* lote 7 (P4.4): no celular, os botões dos modelos quebram a linha em vez de alargar a página */
+@media (max-width: 640px) {
+  .rp-versoes { flex-wrap: wrap; margin-inline-start: 0; }
+  .rp-barra-acoes { padding: 10px 14px; gap: 8px 14px; }
+}

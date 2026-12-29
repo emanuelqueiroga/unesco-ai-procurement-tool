@@ -34,7 +34,7 @@ describe('Resumo para quem decide', () => {
   });
   it('os ajustes voltam ao neutro depois do cálculo', () => {
     decisaoDe(caso('governanca'), ['governanca']);
-    expect(AJUSTES).toEqual({ salario: 1, linha: null, semTaxa: false });
+    expect(AJUSTES).toEqual({ salario: 1, linha: null, linhas: [], semTaxa: false });
   });
   it('ações: as de alta prioridade vêm marcadas e há uma revisão a cada 6 meses', () => {
     const d = decisaoDe(caso('governanca'), ['governanca']);

@@ -1,10 +1,10 @@
 // v022.2.2 (Modelo 9): relatório dinâmico. Fatos → regras → montagem → paginação → desenho. Nesta etapa só os
 // capítulos de desafio com conteúdo (Letramento em IA para professores). As alturas são medidas numa folha invisível,
 // com as fontes carregadas; o PDF sai pela impressão do navegador (folhas A4, @page sem margem).
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useCaso } from '../store/caso';
 import { t } from '../percurso/textos';
-import { LOC } from '../domain';
+import { LOC, getLang, setLang } from '../domain';
 import { href } from '../percurso/rota';
 import { fatos } from '../percurso/relatorio9/fatos';
 import { regras } from '../percurso/relatorio9/regras';
@@ -71,9 +71,19 @@ function Cabecalho({ c, abre, chamada, continua }: { c: CapituloModelo; abre: bo
     : <header className="rp1-faixa"><span className="rp-deco" /><div><p className="rp-mono">{t(ROT.capituloNome, { n: String(c.n), nome: c.titulo })}</p><h2>{chamada}{continua ? ' ' + t(ROT.continuacao) : ''}</h2></div></header>;
 }
 
+/** P4.5/P4.6: o relatório sai num só idioma. Português e inglês têm o texto completo; nos demais, sai em inglês, com aviso. */
+export const IDIOMAS_RELATORIO9 = ['pt', 'en'];
+export const idiomaRelatorio9 = (lang: string) => (IDIOMAS_RELATORIO9.includes(lang) ? lang : 'en');
+
 export function PaginaRelatorio9() {
   const s = useCaso();
   const lang = String(s.lang || 'pt');
+  // barra e aviso no idioma da pessoa; o documento inteiro no idioma do relatório (ver o fim desta função)
+  const anterior = getLang(), lingua = idiomaRelatorio9(lang);
+  const aviso = t('Relatório dinâmico em rascunho: os textos ainda serão revisados antes de uso oficial.') + (lingua !== lang ? ' ' + t('O relatório está em inglês até a tradução ser revisada.') : '');
+  const rotBarra = { voltar: t('Voltar ao plano'), rel: t('Relatório'), sobre: t('Sobre o seu plano'), imprimir: t('Imprimir ou salvar em PDF'), modelo: (n: string) => t('Modelo {n}', { n }) };
+  setLang(lingua);
+  try {
   const est = s.estado();
   const { modelo, abas, capa } = useMemo(() => {
     const f = fatos(est as any);
@@ -124,19 +134,19 @@ export function PaginaRelatorio9() {
   const pagina = (cap: string, sec: string) => { const k = folhas.findIndex(x => x.c.id === cap && x.f.itens.some(it => it.secao === sec)); return k < 0 ? null : k + 3; };
   const titulo = t('Plano de IA na educação');
   return <div className="rp-tela">
-    <div className="rp-barra-acoes" role="toolbar" aria-label={t('Relatório')}>
-      <a href={href.plano()}><span aria-hidden="true">←</span> {t('Voltar ao plano')}</a>
-      <span className="rp-versoes">{(['v1', 'v2', 'v3', 'v4', 'v7', 'v9'] as const).map(v => <a key={v} href={href.plano(('relatorio-' + v) as any)} aria-current={v === 'v9' ? 'page' : undefined}>{t('Modelo {n}', { n: v.slice(1) })}</a>)}</span>
-      <a href={href.plano('sobre-v9')}>{t('Sobre o seu plano')}</a>
-      <button type="button" onClick={() => window.print()} disabled={!medidas}>{t('Imprimir ou salvar em PDF')}</button>
+    <div className="rp-barra-acoes" role="toolbar" aria-label={rotBarra.rel}>
+      <a href={href.plano()}><span aria-hidden="true">←</span> {rotBarra.voltar}</a>
+      <span className="rp-versoes">{(['v1', 'v2', 'v3', 'v4', 'v7', 'v9'] as const).map(v => <a key={v} href={href.plano(('relatorio-' + v) as any)} aria-current={v === 'v9' ? 'page' : undefined}>{rotBarra.modelo(v.slice(1))}</a>)}</span>
+      <a href={href.plano('sobre-v9')}>{rotBarra.sobre}</a>
+      <button type="button" onClick={() => window.print()} disabled={!medidas}>{rotBarra.imprimir}</button>
     </div>
-    <p className="rp9-avisos">{t('Relatório dinâmico em rascunho: os textos ainda serão revisados antes de uso oficial.')}{lang === 'es' || lang === 'fr' ? ' ' + t('O relatório está em português até a tradução ser revisada.') : lang !== 'pt' && lang !== 'en' ? ' ' + t('O relatório está em inglês até a tradução ser revisada.') : ''}</p>
+    <p className="rp9-avisos">{aviso}</p>
     {!modelo.capitulos.length ? <p className="rp-dica">{t('Escolha ao menos um desafio no plano para ver o relatório.')}</p> : null}
     <div className="rp-doc rp-v1 rp-v8">
       {!medidas ? <div className="rp9-medir" ref={medir} aria-hidden="true">{modelo.capitulos.map(c => <div key={c.id} data-cap={c.id}>
-        <section className="rp-pagina"><div className="rp9-cab-abre"><Cabecalho c={c} abre chamada="" /></div>{c.secoes.map(sc => <div key={sc.id} className="rp9-cab-normal"><Cabecalho c={c} abre={false} chamada={sc.chamada} /></div>)}
+        <section className="rp-pagina"><div className="rp9-cab-abre">{Cabecalho({ c, abre: true, chamada: "" })}</div>{c.secoes.map(sc => <div key={sc.id} className="rp9-cab-normal">{Cabecalho({ c, abre: false, chamada: sc.chamada })}</div>)}
           <div className="rp1-corpo">{c.secoes.map(sc => <div key={sc.id}>{sc.id !== 'abertura' ? <div className="rp9-m" data-t={sc.id}><Titulo s={sc} /></div> : null}
-            {sc.blocos.map((b, i) => <div key={i} className="rp9-m" data-b={sc.id + ':' + i}><B b={b} /></div>)}</div>)}</div></section></div>)}</div> : null}
+            {sc.blocos.map((b, i) => <div key={i} className="rp9-m" data-b={sc.id + ':' + i}>{B({ b })}</div>)}</div>)}</div></section></div>)}</div> : null}
       {folhas.length ? <section className="rp-pagina rp1-capa" data-capa="">
         <div className="rp1-capa-topo"><span className="rp-logos rp-logos--caixa">{LOGOS_INICIO.map(l => <img key={l.alt} src={l.src} alt={l.alt} width={l.largura} height={l.altura} />)}</span><span className="rp-mono">{hoje()}</span></div>
         <div className="rp1-capa-meio"><p className="rp-mono rp-kicker">{t(ROT.rodape)}</p><h1>{titulo}</h1>{modelo.pais ? <p className="rp1-capa-sub">{modelo.pais}</p> : null}</div>
@@ -152,13 +162,14 @@ export function PaginaRelatorio9() {
         <p className="rp-nota rp8-aviso">{t('Documento gerado pela ferramenta, com valores sugeridos. Não é um documento oficial do governo nem da UNESCO.')}</p>
       </section> : null}
       {folhas.map(({ c, f }, k) => <section key={k} className="rp-pagina" data-folha={k + 1}>
-        <Cabecalho c={c} abre={f.abre} chamada={f.chamada} continua={f.continua} />
+        {Cabecalho({ c, abre: f.abre, chamada: f.chamada, continua: f.continua })}
         <nav className="rp8-guia" aria-hidden="true">{abas.map(a => <span key={a} className={a === (c.id === 'resumo' ? 'S' : c.id === 'anexos' ? 'A' : String(c.n)) ? 'is-on' : ''}>{a}</span>)}</nav>
         <div className="rp1-corpo">{f.itens.map((it, i) => { const sc = secao(c, it.secao);
-          return it.bloco === 'titulo' ? <Titulo key={i} s={sc} /> : <B key={i} b={sc.blocos[it.bloco]} linhas={it.linhas} pag={pagina} />; })}
+          return <Fragment key={i}>{it.bloco === 'titulo' ? Titulo({ s: sc }) : B({ b: sc.blocos[it.bloco], linhas: it.linhas, pag: pagina })}</Fragment>; })}
         </div>
         <footer className="rp1-rodape"><span className="rp-mono">{String(k + 3).padStart(2, '0')}</span> / <b>{titulo}{modelo.pais ? ' · ' + modelo.pais : ''}</b> | {t(ROT.rodape)}</footer>
       </section>)}
     </div>
   </div>;
+  } finally { setLang(anterior); }
 }

@@ -218,3 +218,11 @@ describe('ajustes do relatório dinâmico · lote 6 (P1.2 e P2.3)', () => {
     expect(rel(coord(50)).f.total).toBe(4624136.44);
   });
 });
+
+describe('ajustes do relatório dinâmico · lote 7 (P4.5 e P4.6, um idioma só)', () => {
+  it('português e inglês têm o relatório completo; os demais idiomas recebem o relatório em inglês', async () => {
+    const { idiomaRelatorio9 } = await import('../../src/screens/Relatorio9');
+    expect(idiomaRelatorio9('pt')).toBe('pt'); expect(idiomaRelatorio9('en')).toBe('en');
+    for (const l of ['es', 'fr', 'ar', 'zh', 'sw', 'bm', 'zu']) expect(idiomaRelatorio9(l)).toBe('en');
+  });
+});

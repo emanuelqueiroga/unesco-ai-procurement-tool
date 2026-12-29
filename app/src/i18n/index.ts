@@ -13,7 +13,8 @@ export function idiomasDisponiveis(): string[] { return (IDIOMAS as any[]).map(i
 export async function usarIdioma(l: string): Promise<string> {
   const ids = idiomasDisponiveis();
   if (!ids.includes(l)) l = 'pt';
-  const precisa = l === 'pt' ? [] : (IDIOMAS_NOVOS as string[]).includes(l) ? ['en', l] : [l];
+  // o inglês entra sempre: é a base dos idiomas novos e o idioma do relatório dinâmico fora do português e do inglês
+  const precisa = l === 'pt' ? [] : l === 'en' ? ['en'] : ['en', l];
   for (const k of precisa) {
     if (carregados[k]) continue;
     const f = ARQUIVOS[`./${k}.json`];

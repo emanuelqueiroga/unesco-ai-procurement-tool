@@ -82,7 +82,7 @@ describe('relatório dinâmico · paginação', () => {
     { id: 'abertura', n: '', titulo: '', chamada: 'T', blocos: [{ k: 'p', txt: 'a' }] },
     { id: 's1', n: '6.1', titulo: 'S1', chamada: 'Chamada 1', blocos: [{ k: 'p', txt: 'b' }, { k: 'tabela', cab: ['x'], linhas: Array.from({ length: 10 }, () => ['l']) }] },
     { id: 's2', n: '6.2', titulo: 'S2', chamada: 'Chamada 2', blocos: [{ k: 'p', txt: 'c' }] }] };
-  const med = { abre: 500, normal: 600, titulo: { s1: 30, s2: 30 }, blocos: { abertura: [300], s1: [100, 520], s2: [200] }, tabelas: { 's1:1': { cab: 20, linhas: Array(10).fill(50), resto: 0 } } };
+  const med = { abre: 500, normal: 600, titulo: { s1: 30, s2: 30 }, blocos: { abertura: [200], s1: [100, 520], s2: [300] }, tabelas: { 's1:1': { cab: 20, linhas: Array(10).fill(50), resto: 0 } } };
   const fs = paginar(cap, med);
   it('nenhuma folha passa da altura útil e o título não fica sozinho', () => {
     for (const f of fs) expect(f.usado).toBeLessThanOrEqual(f.capacidade);
@@ -96,5 +96,35 @@ describe('relatório dinâmico · paginação', () => {
   it('a primeira folha é a abertura; as seguintes têm a chamada da seção que começa nelas ou "continuação"', () => {
     expect(fs[0].abre).toBe(true); expect(fs.slice(1).every(f => f.chamada)).toBe(true);
     expect(fs.some(f => f.continua)).toBe(true);
+  });
+});
+
+describe('relatório dinâmico · paginação, lote 7 (P4.2 e P4.3)', () => {
+  const sec = (id: string, blocos: any[]) => ({ id, n: '1', titulo: id, chamada: 'Ch ' + id, blocos });
+  const cap = (secoes: any[]): CapituloModelo => ({ id: 'G21', n: 3, kicker: 'k', titulo: 'T', perguntas: [], estado: 'rascunho', secoes: [{ id: 'abertura', n: '', titulo: '', chamada: 'T', blocos: [{ k: 'p', txt: 'a' }] }, ...secoes] });
+  it('tabela partida: ao menos duas linhas de cada lado', () => {
+    const fs = paginar(cap([sec('s1', [{ k: 'tabela', cab: ['x'], linhas: Array.from({ length: 6 }, () => ['l']) }])]),
+      { abre: 400, normal: 600, titulo: { s1: 30 }, blocos: { abertura: [270], s1: [320] }, tabelas: { 's1:0': { cab: 20, linhas: Array(6).fill(50), resto: 0 } } });
+    const partes = fs.flatMap(f => f.itens.filter(i => i.linhas).map(i => i.linhas!));
+    for (const [a, b] of partes) expect(b - a).toBeGreaterThanOrEqual(2);
+  });
+  it('a última parte de uma tabela não fica com uma linha só', () => {
+    const fs = paginar(cap([sec('s1', [{ k: 'tabela', cab: ['x'], linhas: Array.from({ length: 6 }, () => ['l']) }])]),
+      { abre: 330, normal: 600, titulo: { s1: 30 }, blocos: { abertura: [20], s1: [320] }, tabelas: { 's1:0': { cab: 20, linhas: Array(6).fill(50), resto: 0 } } });
+    const partes = fs.flatMap(f => f.itens.filter(i => i.linhas).map(i => i.linhas!));
+    expect(partes.length).toBe(2); for (const [a, b] of partes) expect(b - a).toBeGreaterThanOrEqual(2);
+  });
+  it('nota não abre folha sozinha', () => {
+    const fs = paginar(cap([sec('s1', [{ k: 'p', txt: 'x' }, { k: 'p', txt: 'y' }, { k: 'nota', txt: 'n' }])]),
+      { abre: 500, normal: 600, titulo: { s1: 30 }, blocos: { abertura: [100], s1: [150, 200, 40] }, tabelas: {} });
+    for (const f of fs.slice(1)) expect(c(f.itens[0])).not.toBe('nota');
+    function c(i: any) { return i.bloco === 'titulo' ? 'titulo' : (['p', 'p', 'nota'] as const)[i.bloco]; }
+  });
+  it('última folha com menos de 30% recebe a última seção inteira da folha anterior', () => {
+    const fs = paginar(cap([sec('s1', [{ k: 'p', txt: 'x' }]), sec('s2', [{ k: 'p', txt: 'y' }]), sec('s3', [{ k: 'p', txt: 'z' }])]),
+      { abre: 600, normal: 600, titulo: { s1: 30, s2: 30, s3: 30 }, blocos: { abertura: [100], s1: [200], s2: [200], s3: [100] }, tabelas: {} });
+    expect(fs).toHaveLength(2); expect(fs[1].usado).toBeGreaterThanOrEqual(fs[1].capacidade * 0.3);
+    expect(fs[1].itens[0]).toEqual(expect.objectContaining({ secao: 's2', bloco: 'titulo' })); expect(fs[1].chamada).toBe('Ch s2');
+    for (const f of fs) expect(f.usado).toBeLessThanOrEqual(f.capacidade);
   });
 });
